@@ -3,6 +3,8 @@ extends Node3D
 ## the HUD, the camera and the touch controls. Built in code so it can be reviewed as text.
 
 const Clearing := preload("res://client/world/clearing.gd")
+const ForestView := preload("res://client/world/forest_view.gd")
+const Worlds := preload("res://content/worlds.gd")
 const BristlebackView := preload("res://client/monster/bristleback_view.gd")
 const Hunter := preload("res://client/hunter/hunter.gd")
 const HuntCamera := preload("res://client/camera/hunt_camera.gd")
@@ -13,14 +15,27 @@ const CombatFx := preload("res://client/fx/combat_fx.gd")
 const AimIndicator := preload("res://client/fx/aim_indicator.gd")
 const Bristleback := preload("res://content/bristleback.gd")
 const SnS := preload("res://content/sword_and_shield.gd")
+const Registry := preload("res://content/content_registry.gd")
+const AbilityView := preload("res://client/fx/ability_view.gd")
 
 const HUNTER_EVENTS := [&"dodged_start", &"face", &"move_started", &"hit", &"guarded", &"perfect_guard", &"perfect_dodge",
-	&"downed", &"back_to_camp"]
-const CAMP := Vector2(0.0, 10.0)
-const MONSTER_START := Vector2(0.0, -9.0)
+	&"downed", &"back_to_camp", &"shielded", &"shield_absorbed", &"strike"]
 
 ## 0 = a new random hunt each time; tests set a fixed seed for a reproducible hunt.
 @export var seed_value := 0
+@export var weapon_id := "sword_and_shield"
+@export var species_id := "bristleback"
+## The hunting ground: "clearing" (the round training ground; the default for tests and balance bots) or
+## "emerald_forest" (the open map).
+@export var world_id := "clearing"
+var world: RefCounted
+var ability_view: Node3D
+var progress_path := ""
+var training := false
+var progression: RefCounted
+var loot: Node3D # (client/fx/loot_drops.gd: loot on the ground, walk over to collect)
+var _loot_shown := {} # (item id -> count already dropped this hunt, so the win pile shows only what is new)
+var _save_retry_at := 0
 
 var hunter: Hunter
 var camera: HuntCamera
@@ -35,27 +50,49 @@ var _target_ring: MeshInstance3D
 
 
 func _ready() -> void:
-	var clearing := Clearing.new()
-	add_child(clearing)
+	var kit: Dictionary = Registry.weapon(weapon_id)
+	if not progress_path.is_empty():
+		var storage := preload("res://network/local_progression_store.gd").new(progress_path)
+		var saved: Dictionary = storage.load_profile()
+		if not saved.ok:
+			set_process(false)
+			return_to_selection.call_deferred()
+			return
+		if saved.ok:
+			progression = preload("res://network/hunt_progression.gd").new(storage,saved.profile)
+			kit = preload("res://simulation/progression_rules.gd").resolve(saved.profile,weapon_id)
+			progression.begin(Crypto.new().generate_random_bytes(12).hex_encode(),species_id,weapon_id,training)
+	var species: Dictionary = Registry.monster(species_id)
+	if kit.is_empty() or species.is_empty():
+		push_error("Unknown selected content")
+		return
+	world = Worlds.make(StringName(world_id))
+	if world == null:
+		push_error("Unknown world " + world_id)
+		return
+	var view: Node3D = Clearing.new() if world.id == &"clearing" else ForestView.new(world)
+	view.name = "World"
+	add_child(view)
 	hunter = Hunter.new()
 	hunter.name = "Hunter"
-	hunter.position = Vector3(CAMP.x, 0.2, CAMP.y - 4.0)
+	hunter.position = Vector3(world.hunter_start.x, 0.2, world.hunter_start.y)
 	add_child(hunter)
 	monster_view = BristlebackView.new()
+	monster_view.definition = species
 	monster_view.name = "Bristleback"
-	monster_view.position = Vector3(MONSTER_START.x, 0.0, MONSTER_START.y)
+	monster_view.position = Vector3(world.monster_start.x, 0.0, world.monster_start.y)
 	add_child(monster_view)
 	controller = HuntController.new()
 	controller.name = "Hunt"
 	add_child(controller)
-	controller.setup(Bristleback.DATA, SnS.DATA, hunter, seed_value if seed_value != 0 else randi(), MONSTER_START,
-		clearing.rocks, Clearing.RADIUS - 2.0, CAMP)
+	controller.setup(species, kit, hunter, seed_value if seed_value != 0 else randi(), world)
 	monster_view.sim = controller.sim.monster
+	hunter.configure_appearance()
 	controller.sim_event.connect(_on_sim_event)
 	camera = HuntCamera.new()
 	camera.name = "HuntCamera"
 	camera.follow = hunter
-	camera.bounds_radius = Clearing.RADIUS - 2.0
+	camera.world = world
 	# (auto-target, MOBA style: the monster is the target from the start; no lock-on button)
 	camera.target = monster_view
 	hunter.target = monster_view
@@ -67,7 +104,7 @@ func _ready() -> void:
 	aim.name = "Aim"
 	aim.hunter = hunter
 	aim.controller = controller
-	aim.kit = SnS.DATA
+	aim.kit = kit
 	add_child(aim)
 	fx = CombatFx.new()
 	fx.name = "Fx"
@@ -87,27 +124,88 @@ func _ready() -> void:
 	touch = TouchControls.new()
 	touch.name = "TouchControls"
 	touch.readiness = _readiness
+	touch.kit = kit
 	ui.add_child(touch)
 	hud = HuntHud.new()
 	hud.name = "HUD"
 	hud.sim = controller.sim
 	hud.restart_requested.connect(restart)
 	ui.add_child(hud)
+	var pointer := preload("res://client/ui/monster_pointer.gd").new()
+	pointer.name = "MonsterPointer"
+	pointer.camera = camera
+	pointer.hunter = hunter
+	pointer.monster_view = monster_view
+	pointer.world = world
+	pointer.monster_name = String(species.get("name", "Monster"))
+	ui.add_child(pointer)
 	_debug = Label.new()
 	_debug.name = "Debug"
 	_debug.add_theme_font_size_override(&"font_size", 12)
 	_debug.add_theme_color_override(&"font_outline_color", Color.BLACK)
 	_debug.add_theme_constant_override(&"outline_size", 3)
+	# (frame rate and seed are for development: shown only when run from the editor or with --debug-hud)
+	_debug.visible = OS.has_feature("editor") or "--debug-hud" in OS.get_cmdline_user_args()
 	ui.add_child(_debug)
+	ability_view = AbilityView.new()
+	ability_view.sim = controller.sim
+	add_child(ability_view)
+	var back := Button.new()
+	back.text = "Home"
+	back.theme = preload("res://client/ui/theme_kit.gd").make()
+	back.position = Vector2(12, 104)
+	back.custom_minimum_size = Vector2(120, 48)
+	touch.excluded_rects.append(Rect2(back.position,back.custom_minimum_size))
+	back.pressed.connect(return_to_selection)
+	ui.add_child(back)
+	loot = preload("res://client/fx/loot_drops.gd").new()
+	loot.name = "Loot"
+	loot.hunter = hunter
+	loot.collected.connect(_on_loot_collected)
+	add_child(loot)
 
 
 func _on_sim_event(e: Dictionary) -> void:
+	if progression != null: progression.observe(e,controller.sim.tick)
+	_drop_loot(e)
 	if e.type in HUNTER_EVENTS:
 		hunter.on_sim_event(e)
 	monster_view.on_sim_event(e, controller.sim.tick)
 	fx.on_sim_event(e)
+	if is_instance_valid(ability_view):
+		ability_view.on_sim_event(e)
 	if e.type == &"monster_dead" or e.type == &"hunt_over":
 		Controls.release_all()
+
+
+## Loot on the ground (only in hunts that earn rewards): a shard where a part first breaks, and the fallen monster's
+## pile with whatever the win added (read from the saved rewards, so what you see is what you got), plus the carve
+## bonus, which picking the pile up claims.
+func _drop_loot(e: Dictionary) -> void:
+	if progression == null or training or loot == null:
+		return
+	if e.type == &"part_broken" and e.get("first_break", false):
+		var id := species_id + "_part"
+		_loot_shown[id] = int(_loot_shown.get(id, 0)) + 1
+		loot.spawn(Vector3(e.at.x, 0.0, e.at.y), {id: 1}, false)
+	elif e.type == &"hunt_over" and e.get("result", &"") == &"won":
+		var pile := {}
+		for id in progression.profile.last_rewards:
+			var extra := int(progression.profile.last_rewards[id]) - int(_loot_shown.get(id, 0))
+			if extra > 0:
+				pile[id] = extra
+		pile["carve_bonus"] = 1
+		loot.spawn(monster_view.global_position, pile, true)
+
+
+func _on_loot_collected(items: Dictionary, carcass: bool) -> void:
+	if carcass and progression != null:
+		progression.carve() # (the once-per-hunt bonus that the Carve button used to claim)
+	var y := 2.8
+	for id in items:
+		var label := species_id.capitalize() + " common (bonus)" if id == "carve_bonus" else String(id).replace("_", " ").capitalize()
+		fx._banner(hunter.global_position + Vector3(0, y, 0), "+%d %s" % [int(items[id]), label], Color(1.0, 0.92, 0.55))
+		y += 0.55
 
 
 ## How ready each touch button is (0..1), for the cooldown rings.
@@ -123,26 +221,55 @@ func _readiness(action: StringName) -> float:
 		&"dodge":
 			return 1.0 if c.dodges.charges > 0 else c.dodges.refill_progress()
 		&"ultimate":
-			return -1.0 # (locked: Bulwark Slam comes next)
+			return c.aether / float(c.kit.ultimate.aether_max) # (the Aether gauge: full = ready)
 	return 1.0
 
 
 ## A fresh hunt in place (works whether or not this is the tree's current scene).
 func restart() -> void:
+	if progression != null:
+		progression.abandon(controller.sim.tick)
+		if not progression.retry(): return
 	var fresh: Node3D = load("res://client/main.tscn").instantiate()
 	fresh.seed_value = seed_value
+	fresh.weapon_id = weapon_id
+	fresh.species_id = species_id
+	fresh.world_id = world_id
+	fresh.progress_path = progress_path
+	fresh.training = training
 	var parent := get_parent()
 	Controls.release_all()
 	queue_free()
 	parent.add_child.call_deferred(fresh)
 
 
+func return_to_selection() -> void:
+	if progression != null:
+		progression.abandon(controller.sim.tick)
+		if not progression.retry(): return
+	Controls.release_all()
+	var launcher: Node = load("res://client/launcher.tscn").instantiate()
+	launcher.profile_path = progress_path
+	var parent := get_parent()
+	queue_free()
+	parent.add_child.call_deferred(launcher)
+
+
 func _process(delta: float) -> void:
+	if progression != null:
+		if Time.get_ticks_msec() >= _save_retry_at and not progression.pending.is_empty():
+			progression.retry()
+			_save_retry_at = Time.get_ticks_msec()+2000
+		var rewards := []
+		for id in progression.profile.last_rewards:
+			rewards.append(String(id).replace("_"," ").capitalize()+" ×"+str(int(progression.profile.last_rewards[id])))
+		hud.reward_text = "Training · no progression" if training else "Earned: "+", ".join(rewards)
+		if progression.error != "": hud.reward_text = "SAVE PENDING: "+progression.error+" · stay here to retry"
 	monster_view.sync(controller.sim.tick, delta)
 	_target_ring.visible = controller.sim.monster.state != &"dead"
 	_target_ring.global_position = monster_view.global_position + Vector3(0, 0.05, 0)
 	_debug.position = Vector2(12, get_viewport().get_visible_rect().size.y - 22)
-	_debug.text = "P1 · %d FPS · seed %d" % [Engine.get_frames_per_second(), controller.sim.monster.rng.seed]
+	_debug.text = "Combat preview · %d FPS · seed %d" % [Engine.get_frames_per_second(), controller.sim.monster.rng.seed]
 
 
 func _make_target_ring() -> MeshInstance3D:

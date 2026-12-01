@@ -39,10 +39,16 @@ func aim_direction(screen_dir: Vector2) -> Vector2:
 		return d
 	var me := Vector2(hunter.global_position.x, hunter.global_position.z)
 	var to: Vector2 = controller.sim.monster.pos - me
-	if to.length() < HuntSim.ASSIST_RANGE and to.length() > 0.01:
+	if to.length() < maxf(HuntSim.ASSIST_RANGE,float(kit.get("basic_reach",HuntSim.REACH))) and to.length() > 0.01:
 		return to.normalized()
 	var f: Vector3 = -hunter.global_transform.basis.z
 	return Vector2(f.x, f.z).normalized()
+
+
+## Where Bulwark Slam would land for this aim (the same rule as the simulation: drag length × leap range; a tap lands
+## just short of the monster's body).
+func landing_spot(screen_dir: Vector2) -> Vector2:
+	return controller.ultimate_landing(screen_dir)
 
 
 func _process(_delta: float) -> void:
@@ -58,9 +64,21 @@ func _process(_delta: float) -> void:
 		&"skill_1":
 			_area.mesh = BristlebackView._shape_mesh(HunterCombat.strike_shape(kit.cleave, me, dir), 1.0)
 			_path.visible = false
+		&"ultimate":
+			var u: Dictionary = kit.ultimate
+			var land := landing_spot(a.dir)
+			var path := land - me
+			_path.visible = path.length() > 0.1
+			if _path.visible:
+				_path.mesh = BristlebackView._shape_mesh(Geo.lane(me, path, path.length(), 0.3), 1.0)
+			_area.mesh = BristlebackView._shape_mesh(HunterCombat.strike_shape(u, land, dir), 1.0)
 		&"skill_2":
 			var sc: Dictionary = kit.shield_charge
-			var end := me + dir * float(sc.dash)
-			_path.mesh = BristlebackView._shape_mesh(Geo.lane(me, dir, float(sc.dash), 0.45), 1.0)
-			_path.visible = true
-			_area.mesh = BristlebackView._shape_mesh(HunterCombat.strike_shape(sc, end, dir), 1.0)
+			if sc.get("family") == &"pierce":
+				_path.visible = false
+				_area.mesh = BristlebackView._shape_mesh(HunterCombat.strike_shape(sc, me, dir),1.0)
+			else:
+				var end := me + dir * float(sc.dash)
+				_path.mesh = BristlebackView._shape_mesh(Geo.lane(me, dir, float(sc.dash), 0.45), 1.0)
+				_path.visible = true
+				_area.mesh = BristlebackView._shape_mesh(HunterCombat.strike_shape(sc, end, dir), 1.0)

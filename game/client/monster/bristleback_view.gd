@@ -5,7 +5,20 @@ extends AnimatableBody3D
 ## the ground, filling up as the wind-up runs out. Greybox boxes for now; the real model replaces the meshes later.
 
 const Geo := preload("res://simulation/geometry.gd")
+## Real models (CC0, see docs/ASSET_LICENSES.md), fitted to the simulation's body: the hit zones and telegraphs do
+## not change. Species without a model keep the greybox boxes.
+## The owner chose a cute cartoon style: Quaternius "Ultimate Monsters" (CC0). Each entry maps the game's actions to
+## the model's own animations. (A first spike with a cube-style pig was rejected.)
+const MONSTER_ANIMS := {graze = "Idle", idle = "Idle", walk = "Walk", run = "Run", sweep = "Weapon", stomp_up = "Jump",
+	stomp_down = "Jump_Land", throw = "Punch", stagger = "HitReact", rest = "Duck", death = "Death"}
+const MODELS := {
+	&"bristleback": {path = "res://assets/models/monster_dino.glb", scale = 1.6, anims = MONSTER_ANIMS},
+	&"moss_golem": {path = "res://assets/models/monster_orc.glb", scale = 1.9, anims = MONSTER_ANIMS},
+}
 
+var definition: Dictionary = {}
+var plates := {}
+var core_mesh: MeshInstance3D
 var sim: RefCounted # (simulation/monster_sim.gd)
 var _rig: Node3D # (everything that poses: pitched, rolled, bobbed)
 var _head: Node3D
@@ -22,12 +35,18 @@ var _tele_ticks := 1
 var _tele_attack := &""
 var _anim_paused_until := 0.0
 var _t := 0.0
+var _model: Node3D # (the real model, when this species has one)
+var _player: AnimationPlayer
+var _anims := {} # (short name -> full animation name)
+var _playing := ""
+var _anim_map := {} # (game action -> this model's animation short name)
+var _raging := false
 
 
 func _ready() -> void:
 	add_to_group(&"lockable")
-	set_meta(&"size", 3.0)
-	set_meta(&"display_name", "Bristleback")
+	set_meta(&"size", 5.5 if definition.get("geometry") == &"colossus" else 3.0)
+	set_meta(&"display_name", definition.get("name","Bristleback"))
 	sync_to_physics = false
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -37,28 +56,34 @@ func _ready() -> void:
 	add_child(shape)
 	_rig = Node3D.new()
 	add_child(_rig)
-	var body := _box(_rig, Vector3(2.4, 2.0, 4.0), Vector3(0, 1.3, 0), Color("7a5a44"))
-	body.name = "Body"
-	_head = Node3D.new()
-	_head.position = Vector3(0, 1.4, -2.2)
-	_rig.add_child(_head)
-	_box(_head, Vector3(1.6, 1.4, 1.4), Vector3(0, 0, -0.3), Color("6a4c39"))
-	_box(_head, Vector3(0.7, 0.5, 0.4), Vector3(0, -0.25, -1.1), Color("c9907a")) # (snout)
-	for side in [-1.0, 1.0]:
-		var tusk := _box(_head, Vector3(0.16, 0.16, 1.0), Vector3(side * 0.55, -0.35, -1.3), Color("ece3cf"))
-		tusk.rotation.x = -0.35
-		_tusks.append(tusk)
-		var eye := _box(_head, Vector3(0.16, 0.16, 0.06), Vector3(side * 0.45, 0.25, -1.01), Color("1b1410"))
-		if _eyes == null:
-			_eyes = eye.material_override
-		else:
-			eye.material_override = _eyes
-	_mats.erase(_eyes) # (the hit flash must not switch off the rage glow in its eyes)
-	_mane = _box(_rig, Vector3(1.9, 0.7, 3.2), Vector3(0, 2.5, 0.1), Color("4a3b33"))
-	for side in [-1.0, 1.0]:
-		for z in [-1.3, 1.3]:
-			_box(_rig, Vector3(0.55, 1.0, 0.55), Vector3(side * 0.85, 0.35, z), Color("5f4535"))
-	_box(_rig, Vector3(0.18, 0.18, 0.7), Vector3(0, 1.8, 2.3), Color("5f4535")) # (tail)
+	var model: Dictionary = MODELS.get(StringName(definition.get("id", &"bristleback")), {})
+	if not model.is_empty() and ResourceLoader.exists(model.path):
+		_build_model(model)
+	elif definition.get("geometry") == &"colossus":
+		_build_colossus()
+	else:
+		var body := _box(_rig, Vector3(2.4, 2.0, 4.0), Vector3(0, 1.3, 0), Color("7a5a44"))
+		body.name = "Body"
+		_head = Node3D.new()
+		_head.position = Vector3(0, 1.4, -2.2)
+		_rig.add_child(_head)
+		_box(_head, Vector3(1.6, 1.4, 1.4), Vector3(0, 0, -0.3), Color("6a4c39"))
+		_box(_head, Vector3(0.7, 0.5, 0.4), Vector3(0, -0.25, -1.1), Color("c9907a")) # (snout)
+		for side in [-1.0, 1.0]:
+			var tusk := _box(_head, Vector3(0.16, 0.16, 1.0), Vector3(side * 0.55, -0.35, -1.3), Color("ece3cf"))
+			tusk.rotation.x = -0.35
+			_tusks.append(tusk)
+			var eye := _box(_head, Vector3(0.16, 0.16, 0.06), Vector3(side * 0.45, 0.25, -1.01), Color("1b1410"))
+			if _eyes == null:
+				_eyes = eye.material_override
+			else:
+				eye.material_override = _eyes
+		_mats.erase(_eyes) # (the hit flash must not switch off the rage glow in its eyes)
+		_mane = _box(_rig, Vector3(1.9, 0.7, 3.2), Vector3(0, 2.5, 0.1), Color("4a3b33"))
+		for side in [-1.0, 1.0]:
+			for z in [-1.3, 1.3]:
+				_box(_rig, Vector3(0.55, 1.0, 0.55), Vector3(side * 0.85, 0.35, z), Color("5f4535"))
+		_box(_rig, Vector3(0.18, 0.18, 0.7), Vector3(0, 1.8, 2.3), Color("5f4535")) # (tail)
 	_tele_mat = _ground_mat(Color(1.0, 0.25, 0.15, 0.22))
 	_fill_mat = _ground_mat(Color(1.0, 0.3, 0.1, 0.45))
 	_telegraph = MeshInstance3D.new()
@@ -71,6 +96,136 @@ func _ready() -> void:
 	_telegraph_fill.top_level = true
 	_telegraph_fill.visible = false
 	add_child(_telegraph_fill)
+
+
+## The real Bristleback: an animated CC0 beast, scaled to the simulation's 4.4 m body, tinted boar-brown, with
+## tusks and eyes on its head bone (so they follow the animation, break off, and glow in rage).
+func _build_model(model: Dictionary) -> void:
+	_model = (load(model.path) as PackedScene).instantiate()
+	_model.scale = Vector3.ONE * float(model.scale)
+	_model.rotation.y = PI # (the model faces +Z; the simulation's forward is -Z)
+	_rig.add_child(_model)
+	var skeleton: Skeleton3D = null
+	for n in _all(_model):
+		if n is MeshInstance3D:
+			var mi := n as MeshInstance3D
+			for s in mi.mesh.get_surface_count():
+				var base := mi.mesh.surface_get_material(s)
+				var m: StandardMaterial3D = (base.duplicate() if base is StandardMaterial3D else StandardMaterial3D.new())
+				if model.has("tint"):
+					m.albedo_color = model.tint
+				mi.set_surface_override_material(s, m)
+				_mats.append(m)
+		elif n is AnimationPlayer:
+			_player = n as AnimationPlayer
+		elif n is Skeleton3D:
+			skeleton = n as Skeleton3D
+	if _player != null:
+		for full in _player.get_animation_list():
+			var short := String(full).get_slice("|", String(full).get_slice_count("|") - 1)
+			_anims[short] = full
+			if short in ["Idle", "Idle_Eating", "Walk", "Run", "Run2", "Jump_Loop", "Duck", "Jump_Idle"]:
+				_player.get_animation(full).loop_mode = Animation.LOOP_LINEAR
+	_anim_map = model.get("anims", {})
+	_head = Node3D.new() # (head poses come from the animations; this stays for the shared pose code)
+	_rig.add_child(_head)
+	_mane = Node3D.new()
+	_rig.add_child(_mane)
+	_eyes = StandardMaterial3D.new() # (models have their own eyes: rage tints the whole body instead)
+	if skeleton == null or skeleton.find_bone("Head") < 0 or not model.get("tusks", false):
+		return
+	var head := BoneAttachment3D.new()
+	head.bone_name = "Head"
+	skeleton.add_child(head)
+	var s := 1.0 / float(model.scale) # (sizes below are in metres; the attachment is inside the scaled model)
+	for side in [-1.0, 1.0]:
+		var tusk := _box(head, Vector3(0.16, 0.16, 1.0) * s, Vector3(side * 0.42, -0.35, 0.95) * s, Color("ece3cf"))
+		tusk.rotation.x = 0.45 # (curving up and forward)
+		_tusks.append(tusk)
+		var eye := _box(head, Vector3(0.12, 0.12, 0.06) * s, Vector3(side * 0.3, 0.18, 0.55) * s, Color("1b1410"))
+		if _eyes == null:
+			_eyes = eye.material_override
+		else:
+			eye.material_override = _eyes
+	_mats.erase(_eyes)
+
+
+## The animation for what the simulation is doing (the leaning poses still come from _pose, on top).
+func _animate(tick: int) -> void:
+	if _player == null:
+		return
+	var s: StringName = sim.state
+	var action := "idle"
+	var speed := 1.0
+	match s:
+		&"dead":
+			action = "death"
+		&"roam", &"approach":
+			action = "walk"
+			speed = 1.3 if s == &"approach" else 0.9
+		&"flee":
+			action = "run"
+		&"active":
+			match sim.attack:
+				&"charge", &"root_line":
+					action = "run"
+					speed = 1.6
+				&"stomp", &"hammer_fist":
+					action = "stomp_down"
+				&"boulder_toss":
+					action = "throw"
+				_:
+					action = "sweep"
+		&"windup":
+			match sim.attack:
+				&"stomp", &"hammer_fist":
+					action = "stomp_up"
+				&"charge":
+					action = "idle" # (the hoof-scrape shudder comes from the pose)
+				_:
+					action = "sweep"
+					speed = 0.5 # (a slow wind-up of the same swing: it reads as the warning)
+		&"staggered":
+			action = "stagger"
+		&"idle":
+			action = "idle" if sim.aware else "graze"
+		&"resting", &"exhausted":
+			action = "rest"
+			speed = 0.6
+	var want: String = _anim_map.get(action, action.capitalize())
+	if sim.is_enraged(tick):
+		speed *= 1.2
+	_player.speed_scale = 0.0 if _t < _anim_paused_until else speed
+	if want != _playing and _anims.has(want):
+		_playing = want
+		_player.play(_anims[want], 0.15)
+
+
+static func _all(n: Node) -> Array:
+	var out: Array = [n]
+	for c in n.get_children():
+		out.append_array(_all(c))
+	return out
+
+
+func _build_colossus() -> void:
+	_box(_rig,Vector3(2.2,2.2,1.8),Vector3(0,2.1,0),Color("596b53"))
+	_head = Node3D.new()
+	_head.position = Vector3(0,3.7,0)
+	_rig.add_child(_head)
+	var face := _box(_head,Vector3(1.2,1.1,1),Vector3.ZERO,Color("7f946c"))
+	_eyes = face.material_override
+	for side in [-1.0,1.0]:
+		_box(_rig,Vector3(0.8,1.5,0.8),Vector3(side*0.7,0.7,0),Color("495f43"))
+		_box(_rig,Vector3(0.9,2.2,1),Vector3(side*1.7,2,0),Color("6f8167"))
+	for part in definition.parts:
+		if part.id == definition.core:
+			core_mesh = _box(_rig,Vector3(0.7,0.9,0.3),Vector3(0,2.5,-1.01),Color("62e9ce"))
+			continue
+		var x := float(part.local.x)
+		plates[part.id] = _box(_rig,Vector3(0.95,1.2,0.35),Vector3(x,2.4,-1.18),Color("95aa70"))
+	_mane = Node3D.new()
+	_rig.add_child(_mane)
 
 
 func _box(parent: Node3D, size: Vector3, at: Vector3, colour: Color) -> MeshInstance3D:
@@ -125,6 +280,13 @@ func on_sim_event(e: Dictionary, tick: int) -> void:
 
 
 func _set_rage(on: bool) -> void:
+	_raging = on
+	if _model != null:
+		for m in _mats:
+			m.emission_enabled = on
+			m.emission = Color(1.0, 0.15, 0.05)
+			m.emission_energy_multiplier = 0.35
+		return
 	_eyes.emission_enabled = on
 	_eyes.emission = Color(1.0, 0.2, 0.1)
 	_eyes.emission_energy_multiplier = 3.0
@@ -138,7 +300,9 @@ func _flash() -> void:
 		m.emission_energy_multiplier = 0.35
 	get_tree().create_timer(0.07).timeout.connect(func() -> void:
 		for m in _mats:
-			m.emission_enabled = false)
+			m.emission_enabled = false
+		if _raging and _model != null:
+			_set_rage(true))
 
 
 ## Hit-stop: the monster's pose holds still for a moment (visual only).
@@ -155,7 +319,12 @@ func sync(tick: int, delta: float) -> void:
 	rotation.y = atan2(-sim.facing.x, -sim.facing.y)
 	if _t >= _anim_paused_until:
 		_pose(tick)
+	_animate(tick)
 	_update_telegraph(tick)
+	for id in plates:
+		plates[id].visible = not sim.broken.has(id)
+	if core_mesh != null:
+		core_mesh.visible = sim.part_available(definition.core)
 
 
 func _pose(tick: int) -> void:
@@ -170,8 +339,16 @@ func _pose(tick: int) -> void:
 		head_pitch = 0.55 + sin(_t * 2.5) * 0.12
 		_head.rotation.y = sin(_t * 0.9) * 0.3
 	match s:
-		&"approach":
-			bob = absf(sin(_t * 9.0)) * 0.12
+		&"approach", &"roam":
+			bob = absf(sin(_t * (9.0 if s == &"approach" else 6.0))) * 0.12
+		&"flee":
+			bob = absf(sin(_t * 11.0)) * 0.16 # (a limping run home)
+			roll = sin(_t * 5.5) * 0.06
+			head_pitch = 0.3
+		&"resting":
+			# (asleep in the nest: low, slow breathing)
+			bob = -0.35 + (sin(_t * 1.6) * 0.5 + 0.5) * 0.06
+			head_pitch = 0.7
 		&"windup":
 			match sim.attack:
 				&"charge":
@@ -224,8 +401,16 @@ func _update_telegraph(tick: int) -> void:
 static func _shape_mesh(shape: Dictionary, fill: float) -> Mesh:
 	var im := ImmediateMesh.new()
 	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	_add_shape(im,shape,fill)
+	im.surface_end()
+	return im
+
+static func _add_shape(im: ImmediateMesh, shape: Dictionary, fill: float) -> void:
 	var y := 0.06 + fill * 0.01
 	match shape.kind:
+		&"cross":
+			for arm in shape.arms:
+				_add_shape(im,arm,fill)
 		&"circle":
 			var c: Vector2 = shape.centre
 			var r := float(shape.radius) * fill
@@ -254,5 +439,3 @@ static func _shape_mesh(shape: Dictionary, fill: float) -> Mesh:
 			var quad := [s - rt, s + rt, e + rt, s - rt, e + rt, e - rt]
 			for p in quad:
 				im.surface_add_vertex(Vector3(p.x, y, p.y))
-	im.surface_end()
-	return im

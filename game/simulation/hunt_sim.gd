@@ -17,6 +17,12 @@ const REACH := 1.7 # (within this of the monster's nearest part, a basic swing c
 var tick := 0
 var monster: RefCounted
 var hunters := {} # id -> HunterCombat
+var effects := []
+var impacts := []
+var surge_open_until := -1
+var surge_hunters := []
+var revivers := {}
+var party_peak := 1
 var faints := 0
 var faints_allowed: int
 var result := &"" # &"", &"won", &"failed"
@@ -28,6 +34,7 @@ func _init(monster_data: Dictionary, kit: Dictionary, hunter_ids: Array, seed_va
 	faints_allowed = int(kit.faints_allowed)
 	for hid in hunter_ids:
 		hunters[hid] = HunterCombat.new(kit, hid)
+	scale_party(hunter_ids.size())
 
 
 func step(inputs: Dictionary) -> Array:
@@ -35,41 +42,69 @@ func step(inputs: Dictionary) -> Array:
 	if result != &"":
 		return events
 	tick += 1
+	# Sample every body before resolving actions, so ally shielding uses this tick's positions regardless of ID order.
+	for hid in hunters:
+		var inp: Dictionary = inputs.get(hid, {})
+		hunters[hid].pos = inp.get(&"pos", hunters[hid].pos)
+		hunters[hid].facing = (inp.get(&"facing", hunters[hid].facing) as Vector2).normalized()
 	# hunters: position, facing, actions; strikes land on the monster
 	for hid in hunters:
 		var h = hunters[hid]
 		var inp: Dictionary = inputs.get(hid, {})
-		h.pos = inp.get(&"pos", h.pos)
-		h.facing = (inp.get(&"facing", h.facing) as Vector2).normalized()
 		if h.is_downed():
 			if tick >= h.downed_until:
+				faints += 1
+				revivers.erase(hid)
 				h.return_to_camp()
 				events.append({type = &"back_to_camp", hunter = hid, at = camp})
 			continue
 		var actions: Array[StringName] = []
 		var aim := Vector2.ZERO
+		var ultimate_aim := Vector2.ZERO
+		var has_ultimate_aim := false
 		for a in inp.get(&"actions", []):
 			if a is Dictionary:
 				actions.append(StringName(a.action))
+				if a.action == &"ultimate" and a.get(&"aim") is Vector2:
+					ultimate_aim = (a.aim as Vector2).limit_length(1.0)
+					has_ultimate_aim = true # An explicit zero means land in place; a plain action is assisted.
 				if a.get(&"aim") is Vector2 and (a.aim as Vector2).length() > 0.01:
 					aim = (a.aim as Vector2).normalized()
 			else:
 				actions.append(StringName(a))
 		if bool(inp.get(&"attack_held", false)) and h.state == &"idle" and not actions.has(&"attack") \
-				and in_reach(h.pos):
+				and monster.reach_gap(h.pos) <= float(h.kit.get("basic_reach",REACH)):
 			actions.append(&"attack")
-		if (actions.has(&"attack") or actions.has(&"skill_1") or actions.has(&"skill_2")) and h.state == &"idle":
+		if monster.world.in_camp(h.pos):
+			# (the camp is a safe zone both ways: no monster attack reaches in, and no hunter attacks from it)
+			actions = actions.filter(func(a): return a == &"dodge")
+		if actions.has(&"ultimate"):
+			var leap := float(h.kit.ultimate.leap_max)
+			if has_ultimate_aim:
+				h.ult_target = h.pos + ultimate_aim * leap
+			else:
+				# (tap: land just short of the monster's body, within the leap range)
+				var to: Vector2 = monster.pos - h.pos
+				h.ult_target = h.pos + to.normalized() * clampf(to.length() - float(monster.data.body_radius), 0.0, leap) \
+					if to.length() > 0.01 else h.pos
+		if (actions.has(&"attack") or actions.has(&"skill_1") or actions.has(&"skill_2") or actions.has(&"ultimate")) \
+				and (h.state == &"idle" or (actions.has(&"ultimate") and h.can_ultimate())):
 			var to: Vector2 = monster.pos - h.pos
-			if aim != Vector2.ZERO:
+			if actions.has(&"ultimate"):
+				if h.aether_ready() and h.ult_target.distance_to(h.pos) > 0.01:
+					h.facing = (h.ult_target - h.pos).normalized() # (it leaps the way it faces)
+					events.append({type = &"face", hunter = hid, facing = h.facing})
+			elif aim != Vector2.ZERO:
 				h.facing = aim
 				events.append({type = &"face", hunter = hid, facing = h.facing})
-			elif to.length() < ASSIST_RANGE and to.length() > 0.01:
+			elif to.length() < maxf(ASSIST_RANGE,float(h.kit.get("basic_reach",REACH))) and to.length() > 0.01:
 				h.facing = to.normalized()
 				events.append({type = &"face", hunter = hid, facing = h.facing})
 		for e in h.step(tick, actions, bool(inp.get(&"guard", false))):
 			events.append(e)
 			if e.type == &"strike":
-				events.append_array(monster.take_strike(e, tick))
+				_schedule(e,h,events)
+	_advance_effects(events)
 	# the monster acts; its hits are resolved by each hunter (dodge, guard, hit)
 	var bodies: Array = []
 	for hid in hunters:
@@ -79,11 +114,19 @@ func step(inputs: Dictionary) -> Array:
 		if e.type == &"monster_hits":
 			var res: Dictionary = hunters[e.hunter].receive_hit(e, e.from, tick)
 			events.append(res)
+			if res.type == &"perfect_dodge" or res.type == &"perfect_guard":
+				hunters[e.hunter].gain_aether(float(hunters[e.hunter].kit.ultimate.per_perfect))
 			if res.get(&"downed", false):
-				faints += 1
 				events.append({type = &"downed", hunter = e.hunter, faints = faints, faints_allowed = faints_allowed})
 		else:
 			events.append(e)
+	var helpers := []
+	for id in hunters:
+		if not hunters[id].is_downed() and inputs.get(id,{}).get("revive",false) and not events.any(func(e): return e.type in [&"hit",&"guarded"] and e.hunter == id):
+			helpers.append(id)
+	for h in hunters.values():
+		if h.is_downed():
+			_revive(h,helpers,events)
 	for e in events:
 		if e.type == &"monster_dead":
 			result = &"won"
@@ -97,3 +140,148 @@ func step(inputs: Dictionary) -> Array:
 ## Is a hunter standing here close enough for a basic swing to connect?
 func in_reach(p: Vector2) -> bool:
 	return monster.state != &"dead" and monster.reach_gap(p) <= REACH
+
+func scale_party(count: int) -> void:
+	if count <= party_peak:
+		return
+	var ratio := (1.0 + 0.7 * (count-1)) / (1.0 + 0.7 * (party_peak-1))
+	monster.hp *= ratio
+	monster.max_hp *= ratio
+	monster.stagger_threshold *= ratio
+	monster.stagger_acc *= ratio
+	party_peak = count
+
+func _revive(target,helpers: Array,events: Array) -> bool:
+	var previous: Dictionary = revivers.get(target.id,{})
+	var helper: int = previous.get("helper",-1)
+	if helper not in helpers or hunters[helper].is_downed() or hunters[helper].pos.distance_to(target.pos) > 1.6:
+		revivers.erase(target.id)
+		helper = -1
+		for candidate in hunters.values():
+			if candidate.id in helpers and candidate.pos.distance_to(target.pos) <= 1.6:
+				helper = candidate.id
+				break
+	if helper < 0:
+		return false
+	if not revivers.has(target.id):
+		revivers[target.id] = {helper=helper,since=tick}
+	helpers.erase(helper)
+	if tick - int(revivers[target.id].since) + 1 < 180:
+		return false
+	target.return_to_camp()
+	target.hp = target.max_hp * 0.3
+	revivers.erase(target.id)
+	events.append({type=&"revived",hunter=target.id,helper=helper})
+	return true
+
+func _schedule(e: Dictionary,h,events: Array) -> void:
+	var d: Dictionary = e.definition
+	match e.family:
+		&"delayed", &"field", &"projectile":
+			var fx := {strike=e.duplicate(true),at=tick,end=tick,pos=h.pos,dir=d.facing}
+			if e.family == &"delayed":
+				fx.at += int(d.delay_ticks)
+				fx.end = fx.at
+			elif e.family == &"field":
+				fx.end += int(d.duration_ticks)-1
+			else:
+				fx.end += ceili(float(d.distance)*60/float(d.speed))-1
+			effects.append(fx)
+		&"pierce":
+			for part in monster.data.parts:
+				if monster.part_available(part.id) and Geo.touches(e.shape,monster.part_centre(part),part.radius):
+					var single := e.duplicate()
+					single.only_part = part.id
+					_impact(single,h,events)
+		_:
+			_impact(e,h,events)
+
+func _advance_effects(events: Array) -> void:
+	for fx in effects.duplicate():
+		if tick > fx.end:
+			effects.erase(fx)
+			continue
+		if tick < fx.at:
+			continue
+		var e: Dictionary = fx.strike
+		if not hunters.has(e.hunter):
+			effects.erase(fx)
+			continue
+		if e.family == &"projectile":
+			var toward: Vector2 = monster.pos - fx.pos
+			if toward.length_squared() > 0.01:
+				var turn := clampf((fx.dir as Vector2).angle_to(toward),-0.015,0.015)
+				fx.dir = (fx.dir as Vector2).rotated(turn)
+			var travel := float(e.definition.speed)/60.0
+			e.shape = Geo.lane(fx.pos,fx.dir,travel,e.definition.radius)
+			fx.pos += fx.dir * travel
+		var landed := _impact(e,hunters[e.hunter],events)
+		if tick >= fx.end or (landed and e.family == &"projectile"):
+			effects.erase(fx)
+		else:
+			fx.at = tick + int(e.definition.get("interval_ticks",1))
+
+func _impact(e: Dictionary,h,events: Array) -> bool:
+	var is_ult: bool = not String(e.cast).is_empty()
+	if e.definition.has("shield") and e.family != &"delayed":
+		for ally in hunters.values():
+			if not ally.is_downed() and Geo.touches(e.shape, ally.pos, 0.0):
+				ally.shield_hp = float(e.definition.shield)
+				ally.shield_until = tick + HunterCombat.ticks(float(e.definition.shield_time))
+				events.append({type=&"shielded",hunter=ally.id,amount=ally.shield_hp})
+	if is_ult and hunters.size() == 1 and (tick < int(monster.status_until.get("stun",0)) or tick < int(monster.status_until.get("topple",0))):
+		e = e.duplicate()
+		e.damage *= 1.0 + float(e.definition.get("solo_bonus",0.15))
+	var landed := false
+	for r in monster.take_strike(e,tick):
+		if r.type == &"miss" and e.family == &"projectile":
+			continue
+		events.append(r)
+		if r.type == &"part_hit":
+			landed = true
+			if is_ult:
+				_surge(e,r.damage,events)
+			else:
+				h.gain_aether(float(r.damage)*float(h.kit.ultimate.per_damage))
+		elif not is_ult and r.type == &"part_broken" and r.first_break:
+			h.gain_aether(float(h.kit.ultimate.per_break))
+	return landed
+
+func _surge(e: Dictionary,damage: float,events: Array) -> void:
+	impacts = impacts.filter(func(i): return tick - i.tick <= 180)
+	for previous in impacts:
+		if previous.cast == e.cast:
+			return
+	var impact := {cast=e.cast,hunter=e.hunter,tick=tick,damage=damage,bonus=false}
+	impacts.append(impact)
+	if tick <= surge_open_until and e.hunter not in surge_hunters:
+		_apply_surge_bonus(impact,events)
+		surge_hunters.append(e.hunter)
+		return
+	var first := {}
+	for previous in impacts:
+		if not previous.bonus and previous.hunter != e.hunter:
+			first = previous
+			break
+	if first.is_empty():
+		return
+	surge_open_until = first.tick + 180
+	surge_hunters = [first.hunter,e.hunter]
+	events.append({type=&"team_surge",casts=[first.cast,e.cast]})
+	_apply_surge_bonus(first,events)
+	_apply_surge_bonus(impact,events)
+	if monster.state != &"dead":
+		monster.state_until = maxi(monster.state_until if monster.state == &"staggered" else tick,
+			tick + HunterCombat.ticks(monster.data.stagger_time))
+		monster.state = &"staggered"
+		monster.charges_left = 0
+		events.append({type=&"staggered"})
+
+func _apply_surge_bonus(hit: Dictionary,events: Array) -> void:
+	hit.bonus = true
+	var bonus := float(hit.damage) * 0.3
+	monster.hp = maxf(0,monster.hp-bonus)
+	events.append({type=&"surge_bonus",hunter=hit.hunter,cast=hit.cast,damage=bonus})
+	if monster.hp == 0 and monster.state != &"dead":
+		monster.state = &"dead"
+		events.append({type=&"monster_dead"})

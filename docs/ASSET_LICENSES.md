@@ -8,6 +8,12 @@ Nothing ships without an entry. Evaluation-only material (e.g. sample motions bu
 | Greybox world, hunter and Bristleback stand-in (meshes built in code) | original, this repo | project | 2026-12-01 | Godot primitive meshes; no external files |
 | `game/icon.svg` (placeholder app icon) | original, this repo | project | 2026-12-01 | to be replaced by final key art |
 | Default UI font | Godot engine built-in fallback font | MIT (Godot) | 2026-12-01 | replace with a chosen font later; check its licence |
+| `game/assets/models/monster_dino.glb` (Bristleback's model) | Quaternius, "Dino", poly.pizza/m/wuerCFCWNR (static.poly.pizza/1c1ae302-b948-4de4-961a-44f762b722cf.glb) | CC0 1.0 (as listed on the model page, 2026-12-02) | 2026-12-02 | animated (Idle, Walk, Run, Punch, Weapon, Jump, HitReact, Death…); SHA-256 `19b9a384…63ef`; unmodified file, tinted/animated in code |
+| `game/assets/models/monster_orc.glb` (Moss Golem's model) | Quaternius, "Orc", poly.pizza/m/5vO2YJsPEf (static.poly.pizza/52a479b3-a635-4a23-92cb-6697eaa5eed5.glb) | CC0 1.0 (model page, 2026-12-02) | 2026-12-02 | animated, same set; SHA-256 `fb5d9da1…b19f`; unmodified |
+| `game/assets/models/hunter_hooded.glb` (the hunter) | Quaternius, "Hooded Adventurer", poly.pizza/m/y9KWOVG21R (static.poly.pizza/3186b8e9-afd5-4d48-846c-b2b530cd23e2.glb) | CC0 1.0 (model page, 2026-12-02) | 2026-12-02 | animated (Idle_Sword, Run, Sword_Slash, Roll, Punch, Gun_Shoot, HitRecieve, Death…); SHA-256 `703d20f5…608b`; unmodified; shield and staff added in code |
+
+Model style chosen by the owner on 2026-12-02: cute cartoon (Quaternius). Rejected during selection: a cube-style
+Quaternius pig (not shipped) and a CC-BY 3.0 "Boar" by Poly by Google (not animated; not used).
 
 ## Tools and runtimes
 | Tool | Version | Licence | Use |
@@ -16,6 +22,9 @@ Nothing ships without an entry. Evaluation-only material (e.g. sample motions bu
 | Eclipse Temurin OpenJDK | 17.0.21.1+2 | GPLv2 with Classpath Exception | Android build tooling only (not shipped) |
 | Android SDK (platform-tools, build-tools 35.0.1, platform 35, cmdline-tools) | see TOOLCHAIN.md | Android SDK License (accepted at install) | build and sign APKs (not shipped) |
 | Godot MCP (Coding-Solo/godot-mcp) | evaluated, not installed | MIT | not adopted at P0 (ADR 0002) |
+| awesome-gamedev-agent-skills (33 selected) | `93d39af1870675611f2542b4aa417cd42b2314a0` | Apache-2.0; bundled licence/notice retained | development instructions/helpers only; see GAMEDEV_SKILLS.md |
+| ForgeSkills (6 selected) | `cefbba0720b58b110a2e8ab36e71e46246ea1e29` | Apache-2.0; bundled licence retained | Blender/asset pipeline instructions only |
+| antigravity-awesome-skills (2 selected) | `e4dcf3977b6d1e18a2539f630bd82c2433d283e2` | MIT; bundled licence retained | mobile and game-design instructions only |
 
 ## AI tools (development only, never at runtime)
 | Tool | Status | Licence (as verified) | Rule |

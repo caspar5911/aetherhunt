@@ -5,7 +5,7 @@ extends RefCounted
 
 const DATA := {
 	id = &"bristleback",
-	name = "Bristleback",
+	name = "Bristleback", geometry = &"boar",
 	hp = 3000,
 	body_radius = 1.5, # (for pushing hunters and staying out of rocks)
 	walk_speed = 3.2,

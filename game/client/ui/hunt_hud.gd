@@ -9,6 +9,10 @@ var hunter_id := 1
 var _last := ""
 var _result := &""
 var _restart_rect := Rect2()
+var reward_text := ""
+## After a win the end screen waits this long, so the loot can burst out and fly to the hunter first.
+var won_screen_delay_ms := 2600
+var _result_seen_at := -1
 
 
 func _ready() -> void:
@@ -20,11 +24,19 @@ func _process(_delta: float) -> void:
 	if sim == null:
 		return
 	var h = sim.hunters[hunter_id]
-	var key := "%d|%d|%d|%d|%s|%s|%s" % [int(sim.monster.hp), int(h.hp), h.resolve, sim.faints, str(sim.monster.is_enraged(sim.tick)), sim.result, str(size)]
+	var key := "%d|%d|%d|%d|%s|%s|%s|%d" % [int(sim.monster.hp), int(h.hp), h.resolve, sim.faints, str(sim.monster.is_enraged(sim.tick)), sim.result, str(size),
+		int(h.shield_hp) if sim.tick < h.shield_until else 0]
 	if key != _last:
 		_last = key
-		_result = sim.result
 		queue_redraw()
+	if sim.result != &"" and _result_seen_at < 0:
+		_result_seen_at = Time.get_ticks_msec()
+	var wait := won_screen_delay_ms if sim.result == &"won" else 0
+	var shown: StringName = sim.result if sim.result != &"" and Time.get_ticks_msec() - _result_seen_at >= wait else &""
+	if shown != _result:
+		_result = shown
+		queue_redraw()
+	if reward_text != "": queue_redraw()
 
 
 func _input(event: InputEvent) -> void:
@@ -47,11 +59,14 @@ func _draw() -> void:
 	var bx := (size.x - bw) / 2.0
 	var by := 18.0
 	var rage: bool = m.is_enraged(sim.tick)
-	_text(font, Vector2(size.x / 2.0, by + 2.0), "Bristleback" + ("  ·  ENRAGED" if rage else ""), 20, Color(1.0, 0.55, 0.45) if rage else Color.WHITE, true)
+	_text(font, Vector2(size.x / 2.0, by + 2.0), String(m.data.name) + ("  ·  ENRAGED" if rage else ""), 20, Color(1.0, 0.55, 0.45) if rage else Color.WHITE, true)
 	_bar(Rect2(bx, by + 10.0, bw, 14.0), m.hp / float(m.data.hp), Color(0.85, 0.25, 0.2) if rage else Color(0.9, 0.62, 0.25))
 	# the hunter: health, Resolve pips, faints left, top left
 	var h = sim.hunters[hunter_id]
 	_bar(Rect2(16, 46, 260, 16), h.hp / h.max_hp, Color(0.35, 0.8, 0.4))
+	if h.shield_hp > 0.0 and sim.tick < h.shield_until:
+		# (Bulwark Slam's shield: a blue band over the health bar, its share of max health)
+		draw_rect(Rect2(16, 42, 260.0 * clampf(h.shield_hp / h.max_hp, 0.0, 1.0), 6), Color(0.55, 0.85, 1.0, 0.95))
 	_text(font, Vector2(20, 40), "Hunter  %d / %d" % [int(h.hp), int(h.max_hp)], 15, Color.WHITE, false)
 	for i in int(h.kit.resolve_max):
 		draw_circle(Vector2(290 + i * 18, 52), 6, Color(0.7, 0.9, 1.0) if i < h.resolve else Color(1, 1, 1, 0.2))
@@ -74,6 +89,7 @@ func _draw() -> void:
 		var broke: Array = m.broken.keys()
 		var line := "Time %d:%02d  ·  Parts broken: %s" % [secs / 60, secs % 60, ", ".join(broke.map(func(p): return String(p).capitalize())) if not broke.is_empty() else "none"]
 		_text(font, Vector2(size.x / 2.0, size.y * 0.38 + 46.0), line, 20, Color.WHITE, true)
+		_text(font, Vector2(size.x / 2.0, size.y * 0.38 + 80.0), reward_text, 17, Color(0.8,1,0.8), true)
 		_restart_rect = Rect2(size.x / 2.0 - 120.0, size.y * 0.55, 240.0, 64.0)
 		draw_rect(_restart_rect, Color(0.95, 0.75, 0.3))
 		_text(font, _restart_rect.get_center() + Vector2(0, 9), "Hunt again", 26, Color(0.15, 0.1, 0.05), true)

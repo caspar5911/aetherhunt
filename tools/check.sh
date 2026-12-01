@@ -9,22 +9,59 @@ cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
 "$GODOT" --version | grep -q '^4\.7\.2\.stable' || { echo "Expected Godot 4.7.2-stable, got: $("$GODOT" --version)"; exit 2; }
 
+mkdir -p build/logs
+# Godot can exit zero after a runtime script error. Keep each log and fail diagnostics too.
+checked_godot() {
+  local label="$1"
+  shift
+  local log="build/logs/${label}.log"
+  if ! timeout 180 "$GODOT" "$@" >"$log" 2>&1; then
+    cat "$log"
+    return 1
+  fi
+  if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL ' "$log"; then
+    cat "$log"
+    return 1
+  fi
+  tail -n 2 "$log"
+}
 echo "== import"
-"$GODOT" --headless --path game --import >/dev/null 2>&1
-echo "== unit tests"
-"$GODOT" --headless --path game -s res://tests/run_tests.gd
-echo "== smoke test"
-"$GODOT" --headless --path game -s res://tests/smoke.gd
+checked_godot import --headless --path game --import
+for suite in run_tests smoke p1_regressions content_contracts network_authority playable_content progression_loop progression_navigation open_world; do
+  echo "== ${suite}"
+  checked_godot "$suite" --headless --fixed-fps 60 --path game -s "res://tests/${suite}.gd"
+done
 echo "== bot playtest (careless must lose, skilled must win)"
-"$GODOT" --headless --fixed-fps 60 --path game -s res://tests/bot_hunt.gd -- "seeds=${BOT_SEEDS:-7}"
+checked_godot bot_hunt --headless --fixed-fps 60 --path game -s res://tests/bot_hunt.gd -- "seeds=${BOT_SEEDS:-7}"
+echo "== bot playtest in the open forest (careless must lose, skilled must win within 6 min)"
+checked_godot bot_hunt_forest --headless --fixed-fps 60 --path game -s res://tests/bot_hunt.gd -- "seeds=${FOREST_BOT_SEEDS:-7}" world=emerald_forest
+echo "== a saved hunt in the forest keeps its win and materials"
+checked_godot forest_rewards --headless --fixed-fps 60 --path game -s res://tests/forest_rewards.gd -- world=emerald_forest
+echo "== separate two/four-client authority checks"
+python3 tools/test_network.py --godot "$GODOT"
+echo "== trusted progression storage and real authority integration"
+python3 -m unittest discover -s services/progression -v
+python3 tools/test_progression.py --godot "$GODOT"
 
 if [[ "${1:-}" == "--export" ]]; then
-  mkdir -p build/web build/android
+  mkdir -p build/web build/android build/logs
+  # Preserve diagnostics when an exporter fails; suppressed logs previously made failures opaque.
+  export_build() {
+    local preset="$1" output="$2" log="$3"
+    if ! timeout 180 "$GODOT" --headless --path game --export-debug "$preset" "$output" >"$log" 2>&1; then
+      cat "$log"
+      return 1
+    fi
+    if grep -Eq 'SCRIPT ERROR|^ERROR:' "$log"; then
+      cat "$log"
+      return 1
+    fi
+  }
   echo "== web build"
-  "$GODOT" --headless --path game --export-debug "Web" ../build/web/index.html >/dev/null 2>&1
+  export_build "Web" ../build/web/index.html build/logs/export-web.log
   test -s build/web/index.pck
   echo "== android debug apk"
-  "$GODOT" --headless --path game --export-debug "Android" ../build/android/aetherhunt-debug.apk >/dev/null 2>&1
+  export_build "Android" ../build/android/aetherhunt-debug.apk build/logs/export-android.log
   test -s build/android/aetherhunt-debug.apk
   ls -la build/web/index.pck build/android/aetherhunt-debug.apk
 fi

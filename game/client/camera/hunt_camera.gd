@@ -11,8 +11,9 @@ extends Camera3D
 @export var max_zoom := 1.4
 ## Beyond this distance the target no longer pulls the framing (the hunter stays centred).
 @export var frame_range := 22.0
-## The camera never goes further from the arena centre than this (0 = no limit): keeps the trees out of the way.
-@export var bounds_radius := 0.0
+## The hunting ground (simulation/world_map.gd): the camera stays over its walkable area (plus a margin) so the
+## trees never hide the hunter. Null = no limit.
+var world: RefCounted
 
 var follow: Node3D = null
 var target: Node3D = null
@@ -61,9 +62,8 @@ func _place(blend: float) -> void:
 	var back := Vector3(0.0, 0.0, 1.0) # (fixed: the camera always looks north, down -Z)
 	var p := _focus + back * cos(pitch) * _dist + Vector3.UP * sin(pitch) * _dist
 	# (stay inside the tree line: near the edge the camera comes in over the hunter instead of hiding behind trees)
-	var flat := Vector2(p.x, p.z)
-	if bounds_radius > 0.0 and flat.length() > bounds_radius:
-		flat = flat.normalized() * bounds_radius
+	if world != null:
+		var flat: Vector2 = world.camera_point(Vector2(p.x, p.z))
 		p = Vector3(flat.x, p.y, flat.y)
 	global_position = p
 	look_at(_focus, Vector3.UP)

@@ -1,0 +1,243 @@
+extends RefCounted
+const Protocol := preload("res://network/protocol.gd")
+const Worlds := preload("res://content/worlds.gd")
+const Hunt := preload("res://simulation/hunt_sim.gd")
+const Combat := preload("res://simulation/hunter_combat.gd")
+const Bristleback := preload("res://content/bristleback.gd")
+const Sword := preload("res://content/sword_and_shield.gd")
+const Registry := preload("res://content/content_registry.gd")
+var roster: Array = []
+var configured := true
+const NEUTRAL := {"move":[0,0],"aim":[0,0],"guard":false,"attack_held":false,"action":""}
+
+var sim: RefCounted
+var kit: Dictionary
+var members := {}
+var next_id := 1
+var tick := 0
+var progression_store: RefCounted
+var hunt_id := ""
+var retired_progression := {} # owner -> adapter and frozen disconnect tick; survives combat actor removal
+var world_id := &"clearing"
+var world: RefCounted # (simulation/world_map.gd: walls and scenery, built from world_id)
+
+func _init(config: Dictionary = {}) -> void:
+	progression_store = config.get("progression_store")
+	hunt_id = config.get("hunt_id","")
+	kit = config.get("kit",Registry.weapon(config.get("weapon_id","sword_and_shield")))
+	var species: Dictionary = config.get("monster",Registry.monster(config.get("species_id","bristleback")))
+	roster = config.get("roster",[]).duplicate()
+	configured = Registry.weapon_errors(kit).is_empty() and Registry.monster_errors(species).is_empty() and roster.size() <= 4
+	if not configured:
+		return
+	# (the world travels as an id; both sides build the same walls from content)
+	world_id = StringName(config.get("world_id", "clearing"))
+	world = Worlds.make(world_id)
+	if world == null:
+		configured = false
+		return
+	if config.has("obstacles"):
+		world.obstacles = config.obstacles
+	var clearing: bool = world_id == &"clearing"
+	# (the clearing keeps the authority's original start points, so earlier authority evidence still applies)
+	var start: Vector2 = config.get("monster_start", Vector2.ZERO if clearing else world.monster_start)
+	sim = Hunt.new(species,kit,[],config.get("seed",7),start)
+	sim.scale_party(roster.size())
+	sim.monster.use_world_sweep = true
+	sim.monster.world = world
+	if not clearing:
+		sim.camp = world.camp
+
+func join(profile_id: String, weapon_id: String = "") -> Dictionary:
+	var selected := kit if weapon_id.is_empty() else Registry.weapon(weapon_id)
+	if not configured or selected.is_empty():
+		return Protocol.reject("unknown_content")
+	if sim.result != &"": return Protocol.reject("hunt_ended")
+	if not roster.is_empty() and profile_id not in roster:
+		return Protocol.reject("not_in_roster")
+	if profile_id.is_empty() or members.size() >= 4:
+		return Protocol.reject("capacity_or_profile")
+	for m in members.values():
+		if m.profile == profile_id:
+			return Protocol.reject("already_joined")
+	var progression: RefCounted
+	if progression_store != null:
+		# (every operation the hunt can create must fit, not just its begin: else it could never save its finish)
+		if not preload("res://network/hunt_progression.gd").scope_fits(profile_id, hunt_id): return Protocol.reject("invalid_scope")
+		_drain_retired()
+		if retired_progression.has(profile_id): return Protocol.reject("progression_pending")
+		var loaded: Dictionary = progression_store.load_owner(profile_id)
+		if not loaded.ok: return Protocol.reject("profile_unavailable")
+		# A different authority may still own that active scope. Only explicit operator recovery closes it.
+		if loaded.profile.active != "": return Protocol.reject("interrupted_hunt_requires_recovery")
+		if loaded.profile.hunts.has(hunt_id): return Protocol.reject("hunt_already_recorded")
+		if String(sim.monster.data.id) == "moss_golem" and loaded.profile.wins < 1: return Protocol.reject("rank_gate")
+		progression = preload("res://network/hunt_progression.gd").new(progression_store,loaded.profile)
+		if not progression.begin(hunt_id,String(sim.monster.data.id),String(selected.id)):
+			retired_progression[profile_id] = {"adapter":progression,"tick":tick}
+			return Protocol.reject("progression_begin_failed")
+		selected = preload("res://simulation/progression_rules.gd").resolve(progression.profile,String(selected.id))
+	var id := next_id
+	next_id += 1
+	var h := Combat.new(selected,id)
+	h.pos = sim.camp
+	sim.hunters[id] = h
+	sim.scale_party(sim.hunters.size())
+	members[id] = {"profile":profile_id, "seq":0,"input":NEUTRAL,"received":-100,"actions":[],
+		"budget":4,"dodge":Vector2.ZERO,"dodge_until":0,"knockback":Vector2.ZERO}
+	if progression != null: members[id].progression = progression
+	return {"ok":true,"actor_id":id}
+
+# Object.disconnect(signal, callable) is reserved by Godot.
+func disconnect_actor(id: int) -> void:
+	if members.has(id) and members[id].has("progression"):
+		var member: Dictionary = members[id]
+		retired_progression[member.profile] = {"adapter":member.progression,"tick":tick}
+		_drain_retired()
+	members.erase(id)
+	sim.hunters.erase(id)
+
+func _drain_retired() -> void:
+	for owner in retired_progression.keys():
+		var record: Dictionary = retired_progression[owner]
+		record.adapter.abandon(int(record.tick))
+		if record.adapter.error == "" and record.adapter.pending.is_empty() and record.adapter.profile.active == "":
+			retired_progression.erase(owner)
+
+func submit(actor_id: int, command: Dictionary) -> Dictionary:
+	if not members.has(actor_id) or not Protocol.valid_command(command):
+		return Protocol.reject("invalid_command")
+	var m: Dictionary = members[actor_id]
+	if command.seq <= m.seq:
+		return Protocol.reject("old_sequence")
+	if m.budget <= 0:
+		return Protocol.reject("rate")
+	m.budget -= 1
+	m.seq = int(command.seq)
+	m.input = command.duplicate(true)
+	m.received = tick
+	if command.action != "":
+		var edge := {"action":command.action,"aim":Protocol.vector(command.aim)}
+		if command.action == "dodge":
+			var stick := Protocol.vector(command.move)
+			edge.direction = stick.normalized() if stick != Vector2.ZERO else -sim.hunters[actor_id].facing
+		m.actions.append(edge)
+	return {"ok":true,"seq":m.seq,"tick":tick}
+
+func step() -> Array:
+	tick += 1
+	if tick % 120 == 0: _drain_retired()
+	var inputs := {}
+	var dodge_edges := {}
+	var grounded := []
+	sim.monster.solid_hunters.clear()
+	for id in members:
+		var m: Dictionary = members[id]
+		m.budget = mini(4, m.budget + 1)
+		var h = sim.hunters[id]
+		if tick - m.received > 15:
+			m.input = NEUTRAL
+			m.actions.clear()
+			h.queued = &""
+		var stick := Protocol.vector(m.input.move)
+		var velocity: Vector2 = stick * 5.5 * h.move_scale()
+		var facing: Vector2 = h.facing
+		if stick != Vector2.ZERO and h.move_scale() > 0.0:
+			facing = stick.normalized()
+		if tick <= m.dodge_until:
+			velocity = m.dodge
+		elif h.state == &"dash":
+			velocity = h.dash_velocity()
+		if h.is_downed() or sim.result != &"":
+			velocity = Vector2.ZERO
+			m.knockback = Vector2.ZERO
+		var blockers: Array = sim.monster.obstacles.duplicate()
+		var body := {"centre":sim.monster.pos,"radius":sim.monster.data.body_radius}
+		var vault: bool = h.state == &"dash" and h.move.get("name") == &"bulwark_slam"
+		if not vault:
+			blockers.append(body)
+		var pos: Vector2 = world.sweep(h.pos,(velocity + m.knockback)/60.0,Hunt.HUNTER_RADIUS,blockers)
+		var landing: bool = vault and sim.tick + 1 >= h.state_until
+		if not vault or landing:
+			pos = world.landing_contact(pos, body, Hunt.HUNTER_RADIUS, world.obstacles, -h.facing)
+			grounded.append(id)
+			if not h.is_downed():
+				sim.monster.solid_hunters.append({"centre":pos,"radius":Hunt.HUNTER_RADIUS})
+		m.knockback = (m.knockback as Vector2).move_toward(Vector2.ZERO,0.5)
+		dodge_edges[id] = []
+		for action in m.actions:
+			if action.action == "dodge":
+				dodge_edges[id].append(action.direction)
+			if action.action == "ultimate":
+				if h.kit.ultimate.get("family") == &"delayed":
+					if action.aim == Vector2.ZERO:
+						action.erase("aim") # A plain tap delegates mark placement to HuntSim.
+					continue
+				var leap: float = h.kit.ultimate.leap_max
+				var displacement: Vector2 = action.aim * leap
+				if displacement == Vector2.ZERO:
+					var to: Vector2 = sim.monster.pos - pos
+					displacement = to.normalized() * clampf(to.length() - float(body.radius),0,leap)
+				var land: Vector2 = world.sweep(pos,displacement,Hunt.HUNTER_RADIUS,world.obstacles)
+				if land.distance_to(body.centre) < body.radius + Hunt.HUNTER_RADIUS:
+					land = world.sweep(pos,land-pos,Hunt.HUNTER_RADIUS,blockers)
+				action.aim = (land-pos)/leap
+		inputs[id] = {"pos":pos,"facing":facing,"actions":m.actions.duplicate(),"guard":m.input.guard,"revive":m.input.get("revive",false),"attack_held":m.input.attack_held}
+		m.actions.clear()
+	var events: Array = sim.step(inputs)
+	for member in members.values():
+		if member.has("progression"):
+			for event in events: member.progression.observe(event,sim.tick)
+			if tick % 120 == 0: member.progression.retry()
+	for e in events:
+		if not e.has("hunter") or not members.has(e.hunter):
+			continue
+		var m: Dictionary = members[e.hunter]
+		var h = sim.hunters[e.hunter]
+		match e.type:
+			&"dodged_start":
+				var dir: Vector2 = dodge_edges[e.hunter].pop_front()
+				if h.kit.has("blink_distance"):
+					h.pos = world.sweep(h.pos,dir*float(h.kit.blink_distance),Hunt.HUNTER_RADIUS,world.obstacles + [{"centre":sim.monster.pos,"radius":sim.monster.data.body_radius}])
+					continue
+				m.dodge = dir * (4.0 * 60.0 / 14.0)
+				m.dodge_until = tick + 14
+			&"refused":
+				if e.action == &"dodge":
+					dodge_edges[e.hunter].pop_front()
+			&"hit", &"guarded":
+				m.knockback = e.knockback
+			&"back_to_camp":
+				h.pos = e.at
+	# Monster movement and hit detection use the original grounded-body positions.
+	# Displace those bodies against its final position before broadcasting this tick.
+	var monster_body := {"centre":sim.monster.pos,"radius":sim.monster.data.body_radius}
+	for id in grounded:
+		var h = sim.hunters[id]
+		h.pos = world.landing_contact(h.pos, monster_body, Hunt.HUNTER_RADIUS, world.obstacles, sim.monster.facing)
+	return events
+
+func snapshot() -> Dictionary:
+	var hunters := []
+	for id in members:
+		var h = sim.hunters[id]
+		hunters.append({"id":id,"pos":Protocol.pair(h.pos),"facing":Protocol.pair(h.facing),"hp":h.hp,
+			"max_hp":h.max_hp,"weapon_id":String(h.kit.id),"state":String(h.state),"guard":h.guarding,"aether":h.aether,"ack":members[id].seq,
+			"revive_since":sim.revivers.get(id,{}).get("since",-1),"downed_until":h.downed_until,
+			"dodges":h.dodges.charges,"shield":h.shield_hp,"cleave_cd":h.cleave_cd.remaining,
+			"charge_cd":h.charge_cd.remaining,"move":String(h.move.get("name",""))})
+	var monster = sim.monster
+	var max_hp: float = monster.data.hp * (1.0 + 0.7 * (sim.party_peak - 1))
+	var effects := []
+	for fx in sim.effects:
+		var e: Dictionary = fx.strike
+		effects.append({"family":e.family,"hunter":e.hunter,"move":e.move,"cast":e.cast,
+			"pos":Protocol.pair(fx.pos if e.family == &"projectile" else e.shape.centre),
+			"radius":e.definition.radius,"next_tick":fx.at,"end_tick":fx.end})
+	return {"tick":tick,"hunters":hunters,"effects":effects,"result":String(sim.result),"faints":sim.faints,
+		"monster":{"max_hp":max_hp,"id":String(monster.data.id),"hp":monster.hp,"pos":Protocol.pair(monster.pos),
+		"facing":Protocol.pair(monster.facing),"state":String(monster.state),"attack":String(monster.attack),
+		"telegraph":Protocol.wire_shape(monster.attack_shape()) if monster.state == &"windup" else {},
+		"status_meters":monster.status_meters.duplicate(),"status_counts":monster.status_counts.duplicate(),
+		"status_until":monster.status_until.duplicate(),"regrow_at":monster.regrow_at,
+		"broken":monster.broken.duplicate(),"part_taken":monster.part_taken.duplicate(),"state_until":monster.state_until}}

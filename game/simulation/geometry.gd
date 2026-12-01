@@ -31,6 +31,11 @@ static func lane(start: Vector2, facing: Vector2, length: float, half_width: flo
 ## Does a circle (a hunter, or a monster part) touch this shape?
 static func touches(shape: Dictionary, c: Vector2, r: float) -> bool:
 	match shape.kind:
+		&"cross":
+			for arm in shape.arms:
+				if touches(arm,c,r):
+					return true
+			return false
 		&"circle":
 			return c.distance_to(shape.centre) <= float(shape.radius) + r
 		&"sector":

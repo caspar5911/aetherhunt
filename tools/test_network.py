@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""Exercise independent Godot authority and clients on an ephemeral loopback port."""
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import statistics
+import subprocess
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Peer:
+    def __init__(self, exe, directory, label, script, *args):
+        self.path = Path(directory) / (label + ".log")
+        with self.path.open("w") as log:
+            self.proc = subprocess.Popen(
+                [exe, "--headless", "--max-fps", "120", "--path", str(ROOT / "game"),
+                 "--script", script, "--", *args], stdout=log, stderr=subprocess.STDOUT)
+
+    def lines(self):
+        lines = self.path.read_text(errors="replace").splitlines()
+        for line in lines:
+            if "SCRIPT ERROR" in line or line.startswith("ERROR:"):
+                raise RuntimeError(self.path.read_text(errors="replace")[-3000:])
+        return lines
+
+    def messages(self):
+        result = []
+        for line in self.lines():
+            if line.startswith("WIRE "):
+                try:
+                    result.append(json.loads(line[5:]))
+                except json.JSONDecodeError:
+                    continue  # log writer may be halfway through the last line
+        return result
+
+    def stop(self):
+        if self.proc.poll() is None:
+            self.proc.terminate()
+            try:
+                self.proc.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                self.proc.kill()
+                self.proc.wait(timeout=3)
+
+
+def wait_for(function, description):
+    deadline = time.monotonic() + 12
+    while time.monotonic() < deadline:
+        value = function()
+        if value:
+            return value
+        time.sleep(0.04)
+    raise TimeoutError(description)
+
+
+def run(exe, directory, size):
+    children = []
+
+    def launch(label, script, *args):
+        peer = Peer(exe, directory, f"{size}-{label}", script, *args)
+        children.append(peer)
+        return peer
+
+    try:
+        server = launch("server", "res://network/authority_server.gd", "0", "--trace", "--fixtures",
+                        "--species=moss_golem" if size == 4 else "--species=bristleback")
+        port = wait_for(lambda: next((s.split()[1] for s in server.lines()
+                                      if s.startswith("READY ")), None), "server startup")
+
+        def connect(label, slot):
+            ticket = f"loopback-test-{slot}" + ("-reconnect" if label == "replacement" else "")
+            return launch(label, "res://tests/network_peer.gd", port, ticket,
+                          "aether_staff" if slot % 2 else "sword_and_shield")
+
+        clients = [connect(f"client{i}", i) for i in range(size)]
+
+        def shared():
+            sets = []
+            for peer in [server, *clients]:
+                states = {m["state"]["tick"]: m["state"] for m in peer.messages()
+                          if m.get("type") == "snapshot" and len(m["state"]["hunters"]) == size
+                          and {h["weapon_id"] for h in m["state"]["hunters"]} == {"aether_staff", "sword_and_shield"}
+                          and m["state"]["monster"]["id"] == ("moss_golem" if size == 4 else "bristleback")
+                          and all(h["ack"] >= 3 for h in m["state"]["hunters"])}
+                sets.append(states)
+            ticks = set.intersection(*(set(s) for s in sets))
+            if len(ticks) < 3:
+                return None
+            for tick in ticks:
+                if any(s[tick] != sets[0][tick] for s in sets[1:]):
+                    raise ValueError(f"divergent snapshot at {tick}")
+            return sorted(ticks)
+
+        ticks = wait_for(shared, "canonical snapshots")
+        if size == 4:
+            fifth = connect("fifth", 4)
+            wait_for(lambda: any(m.get("reason") == "capacity_or_profile" for m in fifth.messages()),
+                     "fifth client rejection")
+
+        first = clients[0]
+        previous_id = next(m["actor_id"] for m in first.messages() if m.get("type") == "joined")
+        first.stop()
+        wait_for(lambda: any(m["state"]["tick"] > ticks[-1] and
+                             all(h["id"] != previous_id for h in m["state"]["hunters"])
+                             for m in server.messages() if m.get("type") == "snapshot"),
+                 "old actor removal")
+        replacement = connect("replacement", 0)
+        wait_for(lambda: any(m.get("type") == "ack" and m.get("seq") == 1 and m["ok"]
+                             for m in replacement.messages()), "reconnect fresh ack")
+        samples = [int(line.split()[1]) for peer in clients for line in peer.lines()
+                   if line.startswith("LATENCY_US ")]
+        return dict(clients=size, shared_ticks=ticks, ack_samples=len(samples),
+                    median_ack_ms=statistics.median(samples)/1000,
+                    max_ack_ms=max(samples)/1000, reconnect=True, rejected_fifth=size == 4)
+    finally:
+        for peer in reversed(children):
+            peer.stop()
+        for peer in children:
+            peer.lines()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--godot", default=os.environ.get("GODOT_BIN") or shutil.which("godot"))
+    parser.add_argument("--output", type=Path, default=ROOT/"build/verification/network.json")
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory() as directory:
+        results = [run(args.godot, directory, count) for count in (2, 4)]
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(results, indent=2) + "\n")
+    print(json.dumps(results))

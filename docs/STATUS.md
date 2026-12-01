@@ -1,45 +1,99 @@
 # Status
-Updated: 2026-12-01 | Milestone: **P1 Big-monster slice: built and bot-tested; device playtest pending**
+Updated: 2026-12-02 | Milestone: **Playable combat preview v0.2.0-mf1 released; durable progression under review/fixes; physical Android playtest pending**
 
-## What exists and was actually verified
-### P0 (foundation)
-- Godot 4.7.2-stable project; input layer (touch, keys, gamepad); floating joystick + MOBA button arc; hunter
-  movement; camera (lock-on in P0, replaced by auto-target in P1-11); greybox Emerald Forest clearing; Android debug APK (arm64, target SDK 36, signed and
-  verified); web build for visual checks; CI.
+## Owner direction (2026-12-02): combat first
+"This game is about killing and collecting loot and upgrading and repeating; the fun part is the combat; only take
+the monsters from Monster Hunter." Consequences: carving is replaced by loot on the ground (walk over it; v0.3.1-mf4).
+**Dropped from the plan:** tracks, gathering nodes and expedition mode (Task 4 slices 3–4). Next: shorten the walk
+to the fight, replace flee-and-sleep downtime with more fighting, and add more to fight and collect (monster
+variants and tiers, loot rarity, a quick hunt-again loop), then online co-op (Task 5).
 
-### P1 (Sword and Shield vs the Bristleback)
-- **Combat simulation** (pure rules, fixed 60 Hz tick, seeded): hit zones on five parts, tusk and mane breaks,
-  stagger (threshold grows), rage (faster, Triple Charge then exhausted), death; Charge (locks direction, no homing),
-  Tusk Sweep (shorter with broken tusks), Stomp; a calm opening (grazes until you come within 11 m or hit it).
-- **Sword and Shield:** 3-hit chain, Cleave, Shield Charge, guard, perfect guard (Resolve), two-charge dodge with
-  i-frames and perfect dodge, flinch, downed → back to camp, 3 faints.
-- **Shown:** greybox Bristleback posing per state, ground warnings that fill up during each wind-up, hit feedback
-  (numbers, sparks, part-break banners, hit-stop, shake, red flash), HUD (monster bar with rage, hunter health,
-  Resolve, faints, end screen with time and parts broken, Hunt again), cooldown rings on the buttons.
-- **MOBA controls (owner feedback, ADR 0003):** auto-target (no LOCK button), fixed camera, hold ATTACK to keep
-  attacking (walks in when out of reach), skills tap = assisted / drag = aim with a blue ground shape from the real
-  hitbox / ✕ = cancel, thumb-sized buttons (ATTACK about 24% of the screen height), ULT dimmed until built.
-- **Tests:** unit tests **19 passed**; smoke test **56 checks passed** (movement, dodges, auto-target, boundary,
-  buttons on screen / not overlapping / big enough on a 1280×720 screen, strikes, cooldowns, HUD; through real touch events: a Cleave
-  dragged right strikes right, cancel spends nothing, holding ATTACK walks in 9.2 → 3.1 m and swings 7 times, the
-  camera never turns; telegraph before every hit; no stuck inputs).
-- **Bot playtests (5 seeds, with the MOBA controls):** the **careless bot (holds ATTACK, never dodges) lost every
-  time** (3 faints at 78–79 s, Cleave 9 times a fight); the **skilled bot (reads telegraphs, drag-aims Shield Charge) won every time** in
-  103–152 s with no hits taken. Balance from the first bot run: Bristleback HP 2400 → 3000, damage +20–25%.
-  The bots run about 20× faster than real time; one seed runs in `tools/check.sh` and CI.
-- **Browser check** (software rendering): the fight renders; telegraph arc, target ring, HUD and cooldown rings
-  seen; after the MOBA change: the new button layout, the blue Cleave aim and the red ✕ cancel state seen. It showed
-  three problems, fixed (the aim shape showed while knocked out): the monster charged while the game was still loading (now the calm opening)
-  and trees hid the hunter near the edge (the camera now stays inside the tree line).
+## Handover to Claude (2026-12-02)
+The owner asked Claude to take over from Codex (Codex ran low on quota mid-Task 3). Claude continues on
+`claude/mechanics-foundation`, branched from Codex's last commit `38a70e1` (pushed, with `codex/mechanics-foundation`
+updated to it too). Codex's uncommitted STATUS/NETWORK_SPIKE edits were carried over verbatim (`05de18c`); its local
+notes (`.superpowers/sdd/…`) stay untracked by design.
+- **Task 3 finished:** the open Important finding (admission checked only the `:begin` operation against the
+  100-character limit, so a hunt could begin and never save its finish) is fixed with a full-scope check from the
+  content registry (`42a0834`, RED→GREEN unit tests). Deferred minor fixed: an empty loadout picker silently used the
+  last entry (GDScript wraps index -1) (`07dbe77`). Still deferred: client-side profile owner/revision pinning.
+- **Released [v0.2.1-mf2](https://github.com/caspar5911/aetherhunt/releases/tag/v0.2.1-mf2)** (hunt rewards, Forge,
+  saved gear): full `tools/check.sh --export` exit 0; 5 bot seeds (careless lost all, skilled won all, 104–135 s);
+  APK SHA-256 `d2d0b3cf…a22106`, matching the uploaded asset.
+- **Task 4 in progress (open map):**
+  - Slice 1 `6e2622b`: a world object (`simulation/world_map.gd`; the clearing is exactly the old circle, the
+    Emerald Forest is five areas joined by paths) used by the solo client, the simulation and the authority (world
+    id in config); every circle assumption replaced; MultiMesh forest view; `tests/open_world.gd`.
+  - Slice 2 `c54a4f6`: roaming, path routing, losing interest, fleeing to the nest and capped resting, a camp that
+    is safe both ways (the forest bots found a hit-from-camp loophole), edge arrow and area name. Start hunt defaults
+    to the forest. Forest bots (5 seeds): careless lost all, skilled won all in 87–147 s; clearing bot times are
+    identical to before. One forest seed runs in `check.sh`.
+  - **Released [v0.3.0-mf3](https://github.com/caspar5911/aetherhunt/releases/tag/v0.3.0-mf3)** (APK SHA-256
+    `9ae0f18f…0185`, matching the upload).
+  - After release, review-driven checks (`2be2b5e`, no game code changed, all passed first time): the Moss Golem in
+    the forest (every path at its size; roams, flees, rests, wakes enraged; bot seed 7: careless lost, skilled won
+    in 191.7 s) and a saved forest hunt keeping its win and materials (`tests/forest_rewards.gd`, in check.sh).
+  - CI: the workflow did not run on this branch until `bf57edc` (it listed only main and Codex's branch); it does
+    now, and draft PR #4 (base `p1-bristleback`) holds the branch for review.
+  - **CI is flaky** in Codex's trusted-progression real-process tests (`tools/test_progression.py`): the same commit
+    passes on one run and fails on another, a different check each time (admission after recovery, events committed
+    before the result view, online craft, one 180 s timeout); Codex's `38a70e1` failed in CI too; locally 6/6 pass.
+    Combat, forest and bot checks have not failed in CI. Next task before slice 3: find and fix that race.
+  - Remaining: slice 3 tracks, gathering and an interact action through the authority (protocol bump; world id in
+    snapshots; `gather:<node>` in the operation-length rule), slice 4 expedition mode.
+- **Then:** Task 5 (co-op client, lobby, transport: ENet/DTLS candidate per NETWORK_SPIKE).
+- Codex's worktree (`~/projects/aetherhunt-p1-completion`) still sits on `codex/mechanics-foundation` at `38a70e1`.
+  If Codex is restarted on Aetherhunt, point it at `claude/mechanics-foundation` so two agents do not diverge.
 
-## Not verified yet
-- **On a real phone:** touch feel, the 0.15 s perfect-dodge and perfect-guard windows (touch latency may need wider
-  windows: they are data in `content/sword_and_shield.gd`), readability of telegraphs, FPS and heat (P0-09/10, P1-10).
-- The Mobile renderer's look; real animation (greybox boxes and procedural poses only).
-- The ultimate (Bulwark Slam, P1-09) is not built yet.
+## Latest owner direction: mechanics first
+The owner confirmed online co-op belongs in the core foundation and accepted 1–4-player party copies of freely explorable maps, persistent progression and authoritative co-op. A shared social town remains later. See ADR 0005 and `CORE_MECHANICS_AUDIT.md`.
 
-## Blockers
-None. The owner's phone playtest is the gate for P1.
+The owner subsequently asked “can you do everything on your own first,” authorizing independent implementation and routine builder choices. The specification is at `superpowers/specs/2026-12-01-mechanics-foundation-design.md`; execution follows `superpowers/plans/2026-12-01-mechanics-foundation.md` on `codex/mechanics-foundation`. Implementation starts with dedicated authority and real-process clients. P1 physical-device validation remains pending; implementation authorization does not claim or waive that result.
 
-## Next
-P1-09 (the ultimate), then P2 per BACKLOG once the owner's playtest says the fight is fun.
+Hardware available: one Android device and one iPhone; no Mac. Four-player automation uses independent desktop/headless processes. Produce Android artifacts; native iOS build/sign/test remains pending access to Mac/Xcode. No paid hosting, public ports or main merge is part of this execution. The owner subsequently explicitly requested milestone releases to try progress; publish checked playable GitHub prereleases and continue implementation after each. Task 7 (playable combat preview/release) now follows Task 2 before progression work.
+
+**MF-00A early authority:** complete through `c77ca0e`, independent task review approved. Dedicated loopback Godot authority runs the existing combat at 60 Hz with 20 Hz snapshots, bounded intent-only movement, shared collision, 250 ms stale-input reset and strict command/ownership/sequence validation. Review repaired dodge-edge direction loss, moving-monster landing contact and charge body/terrain handling, with reproducing regressions. Two and four independent Godot clients matched canonical snapshots; full party rejected a fifth and reconnect began a fresh sequence. Unit (23), smoke (62), P1 regression (20), authority and seed-7 bot checks passed. Preliminary desktop-loopback median acknowledgment was ~8.4 ms, max 10.0 ms; this does not establish impaired-network acceptance. Current reconnect creates a fresh actor; reserved combat/progression restoration belongs to MF-04. Protocol and reproducible commands are in `NETWORK_PROTOCOL.md`. MF-01 representative reusable combat content is next. No new physical-device test has occurred (adb lists no attached device).
+
+**MF-01 representative combat rules:** complete through `a5b7e91`, independent task review approved. Mixed Sword and Shield/Aether Staff parties use a validated content registry against Bristleback or Moss Golem. Implemented projectile/field/piercing/delayed effects, Blink in the authority adapter, status resistance, Golem plate/core/regrowth, interrupted held revival, camp-return faints, party scaling and Team/Solo Surge. Definitions-only variants and instance separation are tested. Review fixed assisted online Starfall, locked telegraph snapshots, far-target range, malformed inbound messages and incomplete content validation. Content/authority, 23 units, 62 smoke, 20 P1 checks, seed-7 bots and two/four mixed-client processes pass. Task 7 now makes these rules accessible in a local Android combat preview; it does not deliver the full online client or progression.
+
+**Network measurement:** the reviewed `c77ca0e` WebSocket baseline was tested with four real clients and actual isolated Linux netem. At 100 ms RTT/2% loss, p95 input acknowledgment was 242–267 ms and exceeded the 150 ms target; observed long stalls also exceeded the budget, and a legitimate delayed burst hit rate rejection. WebSocket is unaccepted for final co-op. Task 5 must evaluate the planned UDP fallback and repeat final-protocol testing. See `NETWORK_SPIKE.md`; loopback snapshot correctness is separate evidence.
+
+**Playable MF-01R preview:** [v0.2.0-mf1](https://github.com/caspar5911/aetherhunt/releases/tag/v0.2.0-mf1) is published, tag target `5e05364`. `609779d` adds selectable weapon/species combinations, Staff touch aiming/Blink/effects, Golem plates/core/telegraphs and repeat/return-to-loadout. Independent review approved with no Critical/Important findings. Final full five-seed check and exports passed; APK version 0.2.0-mf1/code2 is 28,657,387 bytes, signed v2/v3, SHA256 `0a64eedd5f6381812ecf0b566925b27d49d3851a75ee5e7d2b8d8e51aa7cff53`, matching the uploaded GitHub asset digest. Exported PCK starts cleanly. Actual captures inspected and Golem framing corrected. See `TEST_REPORT_MF1.md`. Durable progression continues next; the download is a local solo combat preview, not full online/open-world/progression completion.
+
+**MF-02 durable progression:** implemented in `9ca9851`, currently in the independent-review fix loop. Actual Controls-driven hunt -> rewards/carve -> Forge/equip/essence -> changed combat -> process relaunch passed, plus authenticated separate SQLite-service integration, six store/crash/retry tests and the existing checks. Versioned local profiles remain separate from trusted online profiles; no automatic import. Independent review identified pending-victory/navigation conflicts and orphaned active hunts on disconnect/restart; these are being repaired before any progression APK release. `v0.2.1-mf2` is not published yet.
+
+**UDP candidate evidence:** test-only commit `7301d9a` preserves an isolated ENet/DTLS experiment. The full six-case matrix completed with all 2,400 intents acknowledged per case and no rejected inputs. At 100 ms RTT/2% loss p95 was 108.5–133.4 ms with zero long stalls; wrong expected hostname failed TLS before any input. See `ENET_SPIKE.md`. This is old-baseline transport evidence plus a current-protocol smoke, not the integrated four-player client/reconnect milestone. GitHub CI for the published MF1 tag source completed successfully.
+
+## Game-development skills installed
+At the owner's request, installed 41 selected Godot/gameplay/mobile/Blender skills in the project and active Windows Codex/WSL Claude profiles. Source versions, licences, per-file hashes and routing guidance are recorded in `GAMEDEV_SKILLS.md` / `GAMEDEV_SKILLS.lock.json`. All package copies and references were checked; four Python helpers parsed. The installed Godot checker inspected 61 game files with zero errors/warnings. No runtime game files or release binaries changed. Skills are available to the next Codex turn; an existing Claude session may need to refresh/restart its skill discovery. Installation does not imply approval of the draft mechanics specification.
+
+## Current branch and handoff
+- Active mechanics work: `codex/mechanics-foundation`, worktree `/home/casparlzk/projects/aetherhunt-p1-completion`; based on preserved P1 completion branch.
+- Based on `p1-bristleback` at `aebec8b`; copied its 15 in-progress files into this isolated worktree before editing. Claude's worktree was left untouched. `main` is not automatically updated.
+- Scope: independently implement the bounded mechanics foundation under the owner's later authorization, publish checked playable milestones and continue. Phone acceptance remains unverified; production hosting, paid infrastructure and main merges remain outside scope.
+
+## What exists
+- Native Godot 4.7.2 project; greybox forest, hunter, Bristleback; touch/keyboard/gamepad input; fixed camera and auto-target.
+- Combat rules independent of presentation: three-hit chain, Cleave, Shield Charge, guard/perfect guard, two-charge dodge/perfect dodge, breakable parts, stagger, rage, knockouts and hunt restart.
+- Bulwark Slam: earned Aether gauge, ready glow, assisted tap or distance-sensitive aimed leap, landing preview, damage/stagger/interrupt, shockwave and five-second area shield for living hunters. No self-charge from ultimate hits or breaks.
+- Lifecycle and landing fixes: OS-canceled touches, focus/pause resets, both levels of buffered input, joystick reuse, prior dodge steering and post-leap slide. Leap vaults the monster, respects solid scenery and avoids occupied destinations (ADR 0004).
+- Local browser build and signed arm64 Android debug APK; check script and CI run units, smoke, focused regressions and a bot seed.
+
+## Fresh verification in this completion session
+- Full `BOT_SEEDS=7,11,42,99,2026 tools/check.sh --export`: **exit 0**.
+- **23 unit tests, 0 failures; 62 smoke checks, 0 failures; 20 focused scene regression checks, 0 failures**.
+- Five seeds (7, 11, 42, 99, 2026): careless bot lost all five; skilled bot won all five in 109.8-152.0 simulated seconds, without faints. Seed 42 took one charge hit; the others took no hits. These are scripted balance checks, not human playtests.
+- Android APK built: `build/android/aetherhunt-debug.apk`, 28,598,064 bytes. Signature v2/v3 verified; target SDK 36, minimum SDK 24, arm64-v8a.
+- Four actual rendered captures in `build/verification/`: ultimate ready, aim, leap and slam/shield. Compatibility renderer under WSLg/Mesa llvmpipe; not Android GPU or performance evidence.
+- An independent static review found three additional lifecycle/collision gaps; each was reproduced with a failing scene regression and fixed. See `docs/TEST_REPORT_P1.md` for commands, failures repaired, APK checksum and limits.
+
+## Still pending
+- P0-09/P0-10/P1-10: actual APK installation, touch feel, readability, Mobile vs Compatibility comparison, FPS/frame times and a 20-minute heat session on real Android hardware. Use `docs/PLAYTEST_P1.md`; 3-5 testers should want another hunt before P2.
+- Art remains greybox with procedural poses. MotionBricks evaluation and finished animation are not completed or claimed; no external models, paid tools or sample motions were added.
+- Android packaging tools report an optional themed launcher-icon resource warning; build and signature verification pass. Check launcher appearance on the target phone before release work.
+
+## Next action
+Review the concrete mechanics-foundation specification and settle its proposed details, then execute it in tested slices. The current released APK remains available for the owner's P1 phone test. Final mechanics acceptance still needs device evidence; multiplayer and production deployment are not implemented.
+
+## Published playtest release
+At the owner's subsequent request, published [v0.1.2-p1](https://github.com/caspar5911/aetherhunt/releases/tag/v0.1.2-p1) on 2026-12-01 as a GitHub prerelease. The tag points to verified source `18ff951ad7046f3f72dfb46438b661e6952794c5`; assets are `Aetherhunt-P1-debug.apk` and `SHA256SUMS.txt`. GitHub's uploaded-asset SHA-256 matches the locally verified APK in TEST_REPORT_P1.md. The completion branch was pushed; `main` and Claude's worktree were not merged or modified. The physical-device gate remains pending.

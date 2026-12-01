@@ -4,6 +4,7 @@ extends Node
 
 signal action_pressed(action: StringName)
 signal action_released(action: StringName)
+signal inputs_reset
 
 const Steering := preload("res://simulation/steering.gd")
 
@@ -11,11 +12,12 @@ const Steering := preload("res://simulation/steering.gd")
 ## There is no lock-on: the hunt targets the monster automatically (MOBA style).
 const ACTIONS: Array[StringName] = [&"attack", &"skill_1", &"skill_2", &"ultimate", &"dodge", &"guard"]
 ## Skills that can be dragged to aim on touch (keys and gamepad cast them with assisted aim).
-const AIMED: Array[StringName] = [&"skill_1", &"skill_2"]
+const AIMED: Array[StringName] = [&"skill_1", &"skill_2", &"ultimate"]
 
 ## The touch joystick writes here (-1..1 each axis, y down).
 var touch_move := Vector2.ZERO
-## While a finger drags a skill to aim: {action, dir (screen, x right / y down; zero = not dragged far yet, assisted),
+## While a finger drags a skill to aim: {action, dir (screen, x right / y down, length 0..1 = how far it was dragged;
+## zero = not dragged far yet, assisted),
 ## cancel (over the cancel spot)}. Empty when nobody is aiming. The aim indicator draws from this.
 var aiming: Dictionary = {}
 var _held := {}
@@ -72,6 +74,7 @@ func release_all() -> void:
 	_aims.clear()
 	for action in _held.keys():
 		release(action)
+	inputs_reset.emit()
 
 
 func _notification(what: int) -> void:

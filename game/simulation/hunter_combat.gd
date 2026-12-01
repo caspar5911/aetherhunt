@@ -19,6 +19,7 @@ var cleave_cd: RefCounted
 var charge_cd: RefCounted
 
 ## &"idle", &"windup", &"recover", &"dash", &"flinch", &"downed"
+var cast_sequence := 0
 var state := &"idle"
 var state_until := 0
 var move: Dictionary = {} # (the move in progress: its data plus &"name")
@@ -30,6 +31,11 @@ var guard_start := -1000
 var invulnerable_until := -1
 var dodge_start := -1000
 var downed_until := -1
+var aether := 0.0 # (the ultimate's gauge; full at kit.ultimate.aether_max)
+var shield_hp := 0.0 # (Bulwark Slam's shield: absorbs damage first)
+var shield_until := -1
+var moss_shell := false
+var ult_target := Vector2.ZERO # (where Bulwark Slam lands; set by the hunt before the action is stepped)
 
 # what the client reports each tick
 var pos := Vector2.ZERO
@@ -54,6 +60,23 @@ func is_downed() -> bool:
 	return state == &"downed"
 
 
+func aether_ready() -> bool:
+	return aether >= float(kit.ultimate.aether_max)
+
+
+## The ultimate goes when the gauge is full and the hunter is free, recovering, or mid basic swing (it cuts through a
+## basic attack, as in a MOBA); not during a skill's wind-up, a dash, a flinch or while downed.
+func can_ultimate() -> bool:
+	if not aether_ready():
+		return false
+	return state == &"idle" or state == &"recover" or (state == &"windup" and move.get(&"name", &"") == &"chain")
+
+
+## Aether from fighting well (called by the hunt for damage dealt, perfects and part breaks). Never above the max.
+func gain_aether(amount: float) -> void:
+	aether = minf(float(kit.ultimate.aether_max), aether + amount)
+
+
 func is_invulnerable(tick: int) -> bool:
 	return tick < invulnerable_until
 
@@ -63,14 +86,14 @@ func move_scale() -> float:
 	match state:
 		&"windup", &"recover", &"flinch", &"downed", &"dash":
 			return 0.0
-	return float(kit.guard.move_scale) if guarding else 1.0
+	return (float(kit.guard.move_scale) if guarding else 1.0) * float(kit.get("speed_scale",1.0))
 
 
 ## While dashing (Shield Charge), the velocity the client applies instead of walking.
 func dash_velocity() -> Vector2:
 	if state != &"dash":
 		return Vector2.ZERO
-	return (move.facing as Vector2) * (float(kit.shield_charge.dash) / float(kit.shield_charge.dash_time))
+	return (move.facing as Vector2) * (float(move.dash) / float(move.dash_time)) # (each dash move carries its own length and time)
 
 
 ## One tick. `actions`: what was pressed this tick (&"attack", &"skill_1", &"skill_2", &"dodge"); `guard_held`:
@@ -83,7 +106,7 @@ func step(tick: int, actions: Array, guard_held: bool) -> Array:
 	if state == &"downed":
 		return events
 	# guard (not while attacking)
-	var can_guard := state == &"idle"
+	var can_guard: bool = state == &"idle" and kit.get("guard_enabled",true)
 	if guard_held and can_guard and not guarding:
 		guarding = true
 		guard_start = tick
@@ -92,6 +115,12 @@ func step(tick: int, actions: Array, guard_held: bool) -> Array:
 	for a in actions:
 		if a == &"dodge":
 			_try_dodge(tick, events)
+		elif a == &"ultimate":
+			if can_ultimate():
+				queued = &""
+				_start(a, tick, events)
+			else:
+				events.append({type = &"refused", hunter = id, action = a, reason = &"not_ready" if not aether_ready() else &"busy"})
 		elif a == &"attack" or a == &"skill_1" or a == &"skill_2":
 			if state == &"idle":
 				_start(a, tick, events)
@@ -136,7 +165,7 @@ func _start(action: StringName, tick: int, events: Array) -> void:
 			events.append({type = &"refused", hunter = id, action = action, reason = &"cooldown"})
 			return
 		move = (kit.cleave as Dictionary).duplicate()
-		move[&"name"] = &"cleave"
+		move[&"name"] = move.get("id",&"cleave")
 		move[&"facing"] = aim
 		_spend_resolve()
 		state = &"windup"
@@ -146,11 +175,40 @@ func _start(action: StringName, tick: int, events: Array) -> void:
 			events.append({type = &"refused", hunter = id, action = action, reason = &"cooldown"})
 			return
 		move = (kit.shield_charge as Dictionary).duplicate()
-		move[&"name"] = &"shield_charge"
+		move[&"name"] = move.get("id",&"shield_charge")
 		move[&"facing"] = aim
 		_spend_resolve()
+		if move.has("dash_time"):
+			state = &"dash"
+			state_until = tick + ticks(float(move.dash_time))
+		else:
+			state = &"windup"
+			state_until = tick + ticks(float(move.windup))
+	elif action == &"ultimate":
+		var u: Dictionary = kit.ultimate
+		var to := ult_target - pos
+		var dist := minf(to.length(), float(u.leap_max))
+		move = u.duplicate()
+		cast_sequence += 1
+		move["cast"] = "%s-%s" % [id,cast_sequence]
+		move[&"name"] = u.get("id",&"bulwark_slam")
+		if u.get("family") == &"delayed":
+			aether = 0.0
+			state = &"recover"
+			state_until = tick + ticks(float(move.recovery))
+			move.facing = aim
+			var mark := _strike(tick)
+			mark.shape = Geo.circle(ult_target,float(move.radius))
+			events.append(mark)
+			return
+		move[&"facing"] = to.normalized() if to.length() > 0.01 else aim
+		move[&"dash"] = maxf(dist, 0.01)
+		move[&"dash_time"] = float(u.leap_time)
+		move[&"interrupt_any"] = true
+		aether = 0.0
 		state = &"dash"
-		state_until = tick + ticks(float(move.dash_time))
+		state_until = tick + ticks(float(u.leap_time))
+		invulnerable_until = tick + ticks(float(u.leap_time) + 0.1) # (untouchable in the air)
 	events.append({type = &"move_started", hunter = id, move = move.name, step = move.get(&"step", 0)})
 
 
@@ -164,15 +222,23 @@ func _strike(tick: int) -> Dictionary:
 	var bonus := 1.0 + float(kit.resolve_bonus) * float(move.get(&"resolve", 0))
 	var shape := strike_shape(move, pos, move.facing)
 	return {type = &"strike", hunter = id, move = move.name, shape = shape, tick = tick,
+		family = move.get("family",&"melee"), definition = move, cast = move.get("cast",""),
 		damage = float(move.damage) * bonus, stagger = float(move.stagger) * bonus,
-		interrupt = move.name == &"shield_charge" and bool(move.get(&"full_resolve", false))}
+		interrupt = move.name == &"shield_charge" and bool(move.get(&"full_resolve", false)),
+		interrupt_any = bool(move.get(&"interrupt_any", false))}
 
 
 ## The ground a move strikes, from where the hunter stands and the direction it faces. The aim indicator draws exactly
 ## this, so what the player sees is the hitbox.
 static func strike_shape(m: Dictionary, at: Vector2, dir: Vector2) -> Dictionary:
-	if m.has(&"dash"):
-		return Geo.circle(at + dir * 0.9, float(m.radius)) # (Shield Charge: at the end of the dash, `at` is where it ends)
+	match m.get("family"):
+		&"pierce", &"projectile":
+			return Geo.lane(at,dir,float(m.distance),float(m.radius))
+		&"field":
+			return Geo.circle(at + dir * float(m.distance),float(m.radius))
+	if not m.has(&"half_angle_deg"): # (no cone: a circle)
+		# (Shield Charge: just ahead at the end of the dash; Bulwark Slam: around the landing spot. `at` = where it ends)
+		return Geo.circle(at + dir * float(m.get(&"offset", 0.9)), float(m.radius))
 	return Geo.sector(at, dir, float(m.radius), deg_to_rad(float(m.half_angle_deg)))
 
 
@@ -199,10 +265,21 @@ func receive_hit(hit: Dictionary, from: Vector2, tick: int) -> Dictionary:
 		return {type = &"ignored", hunter = id}
 	var perfect := ticks(float(kit.perfect_window))
 	if is_invulnerable(tick):
+		if tick - dodge_start <= perfect and kit.get("essence","") == "mossguard": moss_shell = true
 		return {type = &"perfect_dodge" if tick - dodge_start <= perfect else &"dodged", hunter = id, attack = attack.name}
+	if moss_shell:
+		moss_shell = false
+		return {type=&"shield_absorbed",hunter=id,attack=attack.name,absorbed=attack.damage}
+	if shield_hp > 0.0 and tick < shield_until:
+		var absorbed := minf(shield_hp, float(attack.damage))
+		shield_hp -= absorbed
+		attack.damage = float(attack.damage) - absorbed
+		if attack.damage <= 0.0:
+			return {type = &"shield_absorbed", hunter = id, attack = attack.name, absorbed = absorbed}
 	var away := (pos - from).normalized() if pos.distance_to(from) > 0.01 else -facing
 	if guarding and facing.dot(-away) >= float(kit.guard.front_dot):
 		if tick - guard_start <= perfect:
+			if kit.get("essence","") == "mossguard": moss_shell = true
 			resolve = mini(resolve + 1, int(kit.resolve_max))
 			return {type = &"perfect_guard", hunter = id, attack = attack.name, resolve = resolve}
 		var blocked := float(attack.damage) * float(kit.guard.block_ratio)
@@ -233,3 +310,5 @@ func return_to_camp() -> void:
 	state = &"idle"
 	downed_until = -1
 	resolve = 0
+	shield_hp = 0.0
+	moss_shell = false

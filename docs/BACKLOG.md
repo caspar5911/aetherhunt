@@ -27,7 +27,7 @@ device checks prove them. Design details: docs/GDD.md (section 12 lists scope pe
 | P1-06 | Downed and revive | downed at 0 HP, back to camp after 15 s solo; 3 faints end the hunt | ✅ |
 | P1-07 | Hunt flow | start, win (monster down) and lose screens; restart | ✅ |
 | P1-08 | Bot playtest | careless bot must lose, skilled bot must win, through the input layer only; no stuck states; fight length, faints and hits per attack logged | ✅ (5 seeds; 1 in CI) |
-| P1-09 | Ultimate: Bulwark Slam | charges from hits and perfect dodges; area stagger and shield | 💤 end of P1 |
+| P1-09 | Ultimate: Bulwark Slam | charges from hits and perfect defenses; aimed leap, area stagger and five-second shield; cancel, lifecycle and collision regressions | ✅ implementation; physical feel covered by P1-10 |
 | P1-11 | MOBA controls (owner feedback) | auto-target (no LOCK), fixed camera, hold ATTACK walks in and keeps swinging, drag-to-aim skills with a ground indicator from the real hitbox, ✕ cancel spends nothing, thumb-sized buttons that never overlap; smoke + bots | ✅ |
 | P1-10 | Playtest gate | 3–5 testers on a physical phone want to fight again | ⏳ owner |
 
@@ -35,3 +35,20 @@ device checks prove them. Design details: docs/GDD.md (section 12 lists scope pe
 P2: town hub, Emerald Forest open map, tracking, Moss Golem and Ember Drake, wildlife, statuses, crafting, essences,
 monster book, hunter rank. P3: headless hunt server and transport spike. P4: co-op alpha with the Staff and Bow.
 See MASTER_PLAN §12 for gates.
+
+## Mechanics-first foundation (owner direction, ADR 0005)
+
+The owner confirmed this priority and the party/open-map structure, then delegated independent implementation (“can you do everything on your own first”; “resume”). Scope is in `superpowers/specs/2026-12-01-mechanics-foundation-design.md`, execution in the matching implementation plan. Original phase IDs remain for history. The existing P1 phone gate is still unrun.
+
+| ID | Deliverable | Dependencies and acceptance | Status |
+|---|---|---|---|
+| MF-00 | Reviewed foundation specification | Existing GDD/source audit; bounded scope and implementation choices delegated by owner; record builder decisions | Authorized |
+| MF-00A | Early two-client authority proof | MF-00; existing kit/monster, server-owned movement/collision/cooldowns/damage, intent/snapshot contracts, background-input reset and preliminary transport measurement | Complete through c77ca0e; independent review approved |
+| MF-01 | Reusable combat and content contracts | MF-00A contracts; retain P1 regressions; implement behavior families exercised by Staff/Golem; separate shared templates from instance state | Complete a5b7e91; independent review approved |
+| MF-01R | Playable combat preview release | MF-01; selectable kits/species, correct touch aiming/labels, greybox effect views, checked signed Android APK and GitHub prerelease | Complete; v0.2.0-mf1 published, remote APK digest verified |
+| MF-02 | Durable progression loop | MF-00A/MF-01 contracts; one playable hunt-to-reward-to-craft/equip/essence loop; save/reload and retry/commit-failure checks; no duplicate grants or free-heal/stat drift | In progress; Task 3 |
+| MF-03 | Freely explorable greybox map and hub | MF-01/MF-02; connected areas, tracking, hunt/expedition, preparation interactions; separated party exploration preserves collision and monster state | Proposed |
+| MF-04 | Complete 1–4-player party play and content proof | MF-00A/MF-02/MF-03; verified identity boundary, lobby, revive/Surge, reconnect and four-process network tests; definitions-only variant proves reuse | Proposed |
+| MF-05 | Native mechanics acceptance | MF-03/MF-04; reproducible APK, rendered checks and actual phone touch/performance tests; owner judges the complete loop | Proposed; device gate remains open |
+
+Finished art, large object/monster rosters, shared public town and MMO population are later work. Passing local automated checks does not by itself complete MF-05.

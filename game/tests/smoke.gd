@@ -170,6 +170,28 @@ func _run() -> void:
 	_check(not _events.any(func(e): return e.type == &"move_started"), "a cancelled Shield Charge does nothing")
 	_check(main._readiness(&"skill_2") >= 1.0, "and spends no cooldown")
 
+	# the ULT: its gauge has been filling from the hits so far; full, a drag towards the monster leaps and slams
+	var c = hunter.combat
+	_check(c.aether > 0.0 and main._readiness(&"ultimate") >= 0.0, "hits fill the Aether gauge (%.0f / %.0f)" % [c.aether, float(c.kit.ultimate.aether_max)])
+	c.gain_aether(1000.0)
+	hunter.global_position = Vector3(sim.monster.pos.x + 6.0, 0.2, sim.monster.pos.y)
+	hunter.velocity = Vector3.ZERO
+	await _frames(5)
+	_events.clear()
+	var ult: Vector2 = touch._button_rect(3)[0]
+	await _touch(3, ult, true)
+	await _drag(3, ult + Vector2(-110, 0)) # (left, towards the monster; about half the ring)
+	_check(main.aim.visible and main.aim._path.visible, "aiming the ULT shows the leap and the landing circle")
+	var hp_before: float = sim.monster.hp
+	var x_before := hunter.global_position.x
+	await _touch(3, ult + Vector2(-110, 0), false)
+	await _frames(50)
+	_check(_events.any(func(e): return e.type == &"strike" and e.move == &"bulwark_slam"), "Bulwark Slam lands")
+	_check(sim.monster.hp < hp_before, "and hurts the Bristleback (%.0f → %.0f)" % [hp_before, sim.monster.hp])
+	_check(hunter.global_position.x < x_before - 1.5, "the hunter leapt towards it (x %.1f → %.1f)" % [x_before, hunter.global_position.x])
+	_check(_events.any(func(e): return e.type == &"shielded") and c.aether == 0.0, "it shields the hunter and empties the gauge")
+	await _frames(400) # (shield and cooldowns run out)
+
 	# holding ATTACK out of reach walks the hunter in, then keeps swinging
 	hunter.global_position = Vector3(sim.monster.pos.x + 7.0, 0.2, sim.monster.pos.y + 6.0)
 	hunter.velocity = Vector3.ZERO

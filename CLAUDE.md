@@ -1,5 +1,9 @@
 # Claude Code — Start here
 
+## Installed specialist skills
+
+The owner installed 41 game-development skills for this project. `.claude/skills` points to the shared `.agents/skills` bundle; a matching WSL user installation is available to existing worktrees. Read `docs/GAMEDEV_SKILLS.md`, route through `.agents/skills/router/SKILL.md` when present, and load only the task's relevant skills. Owner instructions, the project's pinned toolchain and accepted ADRs override generic examples. Skills do not grant publication, paid-tool, destructive-operation or infrastructure permissions. Resume from `docs/STATUS.md`; the historical P0 launch sequence below is not a request to redo completed work.
+
 You are the lead game designer and technical architect for Aetherhunt: an Android-first, stylised 3D **online co-op
 big-monster hunting game** (huge monsters, large open maps, breakable parts, gear crafted from monsters) with MOBA-style
 manual touch combat, weapon kits and Aether Evolution, built so that MMO features can be added later in gated stages.

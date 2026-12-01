@@ -25,6 +25,22 @@ const CANCEL := [Vector2(-1.0, -2.75), 0.62] # (shown only while aiming)
 
 ## Optional: returns readiness for an action: 1 = ready, 0..1 = cooling down (drawn as a ring), below 0 = locked.
 var readiness: Callable = Callable()
+var kit: Dictionary = {}
+var excluded_rects: Array[Rect2] = []
+
+func label_for(action: StringName) -> String:
+	match action:
+		&"skill_1": return str(kit.get("cleave",{}).get("label","Cleave"))
+		&"skill_2": return str(kit.get("shield_charge",{}).get("label","Charge"))
+		&"ultimate": return str(kit.get("ultimate",{}).get("label","ULT"))
+		&"dodge": return str(kit.get("dodge_label","Dodge"))
+	for b in BUTTONS:
+		if b[0] == action: return b[1]
+	return ""
+
+func action_visible(action: StringName) -> bool:
+	return action != &"guard" or bool(kit.get("guard_enabled",true))
+
 var _stick_finger := -1
 var _stick_base := Vector2.ZERO
 var _stick_pos := Vector2.ZERO
@@ -65,6 +81,8 @@ func _button_at(p: Vector2) -> int:
 	var best := -1
 	var best_d := INF
 	for i in BUTTONS.size():
+		if not action_visible(BUTTONS[i][0]):
+			continue
 		var r := _button_rect(i)
 		var d := p.distance_to(r[0])
 		if d <= float(r[1]) * 1.12 and d < best_d:
@@ -77,10 +95,11 @@ func _ready_of(action: StringName) -> float:
 	return 1.0 if not readiness.is_valid() else float(readiness.call(action))
 
 
-## The current aim as a screen direction (zero while still within the tap dead zone).
+## The current aim as a screen vector: direction, and length 0..1 = how far across the aim ring (the ultimate lands
+## that far along its leap range). Zero while still within the tap dead zone.
 func _aim_dir() -> Vector2:
 	var v := _aim_pos - _aim_centre
-	return Vector2.ZERO if v.length() < DRAG_DEADZONE else v.normalized()
+	return Vector2.ZERO if v.length() < DRAG_DEADZONE else (v / (_unit() * 1.1)).limit_length(1.0)
 
 
 func _over_cancel(p: Vector2) -> bool:
@@ -94,7 +113,7 @@ func _input(event: InputEvent) -> void:
 		if t.pressed:
 			_touch_down(t.index, t.position)
 		else:
-			_touch_up(t.index, t.position)
+			_touch_up(t.index, t.position, t.canceled)
 		queue_redraw()
 	elif event is InputEventScreenDrag:
 		var d := event as InputEventScreenDrag
@@ -115,6 +134,9 @@ func _input(event: InputEvent) -> void:
 
 
 func _touch_down(index: int, p: Vector2) -> void:
+	for rect in excluded_rects:
+		if rect.has_point(p):
+			return
 	var i := _button_at(p)
 	if i >= 0:
 		var action: StringName = BUTTONS[i][0]
@@ -140,10 +162,10 @@ func _touch_down(index: int, p: Vector2) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _touch_up(index: int, p: Vector2) -> void:
+func _touch_up(index: int, p: Vector2, canceled: bool = false) -> void:
 	if index == _aim_finger:
 		_aim_pos = p
-		var cancelled := _over_cancel(p)
+		var cancelled := canceled or _over_cancel(p)
 		var dir := _aim_dir()
 		var action := _aim_action
 		_aim_finger = -1
@@ -178,6 +200,8 @@ func _draw() -> void:
 		draw_arc(rest, sr, 0.0, TAU, 48, Color(1, 1, 1, 0.25), 2.0, true)
 		draw_circle(rest, sr * 0.4, Color(1, 1, 1, 0.2))
 	for i in BUTTONS.size():
+		if not action_visible(BUTTONS[i][0]):
+			continue
 		var r := _button_rect(i)
 		var action: StringName = BUTTONS[i][0]
 		var c: Vector2 = r[0]
@@ -192,8 +216,12 @@ func _draw() -> void:
 			draw_arc(c, rad - 4.0, -PI / 2.0, -PI / 2.0 + TAU * ready, 48, Color(1, 0.86, 0.45, 0.95), 6.0, true)
 		var rim := Color(1, 0.86, 0.45, 0.95) if held else Color(1, 1, 1, 0.25 if locked else 0.65)
 		draw_arc(c, rad, 0.0, TAU, 48, rim, 3.5 if action == &"attack" else 3.0, true)
-		var label: String = BUTTONS[i][1]
-		var fs := int(rad * (0.42 if label.length() <= 3 else 0.3))
+		if action == &"ultimate" and ready >= 1.0:
+			# (ready: a pulsing gold glow, so a full gauge is noticed mid-fight)
+			var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 160.0)
+			draw_arc(c, rad + 5.0 + pulse * 4.0, 0.0, TAU, 48, Color(1, 0.82, 0.3, 0.5 + 0.4 * pulse), 5.0, true)
+		var label: String = label_for(action)
+		var fs := int(rad * (0.42 if label.length() <= 3 else (0.24 if label.length() > 9 else 0.3)))
 		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
 		draw_string(font, c + Vector2(-w / 2.0, fs * 0.35), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
 			Color(1, 1, 1, 0.35 if locked else 1.0))
@@ -225,11 +253,22 @@ func _enter_tree() -> void:
 	# (held highlights follow keyboard and gamepad presses too; redrawn only when something changes, not every frame)
 	Controls.action_pressed.connect(_on_action_changed)
 	Controls.action_released.connect(_on_action_changed)
+	Controls.inputs_reset.connect(_on_inputs_reset)
 
 
 func _exit_tree() -> void:
 	Controls.action_pressed.disconnect(_on_action_changed)
 	Controls.action_released.disconnect(_on_action_changed)
+	Controls.inputs_reset.disconnect(_on_inputs_reset)
+
+
+## A paused app may never receive the old fingers' release events. Forget their ownership and any unfinished cast.
+func _on_inputs_reset() -> void:
+	_stick_finger = -1
+	_button_fingers.clear()
+	_aim_finger = -1
+	_aim_action = &""
+	queue_redraw()
 
 
 func _on_action_changed(_action: StringName) -> void:
@@ -241,6 +280,6 @@ func _process(_delta: float) -> void:
 	if readiness.is_valid():
 		for b in BUTTONS:
 			var r := float(readiness.call(b[0]))
-			if r >= 0.0 and r < 1.0:
+			if (r >= 0.0 and r < 1.0) or (b[0] == &"ultimate" and r >= 1.0): # (charging rings, and the ready glow pulses)
 				queue_redraw()
 				return

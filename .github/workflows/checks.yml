@@ -2,7 +2,7 @@ name: checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, codex/mechanics-foundation, claude/mechanics-foundation]
   pull_request:
 
 permissions:
@@ -26,5 +26,5 @@ jobs:
           python3 -c "import zipfile; zipfile.ZipFile('${zip}').extractall('.')"
           chmod +x "Godot_v${GODOT_VERSION}_linux.x86_64"
           echo "GODOT=$PWD/Godot_v${GODOT_VERSION}_linux.x86_64" >> "$GITHUB_ENV"
-      - name: Import, unit tests, smoke test
+      - name: Import, combat and playable regressions, bots and real-process co-op checks
         run: tools/check.sh

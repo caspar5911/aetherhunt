@@ -2,7 +2,8 @@ extends Node3D
 ## The greybox forest clearing: ground, a ring of low-poly trees, rocks, a mud pool, invisible boundary walls, sun,
 ## sky and fog. Built in code from primitives (no external assets) in the low-poly palette of the Emerald Forest.
 
-const RADIUS := 26.0
+const World := preload("res://simulation/world_rules.gd")
+const RADIUS := World.CLEARING_RADIUS
 
 ## The rocks as data ({centre: Vector2, radius}) so the monster simulation steers around them.
 var rocks: Array = []
@@ -15,52 +16,55 @@ const PALETTE := {
 func _ready() -> void:
 	_environment()
 	_ground()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7 # (the same clearing every time: reproducible greybox)
-	for i in 34:
-		var a := TAU * float(i) / 34.0 + rng.randf_range(-0.05, 0.05)
-		var r := RADIUS + rng.randf_range(-1.5, 3.0)
-		_tree(Vector3(cos(a) * r, 0.0, sin(a) * r), rng.randf_range(0.8, 1.35))
-	for i in 7:
-		var a := rng.randf() * TAU
-		var r := rng.randf_range(8.0, RADIUS - 4.0)
-		var s := rng.randf_range(0.6, 1.6)
-		_rock(Vector3(cos(a) * r, 0.0, sin(a) * r), s)
-		rocks.append({centre = Vector2(cos(a) * r, sin(a) * r), radius = 0.75 * s})
+	var layout := World.clearing_layout()
+	for tree in layout.trees:
+		_tree(Vector3(tree.centre.x, 0, tree.centre.y), tree.scale)
+	rocks = layout.rocks
+	for rock in rocks:
+		_rock(Vector3(rock.centre.x, 0, rock.centre.y), rock.scale)
 	_mud_pool(Vector3(-9.0, 0.02, -6.0))
 	_walls()
 
 
 func _environment() -> void:
+	add_environment(self)
+
+
+## Sun, sky, soft fill and light fog: shared by every Emerald Forest view.
+static func add_environment(parent: Node) -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-55.0, -35.0, 0.0)
-	sun.light_energy = 1.0
-	sun.light_color = Color("fff2dc")
+	sun.light_energy = 0.8
+	sun.light_color = Color("ffe6bf") # (a warm afternoon sun: warm lights against cooler shade read as depth)
 	sun.shadow_enabled = true
-	add_child(sun)
+	parent.add_child(sun)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var mat := ProceduralSkyMaterial.new()
-	mat.sky_top_color = Color("7fb2e0")
-	mat.sky_horizon_color = Color("cfe3d6")
-	mat.ground_horizon_color = Color("9cb88a")
+	mat.sky_top_color = Color("4f8fd0")
+	mat.sky_horizon_color = Color("b9d6dc")
+	mat.ground_horizon_color = Color("6f8f5c")
 	sky.sky_material = mat
 	env.sky = sky
-	# (a soft, even fill instead of the bright sky light, and a light fog for depth: the first try washed every colour
-	# out to near white)
+	# (look pass: the earlier settings washed every colour out to pale yellow-green. Less flat fill light, a cooler
+	# shade, a filmic curve with more contrast and saturation; the forest reads as green again)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("9fb8c8")
-	env.ambient_light_energy = 0.45
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 0.9
+	env.ambient_light_color = Color("6f8aa3")
+	env.ambient_light_energy = 0.22
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 0.95
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.12
+	env.adjustment_saturation = 1.25
+	env.adjustment_brightness = 0.96
 	env.fog_enabled = true
-	env.fog_light_color = Color("b9cfc2")
-	env.fog_density = 0.004
-	env.fog_sky_affect = 0.3
+	env.fog_light_color = Color("a6c2b8")
+	env.fog_density = 0.0035
+	env.fog_sky_affect = 0.25
 	var we := WorldEnvironment.new()
 	we.environment = env
-	add_child(we)
+	parent.add_child(we)
 
 
 func _ground() -> void:
