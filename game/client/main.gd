@@ -13,6 +13,8 @@ const CombatFx := preload("res://client/fx/combat_fx.gd")
 const AimIndicator := preload("res://client/fx/aim_indicator.gd")
 const Bristleback := preload("res://content/bristleback.gd")
 const SnS := preload("res://content/sword_and_shield.gd")
+const Registry := preload("res://content/content_registry.gd")
+const AbilityView := preload("res://client/fx/ability_view.gd")
 
 const HUNTER_EVENTS := [&"dodged_start", &"face", &"move_started", &"hit", &"guarded", &"perfect_guard", &"perfect_dodge",
 	&"downed", &"back_to_camp", &"shielded", &"shield_absorbed", &"strike"]
@@ -21,6 +23,9 @@ const MONSTER_START := Vector2(0.0, -9.0)
 
 ## 0 = a new random hunt each time; tests set a fixed seed for a reproducible hunt.
 @export var seed_value := 0
+@export var weapon_id := "sword_and_shield"
+@export var species_id := "bristleback"
+var ability_view: Node3D
 
 var hunter: Hunter
 var camera: HuntCamera
@@ -35,6 +40,11 @@ var _target_ring: MeshInstance3D
 
 
 func _ready() -> void:
+	var kit: Dictionary = Registry.weapon(weapon_id)
+	var species: Dictionary = Registry.monster(species_id)
+	if kit.is_empty() or species.is_empty():
+		push_error("Unknown selected content")
+		return
 	var clearing := Clearing.new()
 	add_child(clearing)
 	hunter = Hunter.new()
@@ -42,15 +52,17 @@ func _ready() -> void:
 	hunter.position = Vector3(CAMP.x, 0.2, CAMP.y - 4.0)
 	add_child(hunter)
 	monster_view = BristlebackView.new()
+	monster_view.definition = species
 	monster_view.name = "Bristleback"
 	monster_view.position = Vector3(MONSTER_START.x, 0.0, MONSTER_START.y)
 	add_child(monster_view)
 	controller = HuntController.new()
 	controller.name = "Hunt"
 	add_child(controller)
-	controller.setup(Bristleback.DATA, SnS.DATA, hunter, seed_value if seed_value != 0 else randi(), MONSTER_START,
+	controller.setup(species, kit, hunter, seed_value if seed_value != 0 else randi(), MONSTER_START,
 		clearing.rocks, Clearing.RADIUS - 2.0, CAMP)
 	monster_view.sim = controller.sim.monster
+	hunter.configure_appearance()
 	controller.sim_event.connect(_on_sim_event)
 	camera = HuntCamera.new()
 	camera.name = "HuntCamera"
@@ -67,7 +79,7 @@ func _ready() -> void:
 	aim.name = "Aim"
 	aim.hunter = hunter
 	aim.controller = controller
-	aim.kit = SnS.DATA
+	aim.kit = kit
 	add_child(aim)
 	fx = CombatFx.new()
 	fx.name = "Fx"
@@ -87,6 +99,7 @@ func _ready() -> void:
 	touch = TouchControls.new()
 	touch.name = "TouchControls"
 	touch.readiness = _readiness
+	touch.kit = kit
 	ui.add_child(touch)
 	hud = HuntHud.new()
 	hud.name = "HUD"
@@ -99,6 +112,16 @@ func _ready() -> void:
 	_debug.add_theme_color_override(&"font_outline_color", Color.BLACK)
 	_debug.add_theme_constant_override(&"outline_size", 3)
 	ui.add_child(_debug)
+	ability_view = AbilityView.new()
+	ability_view.sim = controller.sim
+	add_child(ability_view)
+	var back := Button.new()
+	back.text = "Loadout"
+	back.position = Vector2(12, 104)
+	back.custom_minimum_size = Vector2(120, 48)
+	touch.excluded_rects.append(Rect2(back.position,back.custom_minimum_size))
+	back.pressed.connect(return_to_selection)
+	ui.add_child(back)
 
 
 func _on_sim_event(e: Dictionary) -> void:
@@ -106,6 +129,8 @@ func _on_sim_event(e: Dictionary) -> void:
 		hunter.on_sim_event(e)
 	monster_view.on_sim_event(e, controller.sim.tick)
 	fx.on_sim_event(e)
+	if is_instance_valid(ability_view):
+		ability_view.on_sim_event(e)
 	if e.type == &"monster_dead" or e.type == &"hunt_over":
 		Controls.release_all()
 
@@ -131,10 +156,20 @@ func _readiness(action: StringName) -> float:
 func restart() -> void:
 	var fresh: Node3D = load("res://client/main.tscn").instantiate()
 	fresh.seed_value = seed_value
+	fresh.weapon_id = weapon_id
+	fresh.species_id = species_id
 	var parent := get_parent()
 	Controls.release_all()
 	queue_free()
 	parent.add_child.call_deferred(fresh)
+
+
+func return_to_selection() -> void:
+	Controls.release_all()
+	var launcher: Node = load("res://client/launcher.tscn").instantiate()
+	var parent := get_parent()
+	queue_free()
+	parent.add_child.call_deferred(launcher)
 
 
 func _process(delta: float) -> void:
@@ -142,7 +177,7 @@ func _process(delta: float) -> void:
 	_target_ring.visible = controller.sim.monster.state != &"dead"
 	_target_ring.global_position = monster_view.global_position + Vector3(0, 0.05, 0)
 	_debug.position = Vector2(12, get_viewport().get_visible_rect().size.y - 22)
-	_debug.text = "P1 · %d FPS · seed %d" % [Engine.get_frames_per_second(), controller.sim.monster.rng.seed]
+	_debug.text = "Combat preview · %d FPS · seed %d" % [Engine.get_frames_per_second(), controller.sim.monster.rng.seed]
 
 
 func _make_target_ring() -> MeshInstance3D:

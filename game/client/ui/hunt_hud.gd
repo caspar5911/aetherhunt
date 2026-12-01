@@ -48,7 +48,7 @@ func _draw() -> void:
 	var bx := (size.x - bw) / 2.0
 	var by := 18.0
 	var rage: bool = m.is_enraged(sim.tick)
-	_text(font, Vector2(size.x / 2.0, by + 2.0), "Bristleback" + ("  ·  ENRAGED" if rage else ""), 20, Color(1.0, 0.55, 0.45) if rage else Color.WHITE, true)
+	_text(font, Vector2(size.x / 2.0, by + 2.0), String(m.data.name) + ("  ·  ENRAGED" if rage else ""), 20, Color(1.0, 0.55, 0.45) if rage else Color.WHITE, true)
 	_bar(Rect2(bx, by + 10.0, bw, 14.0), m.hp / float(m.data.hp), Color(0.85, 0.25, 0.2) if rage else Color(0.9, 0.62, 0.25))
 	# the hunter: health, Resolve pips, faints left, top left
 	var h = sim.hunters[hunter_id]

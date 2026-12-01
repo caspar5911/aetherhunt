@@ -6,6 +6,9 @@ extends AnimatableBody3D
 
 const Geo := preload("res://simulation/geometry.gd")
 
+var definition: Dictionary = {}
+var plates := {}
+var core_mesh: MeshInstance3D
 var sim: RefCounted # (simulation/monster_sim.gd)
 var _rig: Node3D # (everything that poses: pitched, rolled, bobbed)
 var _head: Node3D
@@ -26,8 +29,8 @@ var _t := 0.0
 
 func _ready() -> void:
 	add_to_group(&"lockable")
-	set_meta(&"size", 3.0)
-	set_meta(&"display_name", "Bristleback")
+	set_meta(&"size", 5.5 if definition.get("geometry") == &"colossus" else 3.0)
+	set_meta(&"display_name", definition.get("name","Bristleback"))
 	sync_to_physics = false
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -37,28 +40,31 @@ func _ready() -> void:
 	add_child(shape)
 	_rig = Node3D.new()
 	add_child(_rig)
-	var body := _box(_rig, Vector3(2.4, 2.0, 4.0), Vector3(0, 1.3, 0), Color("7a5a44"))
-	body.name = "Body"
-	_head = Node3D.new()
-	_head.position = Vector3(0, 1.4, -2.2)
-	_rig.add_child(_head)
-	_box(_head, Vector3(1.6, 1.4, 1.4), Vector3(0, 0, -0.3), Color("6a4c39"))
-	_box(_head, Vector3(0.7, 0.5, 0.4), Vector3(0, -0.25, -1.1), Color("c9907a")) # (snout)
-	for side in [-1.0, 1.0]:
-		var tusk := _box(_head, Vector3(0.16, 0.16, 1.0), Vector3(side * 0.55, -0.35, -1.3), Color("ece3cf"))
-		tusk.rotation.x = -0.35
-		_tusks.append(tusk)
-		var eye := _box(_head, Vector3(0.16, 0.16, 0.06), Vector3(side * 0.45, 0.25, -1.01), Color("1b1410"))
-		if _eyes == null:
-			_eyes = eye.material_override
-		else:
-			eye.material_override = _eyes
-	_mats.erase(_eyes) # (the hit flash must not switch off the rage glow in its eyes)
-	_mane = _box(_rig, Vector3(1.9, 0.7, 3.2), Vector3(0, 2.5, 0.1), Color("4a3b33"))
-	for side in [-1.0, 1.0]:
-		for z in [-1.3, 1.3]:
-			_box(_rig, Vector3(0.55, 1.0, 0.55), Vector3(side * 0.85, 0.35, z), Color("5f4535"))
-	_box(_rig, Vector3(0.18, 0.18, 0.7), Vector3(0, 1.8, 2.3), Color("5f4535")) # (tail)
+	if definition.get("geometry") == &"colossus":
+		_build_colossus()
+	else:
+		var body := _box(_rig, Vector3(2.4, 2.0, 4.0), Vector3(0, 1.3, 0), Color("7a5a44"))
+		body.name = "Body"
+		_head = Node3D.new()
+		_head.position = Vector3(0, 1.4, -2.2)
+		_rig.add_child(_head)
+		_box(_head, Vector3(1.6, 1.4, 1.4), Vector3(0, 0, -0.3), Color("6a4c39"))
+		_box(_head, Vector3(0.7, 0.5, 0.4), Vector3(0, -0.25, -1.1), Color("c9907a")) # (snout)
+		for side in [-1.0, 1.0]:
+			var tusk := _box(_head, Vector3(0.16, 0.16, 1.0), Vector3(side * 0.55, -0.35, -1.3), Color("ece3cf"))
+			tusk.rotation.x = -0.35
+			_tusks.append(tusk)
+			var eye := _box(_head, Vector3(0.16, 0.16, 0.06), Vector3(side * 0.45, 0.25, -1.01), Color("1b1410"))
+			if _eyes == null:
+				_eyes = eye.material_override
+			else:
+				eye.material_override = _eyes
+		_mats.erase(_eyes) # (the hit flash must not switch off the rage glow in its eyes)
+		_mane = _box(_rig, Vector3(1.9, 0.7, 3.2), Vector3(0, 2.5, 0.1), Color("4a3b33"))
+		for side in [-1.0, 1.0]:
+			for z in [-1.3, 1.3]:
+				_box(_rig, Vector3(0.55, 1.0, 0.55), Vector3(side * 0.85, 0.35, z), Color("5f4535"))
+		_box(_rig, Vector3(0.18, 0.18, 0.7), Vector3(0, 1.8, 2.3), Color("5f4535")) # (tail)
 	_tele_mat = _ground_mat(Color(1.0, 0.25, 0.15, 0.22))
 	_fill_mat = _ground_mat(Color(1.0, 0.3, 0.1, 0.45))
 	_telegraph = MeshInstance3D.new()
@@ -71,6 +77,26 @@ func _ready() -> void:
 	_telegraph_fill.top_level = true
 	_telegraph_fill.visible = false
 	add_child(_telegraph_fill)
+
+
+func _build_colossus() -> void:
+	_box(_rig,Vector3(2.2,2.2,1.8),Vector3(0,2.1,0),Color("596b53"))
+	_head = Node3D.new()
+	_head.position = Vector3(0,3.7,0)
+	_rig.add_child(_head)
+	var face := _box(_head,Vector3(1.2,1.1,1),Vector3.ZERO,Color("7f946c"))
+	_eyes = face.material_override
+	for side in [-1.0,1.0]:
+		_box(_rig,Vector3(0.8,1.5,0.8),Vector3(side*0.7,0.7,0),Color("495f43"))
+		_box(_rig,Vector3(0.9,2.2,1),Vector3(side*1.7,2,0),Color("6f8167"))
+	for part in definition.parts:
+		if part.id == definition.core:
+			core_mesh = _box(_rig,Vector3(0.7,0.9,0.3),Vector3(0,2.5,-1.01),Color("62e9ce"))
+			continue
+		var x := float(part.local.x)
+		plates[part.id] = _box(_rig,Vector3(0.95,1.2,0.35),Vector3(x,2.4,-1.18),Color("95aa70"))
+	_mane = Node3D.new()
+	_rig.add_child(_mane)
 
 
 func _box(parent: Node3D, size: Vector3, at: Vector3, colour: Color) -> MeshInstance3D:
@@ -156,6 +182,10 @@ func sync(tick: int, delta: float) -> void:
 	if _t >= _anim_paused_until:
 		_pose(tick)
 	_update_telegraph(tick)
+	for id in plates:
+		plates[id].visible = not sim.broken.has(id)
+	if core_mesh != null:
+		core_mesh.visible = sim.part_available(definition.core)
 
 
 func _pose(tick: int) -> void:
@@ -224,8 +254,16 @@ func _update_telegraph(tick: int) -> void:
 static func _shape_mesh(shape: Dictionary, fill: float) -> Mesh:
 	var im := ImmediateMesh.new()
 	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	_add_shape(im,shape,fill)
+	im.surface_end()
+	return im
+
+static func _add_shape(im: ImmediateMesh, shape: Dictionary, fill: float) -> void:
 	var y := 0.06 + fill * 0.01
 	match shape.kind:
+		&"cross":
+			for arm in shape.arms:
+				_add_shape(im,arm,fill)
 		&"circle":
 			var c: Vector2 = shape.centre
 			var r := float(shape.radius) * fill
@@ -254,5 +292,3 @@ static func _shape_mesh(shape: Dictionary, fill: float) -> Mesh:
 			var quad := [s - rt, s + rt, e + rt, s - rt, e + rt, e - rt]
 			for p in quad:
 				im.surface_add_vertex(Vector3(p.x, y, p.y))
-	im.surface_end()
-	return im

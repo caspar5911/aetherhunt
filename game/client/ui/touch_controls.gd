@@ -25,6 +25,22 @@ const CANCEL := [Vector2(-1.0, -2.75), 0.62] # (shown only while aiming)
 
 ## Optional: returns readiness for an action: 1 = ready, 0..1 = cooling down (drawn as a ring), below 0 = locked.
 var readiness: Callable = Callable()
+var kit: Dictionary = {}
+var excluded_rects: Array[Rect2] = []
+
+func label_for(action: StringName) -> String:
+	match action:
+		&"skill_1": return str(kit.get("cleave",{}).get("label","Cleave"))
+		&"skill_2": return str(kit.get("shield_charge",{}).get("label","Charge"))
+		&"ultimate": return str(kit.get("ultimate",{}).get("label","ULT"))
+		&"dodge": return str(kit.get("dodge_label","Dodge"))
+	for b in BUTTONS:
+		if b[0] == action: return b[1]
+	return ""
+
+func action_visible(action: StringName) -> bool:
+	return action != &"guard" or bool(kit.get("guard_enabled",true))
+
 var _stick_finger := -1
 var _stick_base := Vector2.ZERO
 var _stick_pos := Vector2.ZERO
@@ -65,6 +81,8 @@ func _button_at(p: Vector2) -> int:
 	var best := -1
 	var best_d := INF
 	for i in BUTTONS.size():
+		if not action_visible(BUTTONS[i][0]):
+			continue
 		var r := _button_rect(i)
 		var d := p.distance_to(r[0])
 		if d <= float(r[1]) * 1.12 and d < best_d:
@@ -116,6 +134,9 @@ func _input(event: InputEvent) -> void:
 
 
 func _touch_down(index: int, p: Vector2) -> void:
+	for rect in excluded_rects:
+		if rect.has_point(p):
+			return
 	var i := _button_at(p)
 	if i >= 0:
 		var action: StringName = BUTTONS[i][0]
@@ -179,6 +200,8 @@ func _draw() -> void:
 		draw_arc(rest, sr, 0.0, TAU, 48, Color(1, 1, 1, 0.25), 2.0, true)
 		draw_circle(rest, sr * 0.4, Color(1, 1, 1, 0.2))
 	for i in BUTTONS.size():
+		if not action_visible(BUTTONS[i][0]):
+			continue
 		var r := _button_rect(i)
 		var action: StringName = BUTTONS[i][0]
 		var c: Vector2 = r[0]
@@ -197,8 +220,8 @@ func _draw() -> void:
 			# (ready: a pulsing gold glow, so a full gauge is noticed mid-fight)
 			var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 160.0)
 			draw_arc(c, rad + 5.0 + pulse * 4.0, 0.0, TAU, 48, Color(1, 0.82, 0.3, 0.5 + 0.4 * pulse), 5.0, true)
-		var label: String = BUTTONS[i][1]
-		var fs := int(rad * (0.42 if label.length() <= 3 else 0.3))
+		var label: String = label_for(action)
+		var fs := int(rad * (0.42 if label.length() <= 3 else (0.24 if label.length() > 9 else 0.3)))
 		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
 		draw_string(font, c + Vector2(-w / 2.0, fs * 0.35), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
 			Color(1, 1, 1, 0.35 if locked else 1.0))

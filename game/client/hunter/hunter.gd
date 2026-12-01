@@ -35,12 +35,23 @@ var _leap_t := -1.0 # (seconds into Bulwark Slam's leap; -1 = not leaping)
 var _shield_bubble: MeshInstance3D
 var _body_shape: CollisionShape3D
 var _leap_over: PhysicsBody3D
+const WorldRules := preload("res://simulation/world_rules.gd")
 
 
 func _ready() -> void:
 	add_to_group(&"hunters")
 	_build_body()
 
+
+func configure_appearance() -> void:
+	if combat != null and combat.kit.get("geometry") == &"staff":
+		_shield.hide()
+		var blade: MeshInstance3D = _sword.get_child(0)
+		var shaft := BoxMesh.new()
+		shaft.size = Vector3(0.12,2.1,0.12)
+		blade.mesh = shaft
+		blade.position = Vector3(0,0.4,0)
+		blade.material_override = _flat(Color("80dcea"))
 
 func is_invulnerable() -> bool:
 	return combat != null and combat.is_invulnerable(controller.sim.tick if controller else 0)
@@ -93,6 +104,19 @@ func _start_dodge() -> void:
 	if dir.length() < 0.1:
 		dir = global_transform.basis.z # (backwards from where the hunter faces)
 	_dodge_dir = Vector3(dir.x, 0.0, dir.z).normalized()
+	if combat != null and combat.kit.has("blink_distance"):
+		var start := Vector2(global_position.x,global_position.z)
+		var motion := Vector2(_dodge_dir.x,_dodge_dir.z) * float(combat.kit.blink_distance)
+		var monster = controller.sim.monster
+		var blockers: Array = monster.obstacles + [{"centre":monster.pos,"radius":monster.data.body_radius}]
+		var end := WorldRules.sweep(start,motion,0.45,monster.arena_radius,blockers)
+		global_position.x = end.x
+		global_position.z = end.y
+		combat.pos = end
+		velocity = Vector3.ZERO
+		_dodge_left = 0.0
+		dodged.emit()
+		return
 	_dodge_left = dodge_time
 	dodged.emit()
 

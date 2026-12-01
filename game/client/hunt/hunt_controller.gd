@@ -96,6 +96,8 @@ func ultimate_landing(screen: Vector2) -> Vector2:
 		var to: Vector2 = sim.monster.pos - me
 		if to.length() > 0.01:
 			desired += to.normalized() * clampf(to.length() - float(sim.monster.data.body_radius), 0.0, leap)
+	if hunter.combat.kit.ultimate.get("family") == &"delayed":
+		return desired
 	return hunter.safe_leap_landing(desired, _arena_radius)
 
 
@@ -104,7 +106,7 @@ func monster() -> RefCounted:
 
 
 func in_reach() -> bool:
-	return sim.in_reach(Vector2(hunter.global_position.x, hunter.global_position.z))
+	return sim.monster.state != &"dead" and sim.monster.reach_gap(Vector2(hunter.global_position.x, hunter.global_position.z)) <= float(hunter.combat.kit.get("basic_reach", HuntSim.REACH))
 
 
 func _physics_process(_delta: float) -> void:
