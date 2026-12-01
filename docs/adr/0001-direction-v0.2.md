@@ -1,5 +1,7 @@
 # ADR 0001 — Direction for plan v0.2
-Status: **Proposed, awaiting owner approval** | Date: 2026-12-01
+Status: **Accepted** | Date: 2026-12-01 | The owner approved the direction and asked the design lead to start building
+("please start to build it… if you think something is better, please go ahead"), delegating design and development
+decisions. Later changes are recorded as new ADRs.
 
 ## Context
 Plan v0.1 described an Android open-world action MMORPG with MOBA-style combat, monster hunting, gear and essence

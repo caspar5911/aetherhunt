@@ -5,7 +5,7 @@ friends, fight them with responsive MOBA-style touch controls, break their parts
 absorb their essences to change how your skills work (Aether Evolution). MMO features (a social town, shared maps with
 world events, guilds) are later stages unlocked by evidence.
 
-**Status:** plan v0.2 (proposed, awaiting owner approval). No game code or APK exists yet.
+**Status:** plan v0.2 approved by the owner; building P0 (see docs/STATUS.md once it exists).
 
 ## Start here
 - [Master game design and technical plan](MASTER_PLAN.md)
