@@ -6,7 +6,7 @@ extends RefCounted
 const DATA := {
 	id = &"bristleback",
 	name = "Bristleback",
-	hp = 2400,
+	hp = 3000,
 	body_radius = 1.5, # (for pushing hunters and staying out of rocks)
 	walk_speed = 3.2,
 	turn_rate = 3.0, # (radians per second while walking or winding up)
@@ -30,14 +30,14 @@ const DATA := {
 	attacks = {
 		# Charge: scrapes its hoof (the tell), turns to aim during the wind-up, then the direction LOCKS and it runs in
 		# a straight line (no homing): a sideways dodge at the last moment always works.
-		charge = {windup = 0.95, active = 1.0, recovery = 1.6, damage = 34, knockback = 7.0,
+		charge = {windup = 0.95, active = 1.0, recovery = 1.6, damage = 40, knockback = 7.0,
 			shape = &"lane", speed = 15.0, half_width = 1.2, range_min = 6.0, range_max = 18.0, weight = 3.0},
 		# Tusk Sweep: lowers its head, then a wide arc in front. Shorter once the tusks are broken.
-		tusk_sweep = {windup = 0.7, active = 0.2, recovery = 1.1, damage = 26, knockback = 4.5,
+		tusk_sweep = {windup = 0.7, active = 0.2, recovery = 1.1, damage = 32, knockback = 4.5,
 			shape = &"sector", radius = 4.3, radius_broken = 3.1, half_angle_deg = 70.0, range_min = 0.0, range_max = 4.6,
 			front_only = true, weight = 3.0},
 		# Stomp: rears up, slams down: a ring around its body. Answers hunters at its sides and back.
-		stomp = {windup = 0.8, active = 0.15, recovery = 1.2, damage = 22, knockback = 5.5,
+		stomp = {windup = 0.8, active = 0.15, recovery = 1.2, damage = 27, knockback = 5.5,
 			shape = &"circle", radius = 3.6, range_min = 0.0, range_max = 3.8, weight = 2.0},
 	},
 	rage_triple_charge = {charges = 3, windup_between = 0.6, weight = 4.0},
