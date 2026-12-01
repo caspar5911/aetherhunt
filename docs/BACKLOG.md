@@ -38,12 +38,12 @@ See MASTER_PLAN §12 for gates.
 
 ## Mechanics-first foundation (owner direction, ADR 0005)
 
-The owner confirmed this priority and the party/open-map structure. The concrete scope below is proposed in `superpowers/specs/2026-12-01-mechanics-foundation-design.md`; product-code implementation awaits review of that written specification. Original phase IDs remain for history. The existing P1 phone gate is still unrun.
+The owner confirmed this priority and the party/open-map structure, then delegated independent implementation (“can you do everything on your own first”; “resume”). Scope is in `superpowers/specs/2026-12-01-mechanics-foundation-design.md`, execution in the matching implementation plan. Original phase IDs remain for history. The existing P1 phone gate is still unrun.
 
 | ID | Deliverable | Dependencies and acceptance | Status |
 |---|---|---|---|
-| MF-00 | Reviewed foundation specification | Existing GDD/source audit; owner reviews scope and proposed mechanics clarifications; record builder questions | In review |
-| MF-00A | Early two-client authority proof | MF-00; existing kit/monster, server-owned movement/collision/cooldowns/damage, intent/snapshot contracts, background-input reset and preliminary transport measurement | Proposed; first implementation gate |
+| MF-00 | Reviewed foundation specification | Existing GDD/source audit; bounded scope and implementation choices delegated by owner; record builder decisions | Authorized |
+| MF-00A | Early two-client authority proof | MF-00; existing kit/monster, server-owned movement/collision/cooldowns/damage, intent/snapshot contracts, background-input reset and preliminary transport measurement | Implemented e511014; independent review pending |
 | MF-01 | Reusable combat and content contracts | MF-00A contracts; retain P1 regressions; implement behavior families exercised by Staff/Golem; separate shared templates from instance state | Proposed |
 | MF-02 | Durable progression loop | MF-00A/MF-01 contracts; one playable hunt-to-reward-to-craft/equip/essence loop; save/reload and retry/commit-failure checks; no duplicate grants or free-heal/stat drift | Proposed |
 | MF-03 | Freely explorable greybox map and hub | MF-01/MF-02; connected areas, tracking, hunt/expedition, preparation interactions; separated party exploration preserves collision and monster state | Proposed |

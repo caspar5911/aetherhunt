@@ -1,6 +1,6 @@
 # ADR 0005 — Mechanics first; four-player party open world
 
-Date: 2026-12-01. Status: **Accepted owner direction; detailed mechanics specification under review.**
+Date: 2026-12-01. Status: **Accepted owner direction; independent bounded implementation authorized.**
 
 ## Owner decisions
 
@@ -21,4 +21,4 @@ This confirms the party-instance direction of ADR 0001; it changes the delivery 
 
 Build and test one complete greybox exploration/hunt/progression/co-op loop before scaling content. Use representative different weapons and monsters to prove reuse. New content using established mechanics should mostly be definitions and assets; novel abilities and animation timing may still need gameplay code and testing.
 
-The bounded implementation and acceptance criteria are proposed in `docs/superpowers/specs/2026-12-01-mechanics-foundation-design.md`. Product-specific details in that proposal are agent recommendations until approved; the owner decisions above are already settled.
+The bounded implementation and acceptance criteria are in `docs/superpowers/specs/2026-12-01-mechanics-foundation-design.md`. The owner's later instruction “can you do everything on your own first,” followed by “resume,” delegates routine decisions and implementation of that scope. Record choices and verification without repeating approval questions. Public hosting, paid services, production release and merging remain outside this execution.

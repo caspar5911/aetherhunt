@@ -1,6 +1,6 @@
 # Aetherhunt mechanics foundation
 
-Date: 2026-12-01. Status: **Draft for owner review, revised after specialist-skill review**, based on accepted ADR 0005, the GDD and the source audit. This specifies a new milestone; it is not a report of implemented features.
+Date: 2026-12-01. Status: **Authorized for independent implementation by the owner**, revised after specialist-skill review, based on accepted ADR 0005, the GDD and the source audit. This specifies a milestone; actual implementation evidence is tracked separately.
 
 ## 1. Intent and scope
 
