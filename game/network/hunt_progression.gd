@@ -1,6 +1,10 @@
 extends RefCounted
 ## Stable authority-owned hunt/event IDs. Failed IO retains an ordered queue for exact retry.
 const Rules := preload("res://simulation/progression_rules.gd")
+const Registry := preload("res://content/content_registry.gd")
+const Content := preload("res://content/progression_content.gd")
+const OP_LIMIT := 100 # (the ledger's operation and field length limit, progression_rules.gd)
+const FIXED_SUFFIXES := ["begin", "finish", "carve"]
 var store: RefCounted
 var profile := {}
 var hunt := ""
@@ -31,7 +35,33 @@ func retry() -> bool:
 	error = ""
 	return true
 
+## The longest operation suffix any hunt can create: the fixed ones and a first break of every part of every species.
+## (New operation kinds, such as gathering in the open map, must be added here.)
+static func longest_suffix() -> String:
+	var longest := ""
+	var all: Array = FIXED_SUFFIXES.duplicate()
+	for species in Content.SPECIES:
+		for part in Registry.monster(species).get("parts", []):
+			all.append("part:" + String(part.id))
+	for s in all:
+		if String(s).length() > longest.length():
+			longest = s
+	return longest
+
+
+## Can this hunt save every operation it may create? Checked before the hunt begins, so an admitted hunt can always
+## save its finish (otherwise it would begin, fail to finish and stay open).
+static func scope_fits(owner: String, hunt_id: String) -> bool:
+	if owner.is_empty() or hunt_id.is_empty():
+		return false
+	return (owner + ":" + hunt_id + ":" + longest_suffix()).length() <= OP_LIMIT \
+		and (hunt_id + ":monster-1").length() <= OP_LIMIT
+
+
 func begin(id: String, species: String, weapon: String, is_training: bool = false) -> bool:
+	if not is_training and not scope_fits(String(profile.owner), id):
+		error = "invalid_scope"
+		return false
 	hunt = id
 	monster = id+":monster-1"
 	training = is_training

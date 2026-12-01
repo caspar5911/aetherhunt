@@ -48,7 +48,8 @@ func join(profile_id: String, weapon_id: String = "") -> Dictionary:
 			return Protocol.reject("already_joined")
 	var progression: RefCounted
 	if progression_store != null:
-		if hunt_id.is_empty() or (profile_id+":"+hunt_id+":begin").length() > 100: return Protocol.reject("invalid_scope")
+		# (every operation the hunt can create must fit, not just its begin: else it could never save its finish)
+		if not preload("res://network/hunt_progression.gd").scope_fits(profile_id, hunt_id): return Protocol.reject("invalid_scope")
 		_drain_retired()
 		if retired_progression.has(profile_id): return Protocol.reject("progression_pending")
 		var loaded: Dictionary = progression_store.load_owner(profile_id)
