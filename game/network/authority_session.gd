@@ -1,6 +1,6 @@
 extends RefCounted
 const Protocol := preload("res://network/protocol.gd")
-const World := preload("res://simulation/world_rules.gd")
+const Worlds := preload("res://content/worlds.gd")
 const Hunt := preload("res://simulation/hunt_sim.gd")
 const Combat := preload("res://simulation/hunter_combat.gd")
 const Bristleback := preload("res://content/bristleback.gd")
@@ -18,6 +18,8 @@ var tick := 0
 var progression_store: RefCounted
 var hunt_id := ""
 var retired_progression := {} # owner -> adapter and frozen disconnect tick; survives combat actor removal
+var world_id := &"clearing"
+var world: RefCounted # (simulation/world_map.gd: walls and scenery, built from world_id)
 
 func _init(config: Dictionary = {}) -> void:
 	progression_store = config.get("progression_store")
@@ -28,11 +30,23 @@ func _init(config: Dictionary = {}) -> void:
 	configured = Registry.weapon_errors(kit).is_empty() and Registry.monster_errors(species).is_empty() and roster.size() <= 4
 	if not configured:
 		return
-	sim = Hunt.new(species,kit,[],config.get("seed",7),config.get("monster_start",Vector2.ZERO))
+	# (the world travels as an id; both sides build the same walls from content)
+	world_id = StringName(config.get("world_id", "clearing"))
+	world = Worlds.make(world_id)
+	if world == null:
+		configured = false
+		return
+	if config.has("obstacles"):
+		world.obstacles = config.obstacles
+	var clearing: bool = world_id == &"clearing"
+	# (the clearing keeps the authority's original start points, so earlier authority evidence still applies)
+	var start: Vector2 = config.get("monster_start", Vector2.ZERO if clearing else world.monster_start)
+	sim = Hunt.new(species,kit,[],config.get("seed",7),start)
 	sim.scale_party(roster.size())
 	sim.monster.use_world_sweep = true
-	sim.monster.obstacles = config.get("obstacles",World.clearing_layout().rocks)
-	sim.monster.arena_radius = config.get("arena_radius",24.0)
+	sim.monster.world = world
+	if not clearing:
+		sim.camp = world.camp
 
 func join(profile_id: String, weapon_id: String = "") -> Dictionary:
 	var selected := kit if weapon_id.is_empty() else Registry.weapon(weapon_id)
@@ -142,11 +156,10 @@ func step() -> Array:
 		var vault: bool = h.state == &"dash" and h.move.get("name") == &"bulwark_slam"
 		if not vault:
 			blockers.append(body)
-		var pos := World.sweep(h.pos,(velocity + m.knockback)/60.0,Hunt.HUNTER_RADIUS,sim.monster.arena_radius,blockers)
+		var pos: Vector2 = world.sweep(h.pos,(velocity + m.knockback)/60.0,Hunt.HUNTER_RADIUS,blockers)
 		var landing: bool = vault and sim.tick + 1 >= h.state_until
 		if not vault or landing:
-			pos = World.landing_contact(pos, body, Hunt.HUNTER_RADIUS, sim.monster.arena_radius,
-				sim.monster.obstacles, -h.facing)
+			pos = world.landing_contact(pos, body, Hunt.HUNTER_RADIUS, world.obstacles, -h.facing)
 			grounded.append(id)
 			if not h.is_downed():
 				sim.monster.solid_hunters.append({"centre":pos,"radius":Hunt.HUNTER_RADIUS})
@@ -165,9 +178,9 @@ func step() -> Array:
 				if displacement == Vector2.ZERO:
 					var to: Vector2 = sim.monster.pos - pos
 					displacement = to.normalized() * clampf(to.length() - float(body.radius),0,leap)
-				var land := World.sweep(pos,displacement,Hunt.HUNTER_RADIUS,sim.monster.arena_radius,sim.monster.obstacles)
+				var land: Vector2 = world.sweep(pos,displacement,Hunt.HUNTER_RADIUS,world.obstacles)
 				if land.distance_to(body.centre) < body.radius + Hunt.HUNTER_RADIUS:
-					land = World.sweep(pos,land-pos,Hunt.HUNTER_RADIUS,sim.monster.arena_radius,blockers)
+					land = world.sweep(pos,land-pos,Hunt.HUNTER_RADIUS,blockers)
 				action.aim = (land-pos)/leap
 		inputs[id] = {"pos":pos,"facing":facing,"actions":m.actions.duplicate(),"guard":m.input.guard,"revive":m.input.get("revive",false),"attack_held":m.input.attack_held}
 		m.actions.clear()
@@ -185,7 +198,7 @@ func step() -> Array:
 			&"dodged_start":
 				var dir: Vector2 = dodge_edges[e.hunter].pop_front()
 				if h.kit.has("blink_distance"):
-					h.pos = World.sweep(h.pos,dir*float(h.kit.blink_distance),Hunt.HUNTER_RADIUS,sim.monster.arena_radius,sim.monster.obstacles + [{"centre":sim.monster.pos,"radius":sim.monster.data.body_radius}])
+					h.pos = world.sweep(h.pos,dir*float(h.kit.blink_distance),Hunt.HUNTER_RADIUS,world.obstacles + [{"centre":sim.monster.pos,"radius":sim.monster.data.body_radius}])
 					continue
 				m.dodge = dir * (4.0 * 60.0 / 14.0)
 				m.dodge_until = tick + 14
@@ -201,8 +214,7 @@ func step() -> Array:
 	var monster_body := {"centre":sim.monster.pos,"radius":sim.monster.data.body_radius}
 	for id in grounded:
 		var h = sim.hunters[id]
-		h.pos = World.landing_contact(h.pos, monster_body, Hunt.HUNTER_RADIUS,
-			sim.monster.arena_radius, sim.monster.obstacles, sim.monster.facing)
+		h.pos = world.landing_contact(h.pos, monster_body, Hunt.HUNTER_RADIUS, world.obstacles, sim.monster.facing)
 	return events
 
 func snapshot() -> Dictionary:

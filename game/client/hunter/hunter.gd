@@ -109,7 +109,7 @@ func _start_dodge() -> void:
 		var motion := Vector2(_dodge_dir.x,_dodge_dir.z) * float(combat.kit.blink_distance)
 		var monster = controller.sim.monster
 		var blockers: Array = monster.obstacles + [{"centre":monster.pos,"radius":monster.data.body_radius}]
-		var end := WorldRules.sweep(start,motion,0.45,monster.arena_radius,blockers)
+		var end: Vector2 = monster.world.sweep(start,motion,0.45,blockers)
 		global_position.x = end.x
 		global_position.z = end.y
 		combat.pos = end
@@ -127,11 +127,23 @@ func _stick_direction() -> Vector3:
 	return Steering.world_direction(Controls.get_move(), yaw)
 
 
+## Keeps the body on the hunting ground's walkable area (the forest has no wall colliders: its edge is the rule's
+## shape, so the body is put back on its nearest legal point, which slides it along the edge).
+func _stay_on_ground() -> void:
+	if controller == null or controller.world == null or controller.world.walled:
+		return
+	var p := Vector2(global_position.x, global_position.z)
+	if not controller.world.inside(p, 0.45):
+		var q: Vector2 = controller.world.clamp_point(p, 0.45)
+		global_position.x = q.x
+		global_position.z = q.y
+
+
 ## Vault the hunted monster, but not scenery or the arena wall, and never finish inside a collider.
 ## Preview and cast both use this query. Body physics applies the same exception only during the leap.
-func safe_leap_landing(desired: Vector2, arena_radius: float) -> Vector2:
+func safe_leap_landing(desired: Vector2, world: RefCounted) -> Vector2:
 	var start := Vector2(global_position.x, global_position.z)
-	var end := desired.limit_length(arena_radius - 0.5)
+	var end: Vector2 = world.clamp_point(desired, 0.5)
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = _body_shape.shape
 	query.transform = _body_shape.global_transform
@@ -183,6 +195,7 @@ func _physics_process(delta: float) -> void:
 	_knockback = _knockback.move_toward(Vector3.ZERO, 30.0 * delta)
 	velocity = Vector3(horizontal.x, velocity.y - _gravity * delta if not is_on_floor() else 0.0, horizontal.z)
 	move_and_slide()
+	_stay_on_ground()
 	var lift := _leap_arc(delta)
 	if _shield_bubble.visible and (combat == null or combat.shield_hp <= 0.0 or controller.sim.tick >= combat.shield_until):
 		_shield_bubble.visible = false

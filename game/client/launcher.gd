@@ -3,8 +3,10 @@ const Registry := preload("res://content/content_registry.gd")
 const Rules := preload("res://simulation/progression_rules.gd")
 const Content := preload("res://content/progression_content.gd")
 const LocalStore := preload("res://network/local_progression_store.gd")
+const Worlds := preload("res://content/worlds.gd")
 var weapon_id := "sword_and_shield"
 var species_id := "bristleback"
+var world_id := "clearing"
 var profile_path := ""
 var store: RefCounted
 var profile := {}
@@ -15,6 +17,7 @@ var item_picker: OptionButton
 var essence_picker: OptionButton
 var weapon_picker: OptionButton
 var monster_picker: OptionButton
+var world_picker: OptionButton
 var recipe_ids: Array = []
 var item_ids: Array = []
 var essence_ids: Array = []
@@ -89,6 +92,10 @@ func _ready() -> void:
 	monster_picker = picker(left)
 	for id in ["bristleback","moss_golem"]: monster_picker.add_item(Registry.monster(id).name)
 	monster_picker.item_selected.connect(func(i): species_id = ["bristleback","moss_golem"][i])
+	world_picker = picker(left)
+	for id in Worlds.IDS: world_picker.add_item(Worlds.NAMES[id])
+	world_picker.select(Worlds.IDS.find(StringName(world_id)))
+	world_picker.item_selected.connect(func(i): world_id = String(Worlds.IDS[i]))
 	var play := button(left,"Start hunt · earn materials",start_hunt)
 	button(left,"Training · no rewards",func(): start_hunt(true))
 	essence_picker = picker(left)
@@ -209,6 +216,7 @@ func start_hunt(training: bool = false) -> void:
 	var hunt_scene: Node = load("res://client/main.tscn").instantiate()
 	hunt_scene.weapon_id = weapon_id
 	hunt_scene.species_id = species_id
+	hunt_scene.world_id = world_id
 	hunt_scene.progress_path = profile_path
 	hunt_scene.training = training
 	Controls.release_all()

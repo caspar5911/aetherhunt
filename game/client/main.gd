@@ -3,6 +3,8 @@ extends Node3D
 ## the HUD, the camera and the touch controls. Built in code so it can be reviewed as text.
 
 const Clearing := preload("res://client/world/clearing.gd")
+const ForestView := preload("res://client/world/forest_view.gd")
+const Worlds := preload("res://content/worlds.gd")
 const BristlebackView := preload("res://client/monster/bristleback_view.gd")
 const Hunter := preload("res://client/hunter/hunter.gd")
 const HuntCamera := preload("res://client/camera/hunt_camera.gd")
@@ -18,13 +20,15 @@ const AbilityView := preload("res://client/fx/ability_view.gd")
 
 const HUNTER_EVENTS := [&"dodged_start", &"face", &"move_started", &"hit", &"guarded", &"perfect_guard", &"perfect_dodge",
 	&"downed", &"back_to_camp", &"shielded", &"shield_absorbed", &"strike"]
-const CAMP := Vector2(0.0, 10.0)
-const MONSTER_START := Vector2(0.0, -9.0)
 
 ## 0 = a new random hunt each time; tests set a fixed seed for a reproducible hunt.
 @export var seed_value := 0
 @export var weapon_id := "sword_and_shield"
 @export var species_id := "bristleback"
+## The hunting ground: "clearing" (the round training ground; the default for tests and balance bots) or
+## "emerald_forest" (the open map).
+@export var world_id := "clearing"
+var world: RefCounted
 var ability_view: Node3D
 var progress_path := ""
 var training := false
@@ -61,29 +65,33 @@ func _ready() -> void:
 	if kit.is_empty() or species.is_empty():
 		push_error("Unknown selected content")
 		return
-	var clearing := Clearing.new()
-	add_child(clearing)
+	world = Worlds.make(StringName(world_id))
+	if world == null:
+		push_error("Unknown world " + world_id)
+		return
+	var view: Node3D = Clearing.new() if world.id == &"clearing" else ForestView.new(world)
+	view.name = "World"
+	add_child(view)
 	hunter = Hunter.new()
 	hunter.name = "Hunter"
-	hunter.position = Vector3(CAMP.x, 0.2, CAMP.y - 4.0)
+	hunter.position = Vector3(world.hunter_start.x, 0.2, world.hunter_start.y)
 	add_child(hunter)
 	monster_view = BristlebackView.new()
 	monster_view.definition = species
 	monster_view.name = "Bristleback"
-	monster_view.position = Vector3(MONSTER_START.x, 0.0, MONSTER_START.y)
+	monster_view.position = Vector3(world.monster_start.x, 0.0, world.monster_start.y)
 	add_child(monster_view)
 	controller = HuntController.new()
 	controller.name = "Hunt"
 	add_child(controller)
-	controller.setup(species, kit, hunter, seed_value if seed_value != 0 else randi(), MONSTER_START,
-		clearing.rocks, Clearing.RADIUS - 2.0, CAMP)
+	controller.setup(species, kit, hunter, seed_value if seed_value != 0 else randi(), world)
 	monster_view.sim = controller.sim.monster
 	hunter.configure_appearance()
 	controller.sim_event.connect(_on_sim_event)
 	camera = HuntCamera.new()
 	camera.name = "HuntCamera"
 	camera.follow = hunter
-	camera.bounds_radius = Clearing.RADIUS - 2.0
+	camera.world = world
 	# (auto-target, MOBA style: the monster is the target from the start; no lock-on button)
 	camera.target = monster_view
 	hunter.target = monster_view
@@ -187,6 +195,7 @@ func restart() -> void:
 	fresh.seed_value = seed_value
 	fresh.weapon_id = weapon_id
 	fresh.species_id = species_id
+	fresh.world_id = world_id
 	fresh.progress_path = progress_path
 	fresh.training = training
 	var parent := get_parent()

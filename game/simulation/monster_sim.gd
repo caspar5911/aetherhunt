@@ -6,7 +6,7 @@ extends RefCounted
 
 const Geo := preload("res://simulation/geometry.gd")
 const Status := preload("res://content/status_rules.gd")
-const World := preload("res://simulation/world_rules.gd")
+const ClearingWorld := preload("res://simulation/world_clearing.gd")
 const TICK := 1.0 / 60.0
 
 var data: Dictionary
@@ -35,12 +35,18 @@ var burned_part := &""
 var marked_target := Vector2.ZERO
 var target := -1
 var _hit_ids := {}
-var arena_radius := 24.0
+## The hunting ground (walls, scenery). Default: the original 24 m clearing with no rocks.
+var world: RefCounted = ClearingWorld.new(24.0, [])
 ## While paused it stands still and does nothing (tests, and later the tutorial); it can still be hit.
 var paused := false
 ## A hunt opens calmly: it grazes, unaware, until a hunter comes within `aware_range` or hits it.
 var aware := false
-var obstacles: Array = [] # [{centre: Vector2, radius: float}]
+## The world's scenery blockers ([{centre: Vector2, radius: float}]), kept as a shortcut for callers.
+var obstacles: Array:
+	get:
+		return world.obstacles
+	set(value):
+		world.obstacles = value
 var solid_hunters: Array = [] # Grounded bodies supplied each tick by a movement authority.
 var use_world_sweep := false
 
@@ -294,29 +300,18 @@ func _turn_towards(at: Vector2, max_turn: float) -> void:
 	facing = facing.rotated(clampf(delta, -max_turn, max_turn)).normalized()
 
 
-## Moves, staying inside the arena and out of rocks. Returns true if something stopped it.
+## Moves, staying inside the world and out of rocks. Returns true if something stopped it.
 func _move(motion: Vector2) -> bool:
 	var r := float(data.body_radius)
 	var next := pos + motion
 	if use_world_sweep:
 		# A charge ploughs through hunters. Only solid terrain ends it early.
 		var blockers := obstacles if state == &"active" and attack == &"charge" else obstacles + solid_hunters
-		pos = World.sweep(pos, motion, r, arena_radius, blockers)
+		pos = world.sweep(pos, motion, r, blockers)
 		return not pos.is_equal_approx(next)
-	var bumped := false
-	var limit := arena_radius - r
-	if next.length() > limit:
-		next = next.normalized() * limit
-		bumped = true
-	for o in obstacles:
-		var c: Vector2 = o.centre
-		var min_d := float(o.radius) + r
-		var d := next.distance_to(c)
-		if d < min_d:
-			next = c + (next - c).normalized() * min_d if d > 0.001 else c + Vector2(min_d, 0)
-			bumped = true
-	pos = next
-	return bumped
+	var moved: Array = world.push_out(next, r, obstacles)
+	pos = moved[0]
+	return moved[1]
 
 
 ## A hunter's strike reaches the monster. It lands on one part: the closest overlapping one to where the strike came

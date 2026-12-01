@@ -27,12 +27,17 @@ func _ready() -> void:
 
 
 func _environment() -> void:
+	add_environment(self)
+
+
+## Sun, sky, soft fill and light fog: shared by every Emerald Forest view.
+static func add_environment(parent: Node) -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-55.0, -35.0, 0.0)
 	sun.light_energy = 1.0
 	sun.light_color = Color("fff2dc")
 	sun.shadow_enabled = true
-	add_child(sun)
+	parent.add_child(sun)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
@@ -55,7 +60,7 @@ func _environment() -> void:
 	env.fog_sky_affect = 0.3
 	var we := WorldEnvironment.new()
 	we.environment = env
-	add_child(we)
+	parent.add_child(we)
 
 
 func _ground() -> void:

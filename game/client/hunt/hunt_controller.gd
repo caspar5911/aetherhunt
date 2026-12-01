@@ -18,16 +18,14 @@ var sim: RefCounted
 var hunter: Node3D
 var _pending: Array = []
 var _walk_in_to_attack := false # (attack was tapped out of reach: walk in, then swing once)
-var _arena_radius := 24.0
+var world: RefCounted # (simulation/world_map.gd: the hunting ground's walls and scenery)
 
 
-func setup(monster_data: Dictionary, kit: Dictionary, the_hunter: Node3D, seed_value: int, monster_start: Vector2,
-		obstacles: Array, arena_radius: float, camp: Vector2) -> void:
-	sim = HuntSim.new(monster_data, kit, [HUNTER_ID], seed_value, monster_start)
-	sim.monster.obstacles = obstacles
-	sim.monster.arena_radius = arena_radius
-	sim.camp = camp
-	_arena_radius = arena_radius
+func setup(monster_data: Dictionary, kit: Dictionary, the_hunter: Node3D, seed_value: int, the_world: RefCounted) -> void:
+	world = the_world
+	sim = HuntSim.new(monster_data, kit, [HUNTER_ID], seed_value, world.monster_start)
+	sim.monster.world = world
+	sim.camp = world.camp
 	hunter = the_hunter
 	hunter.combat = sim.hunters[HUNTER_ID]
 	hunter.controller = self
@@ -98,7 +96,7 @@ func ultimate_landing(screen: Vector2) -> Vector2:
 			desired += to.normalized() * clampf(to.length() - float(sim.monster.data.body_radius), 0.0, leap)
 	if hunter.combat.kit.ultimate.get("family") == &"delayed":
 		return desired
-	return hunter.safe_leap_landing(desired, _arena_radius)
+	return hunter.safe_leap_landing(desired, world)
 
 
 func monster() -> RefCounted:
