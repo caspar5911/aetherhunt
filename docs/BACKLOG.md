@@ -35,3 +35,18 @@ device checks prove them. Design details: docs/GDD.md (section 12 lists scope pe
 P2: town hub, Emerald Forest open map, tracking, Moss Golem and Ember Drake, wildlife, statuses, crafting, essences,
 monster book, hunter rank. P3: headless hunt server and transport spike. P4: co-op alpha with the Staff and Bow.
 See MASTER_PLAN §12 for gates.
+
+## Mechanics-first foundation (owner direction, ADR 0005)
+
+The owner confirmed this priority and the party/open-map structure. The concrete scope below is proposed in `superpowers/specs/2026-12-01-mechanics-foundation-design.md`; product-code implementation awaits review of that written specification. Original phase IDs remain for history. The existing P1 phone gate is still unrun.
+
+| ID | Deliverable | Dependencies and acceptance | Status |
+|---|---|---|---|
+| MF-00 | Reviewed foundation specification | Existing GDD/source audit; owner reviews scope and proposed mechanics clarifications; record builder questions | In review |
+| MF-01 | Reusable combat and content contracts | MF-00; retain P1 regressions; Staff/Golem prove distinct supported behaviors through common rules and validated definitions | Proposed |
+| MF-02 | Durable progression loop | MF-00 and MF-01 contracts; verified rewards, craft/equip, one essence slot, rank/mastery/book, no duplicate/lost transactions across retry/restart | Proposed |
+| MF-03 | Freely explorable greybox map and hub | MF-01/MF-02; connected areas, tracking, hunt/expedition, preparation interactions; repeat a full save/resume loop | Proposed |
+| MF-04 | Authoritative 1–4-player party play | MF-01/MF-02 contracts; server-owned movement/combat/progress, lobby, revive/Surge, reconnect and two/four-process validation plus measured network criteria | Proposed |
+| MF-05 | Native mechanics acceptance | MF-03/MF-04; reproducible APK, rendered checks and actual phone touch/performance tests; owner judges the complete loop | Proposed; device gate remains open |
+
+Finished art, large object/monster rosters, shared public town and MMO population are later work. Passing local automated checks does not by itself complete MF-05.

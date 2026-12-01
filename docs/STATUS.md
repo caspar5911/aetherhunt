@@ -1,6 +1,11 @@
 # Status
 Updated: 2026-12-01 | Milestone: **P1 implemented and verified locally; physical Android playtest pending**
 
+## Latest owner direction: mechanics first
+The owner confirmed online co-op belongs in the core foundation and accepted 1–4-player party copies of freely explorable maps, persistent progression and authoritative co-op. A shared social town remains later. See ADR 0005 and `CORE_MECHANICS_AUDIT.md`.
+
+The concrete foundation specification is a **draft awaiting owner review**, at `superpowers/specs/2026-12-01-mechanics-foundation-design.md`, on branch `codex/mechanics-foundation` (based on `fc81c98`). An independent builder check found no important unanswered questions. It covers reusable gameplay, the complete progression loop, open-map exploration and four-player authority/reconnect. No new runtime mechanics are implemented by these planning documents. P1 physical-device validation remains pending; accepting this direction did not fabricate or waive that result.
+
 ## Current branch and handoff
 - Completion work: `codex/p1-completion`, worktree `/home/casparlzk/projects/aetherhunt-p1-completion`.
 - Based on `p1-bristleback` at `aebec8b`; copied its 15 in-progress files into this isolated worktree before editing. Claude's worktree was left untouched. `main` is not automatically updated.
@@ -27,7 +32,7 @@ Updated: 2026-12-01 | Milestone: **P1 implemented and verified locally; physical
 - Android packaging tools report an optional themed launcher-icon resource warning; build and signature verification pass. Check launcher appearance on the target phone before release work.
 
 ## Next action
-Install this branch's APK on the owner's phone, record the checklist and address observed P1 issues. Begin P2 only after the owner approves the playtest gate. Multiplayer and production deployment are not implemented.
+Review the concrete mechanics-foundation specification and settle its proposed details, then execute it in tested slices. The current released APK remains available for the owner's P1 phone test. Final mechanics acceptance still needs device evidence; multiplayer and production deployment are not implemented.
 
 ## Published playtest release
 At the owner's subsequent request, published [v0.1.2-p1](https://github.com/caspar5911/aetherhunt/releases/tag/v0.1.2-p1) on 2026-12-01 as a GitHub prerelease. The tag points to verified source `18ff951ad7046f3f72dfb46438b661e6952794c5`; assets are `Aetherhunt-P1-debug.apk` and `SHA256SUMS.txt`. GitHub's uploaded-asset SHA-256 matches the locally verified APK in TEST_REPORT_P1.md. The completion branch was pushed; `main` and Claude's worktree were not merged or modified. The physical-device gate remains pending.
