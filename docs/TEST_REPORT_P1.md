@@ -68,3 +68,7 @@ Command completed with exit 0 under WSLg, OpenGL 4.5 / Mesa llvmpipe software re
 ## Review disposition
 
 The independent reviewer reported three Important findings and no Critical findings. All three were reproduced and fixed with regression tests, followed by a green full suite. The reviewer did not judge shield/guard order or stacking; the retained policies are recorded above. No review finding was silently dropped. Claude's source worktree and its 15 uncommitted files were left intact.
+
+## Subsequent publication authorized by the owner
+
+The owner then requested deployment to Releases. On 2026-12-01, published [v0.1.2-p1](https://github.com/caspar5911/aetherhunt/releases/tag/v0.1.2-p1), a prerelease targeting source `18ff951ad7046f3f72dfb46438b661e6952794c5`. Rechecked the APK's local SHA-256 and v2/v3 signature, uploaded the same bytes as `Aetherhunt-P1-debug.apk` with `SHA256SUMS.txt`, and verified GitHub's asset digest and size before publication. Confirmed the release is published (`draft=false`, `prerelease=true`) and the remote tag points to the verified source. No new gameplay changes or device-test claims were introduced by publication.

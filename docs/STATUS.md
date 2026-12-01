@@ -28,3 +28,6 @@ Updated: 2026-12-01 | Milestone: **P1 implemented and verified locally; physical
 
 ## Next action
 Install this branch's APK on the owner's phone, record the checklist and address observed P1 issues. Begin P2 only after the owner approves the playtest gate. Multiplayer and production deployment are not implemented.
+
+## Published playtest release
+At the owner's subsequent request, published [v0.1.2-p1](https://github.com/caspar5911/aetherhunt/releases/tag/v0.1.2-p1) on 2026-12-01 as a GitHub prerelease. The tag points to verified source `18ff951ad7046f3f72dfb46438b661e6952794c5`; assets are `Aetherhunt-P1-debug.apk` and `SHA256SUMS.txt`. GitHub's uploaded-asset SHA-256 matches the locally verified APK in TEST_REPORT_P1.md. The completion branch was pushed; `main` and Claude's worktree were not merged or modified. The physical-device gate remains pending.
