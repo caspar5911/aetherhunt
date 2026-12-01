@@ -25,6 +25,13 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
+func _arg(name: String, fallback: String) -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with(name + "="):
+			return a.substr(name.length() + 1)
+	return fallback
+
+
 func _world() -> String:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("world="):
@@ -63,6 +70,7 @@ func _hunt(controls: Node, bot: StringName, seed_value: int) -> Dictionary:
 	var main: Node = load("res://client/main.tscn").instantiate()
 	main.seed_value = seed_value
 	main.world_id = _world()
+	main.species_id = _arg("species", "bristleback")
 	main.progress_path = progress_test_path
 	root.add_child(main)
 	await physics_frame

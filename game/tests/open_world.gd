@@ -38,12 +38,15 @@ func shape_rules() -> void:
 		check(w.area_route(&"camp", a.id).size() > 0, "%s is reachable from camp" % a.id)
 	check(w.area_route(&"grove", &"hollow") == [&"grove", &"meadow", &"hollow"] or w.area_route(&"grove", &"hollow").size() == 3,
 		"grove to hollow goes through one area (%s)" % str(w.area_route(&"grove", &"hollow")))
-	# every path carries the monster from centre to centre, around any rock (rules sweep, monster size)
-	for p in w.paths:
-		var a: Vector2 = w.area(p.a).centre
-		var b: Vector2 = w.area(p.b).centre
-		var end: Vector2 = w.sweep(a, b - a, MONSTER_R, w.obstacles)
-		check(end.distance_to(b) < 1.0, "the monster can walk %s → %s (ends %.1f m short)" % [p.a, p.b, end.distance_to(b)])
+	# every path carries every monster from centre to centre, around any rock (rules sweep, each monster's size)
+	var registry := preload("res://content/content_registry.gd")
+	for species in preload("res://content/progression_content.gd").SPECIES:
+		var radius := float(registry.monster(species).body_radius)
+		for p in w.paths:
+			var a: Vector2 = w.area(p.a).centre
+			var b: Vector2 = w.area(p.b).centre
+			var end: Vector2 = w.sweep(a, b - a, radius, w.obstacles)
+			check(end.distance_to(b) < 1.0, "%s can walk %s → %s (ends %.1f m short)" % [species, p.a, p.b, end.distance_to(b)])
 	for rock in w.obstacles:
 		check(w.inside(rock.centre, float(rock.radius)), "rock at %s stands on walkable ground" % str(rock.centre))
 	# walls: a long push out of the meadow stops on the ground; a diagonal push slides along the edge
@@ -179,6 +182,38 @@ func monster_behaviour() -> void:
 			damage = 10.0, stagger = 0.0}, rested_at + 60 * 31):
 		again = again or e.type == &"fleeing"
 	check(not again, "it flees only once a hunt")
+	# the Moss Golem (plates that regrow, a thrown boulder, root lines) roams, flees and rests the same way
+	var golem_data: Dictionary = preload("res://content/content_registry.gd").monster("moss_golem")
+	var g := MonsterSim.new(golem_data, 6, Vector2(-34, -14))
+	g.world = Worlds.make(&"emerald_forest")
+	for t in range(1, 60 * 60):
+		g.step(t, [])
+	check(g.pos.distance_to(Vector2(-34, -14)) > 5.0 and not g.world.in_camp(g.pos), "the Moss Golem roams too")
+	g.aware = true
+	g.hp = g.max_hp * 0.32
+	var gt := 60 * 60
+	for e in g.take_strike({hunter = 1, shape = {kind = &"circle", centre = g.pos + Vector2(0, 1.5), radius = 2.0},
+			damage = g.max_hp * 0.05, stagger = 0.0}, gt):
+		pass
+	check(g.fleeing, "the Golem flees when weak (its plates break on the way: %s)" % str(g.broken.keys()))
+	var g_rest := -1
+	var g_hunter := {id = 1, pos = g.pos + Vector2(0, 6), radius = 0.45, alive = true}
+	for t in range(gt + 1, gt + 60 * 120):
+		for e in g.step(t, [g_hunter]):
+			if e.type == &"resting" and g_rest < 0:
+				g_rest = t
+		if g_rest > 0:
+			break
+	check(g_rest > 0 and g.pos.distance_to(g.world.nest) < 3.0, "the Golem reaches its nest and rests (%s)" % str(g.pos))
+	var woke := false
+	for e in g.take_strike({hunter = 1, shape = {kind = &"circle", centre = g.pos + Vector2(0, 1.5), radius = 2.0},
+			damage = 5.0, stagger = 0.0}, g_rest + 30):
+		woke = woke or e.type == &"woke"
+	check(woke and g.is_enraged(g_rest + 31), "woken by a hit, the Golem is enraged")
+	for t in range(g_rest + 31, g_rest + 60 * 30):
+		g.step(t, [{id = 1, pos = g.pos + Vector2(0, 3), radius = 0.45, alive = true}])
+	check(g.state != &"dead" and g.hp > 0.0, "and fights on afterwards without errors (state %s)" % g.state)
+
 	# the camp is safe: a hunter just inside it is never targeted or hit, and the monster gives up
 	m = _forest_monster(Vector2(0, 28))
 	m.aware = true

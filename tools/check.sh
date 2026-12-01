@@ -35,6 +35,8 @@ echo "== bot playtest (careless must lose, skilled must win)"
 checked_godot bot_hunt --headless --fixed-fps 60 --path game -s res://tests/bot_hunt.gd -- "seeds=${BOT_SEEDS:-7}"
 echo "== bot playtest in the open forest (careless must lose, skilled must win within 6 min)"
 checked_godot bot_hunt_forest --headless --fixed-fps 60 --path game -s res://tests/bot_hunt.gd -- "seeds=${FOREST_BOT_SEEDS:-7}" world=emerald_forest
+echo "== a saved hunt in the forest keeps its win and materials"
+checked_godot forest_rewards --headless --fixed-fps 60 --path game -s res://tests/forest_rewards.gd -- world=emerald_forest
 echo "== separate two/four-client authority checks"
 python3 tools/test_network.py --godot "$GODOT"
 echo "== trusted progression storage and real authority integration"
