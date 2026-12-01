@@ -43,10 +43,11 @@ The owner confirmed this priority and the party/open-map structure. The concrete
 | ID | Deliverable | Dependencies and acceptance | Status |
 |---|---|---|---|
 | MF-00 | Reviewed foundation specification | Existing GDD/source audit; owner reviews scope and proposed mechanics clarifications; record builder questions | In review |
-| MF-01 | Reusable combat and content contracts | MF-00; retain P1 regressions; Staff/Golem prove distinct supported behaviors through common rules and validated definitions | Proposed |
-| MF-02 | Durable progression loop | MF-00 and MF-01 contracts; verified rewards, craft/equip, one essence slot, rank/mastery/book, no duplicate/lost transactions across retry/restart | Proposed |
-| MF-03 | Freely explorable greybox map and hub | MF-01/MF-02; connected areas, tracking, hunt/expedition, preparation interactions; repeat a full save/resume loop | Proposed |
-| MF-04 | Authoritative 1–4-player party play | MF-01/MF-02 contracts; server-owned movement/combat/progress, lobby, revive/Surge, reconnect and two/four-process validation plus measured network criteria | Proposed |
+| MF-00A | Early two-client authority proof | MF-00; existing kit/monster, server-owned movement/collision/cooldowns/damage, intent/snapshot contracts, background-input reset and preliminary transport measurement | Proposed; first implementation gate |
+| MF-01 | Reusable combat and content contracts | MF-00A contracts; retain P1 regressions; implement behavior families exercised by Staff/Golem; separate shared templates from instance state | Proposed |
+| MF-02 | Durable progression loop | MF-00A/MF-01 contracts; one playable hunt-to-reward-to-craft/equip/essence loop; save/reload and retry/commit-failure checks; no duplicate grants or free-heal/stat drift | Proposed |
+| MF-03 | Freely explorable greybox map and hub | MF-01/MF-02; connected areas, tracking, hunt/expedition, preparation interactions; separated party exploration preserves collision and monster state | Proposed |
+| MF-04 | Complete 1–4-player party play and content proof | MF-00A/MF-02/MF-03; verified identity boundary, lobby, revive/Surge, reconnect and four-process network tests; definitions-only variant proves reuse | Proposed |
 | MF-05 | Native mechanics acceptance | MF-03/MF-04; reproducible APK, rendered checks and actual phone touch/performance tests; owner judges the complete loop | Proposed; device gate remains open |
 
 Finished art, large object/monster rosters, shared public town and MMO population are later work. Passing local automated checks does not by itself complete MF-05.
