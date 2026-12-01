@@ -55,11 +55,11 @@ First-session hypotheses to test: in control within 30 s; first big monster seen
 the first hunt; first crafted gear within 10 min; first essence within 15 min.
 
 ## 4. Combat and controls
-- **Camera:** landscape, angled 3D view above and behind the hunter, adjustable zoom. A **lock-on** toggle keeps the big
-  monster in frame and pulls the camera back for large monsters; occlusion handling fades walls and trees between the
-  camera and the hunter.
+- **Camera:** landscape, fixed-angle 3D view from above (MOBA style: it never turns), adjustable zoom. The hunted
+  monster is targeted automatically; the camera frames it and pulls back for large monsters; occlusion handling fades
+  walls and trees between the camera and the hunter (ADR 0003).
 - **Touch layout:** left virtual joystick; right side: basic attack, two aimed skills, one ultimate, dodge, item
-  (potion), lock-on. Tap = assisted target; drag and release = aim a direction or place an area; drag onto the cancel
+  (potion); buttons sized for thumbs. Hold attack to keep attacking (walks in when out of reach). Tap = assisted target; drag and release = aim a direction or place an area; drag onto the cancel
   zone = cancel. Keyboard, mouse and gamepad exist for development and desktop play; real multi-touch is the priority.
 - **Fighting big monsters:** a large monster is several **hit zones** (head, horns or tusks, legs, tail, wings). Aimed
   skills and positioning decide which part you hit; each part has its own damage and break threshold. Breaking a part
@@ -291,7 +291,7 @@ No dates are promised: a solo developer with agents needs many months for an alp
 | Risk | Mitigation |
 |---|---|
 | Scope creeps back towards a full MMO | Stage gates (section 12); MMO features only with evidence |
-| Fighting a big monster is not fun on touch | P1 is only about one big-monster fight; physical-device testing; feel budget; lock-on camera |
+| Fighting a big monster is not fun on touch | P1 is only about one big-monster fight; physical-device testing; feel budget; fixed MOBA camera with auto-target |
 | Big monsters are expensive to make | Rig families, species variants and ranks, a small roster done well (quality over count) |
 | Open maps too heavy for mid-range phones | Low-poly art, LOD, fog, culling, entity budgets, renderer chosen by device tests, profiling at P2 |
 | Networked combat feels laggy | Prediction, server reconciliation, few entities per hunt, transport chosen by measured exit criteria |

@@ -1,26 +1,38 @@
 extends Control
-## Touch controls, MOBA style: a floating joystick wherever the left thumb lands, and an arc of action buttons on the
-## right. Multi-touch: each finger is tracked by its index, so moving and attacking at once works.
+## Touch controls, MOBA style (like the big mobile MOBAs):
+## - a joystick wherever the left thumb lands (a faint resting stick shows where);
+## - a big ATTACK button (hold to keep attacking; out of reach the hunter walks in by itself);
+## - skills around it: tap = cast at the target; press and drag = aim (a blue shape on the ground), release = cast,
+##   release over the ✕ = cancel (no cooldown spent);
+## - Dodge and Guard (hold) further left. Sizes follow the screen height: big enough for a thumb on a phone.
+## Multi-touch: each finger is tracked by its index, so moving, attacking and aiming at once works.
 ## With `emulate_touch_from_mouse` on, a desktop mouse drives it too (for testing).
 
-const JOYSTICK_RADIUS := 70.0
-const LEFT_ZONE := 0.45 # (the left 45% of the screen starts the joystick)
+const LEFT_ZONE := 0.5 # (a touch on the left half that misses every button starts the joystick)
+const DRAG_DEADZONE := 22.0 # (a skill dragged less than this many pixels is a tap: assisted aim)
 
-## Buttons: action, label, offset from the bottom-right corner (in units of the attack button's size), size factor.
+## Buttons: action, label, centre offset from the bottom-right corner and diameter, both in units of the ATTACK button's
+## diameter (`_unit()`).
 const BUTTONS := [
-	[&"attack", "ATK", Vector2(-1.25, -1.25), 1.0],
-	[&"skill_1", "1", Vector2(-3.05, -0.95), 0.62],
-	[&"skill_2", "2", Vector2(-2.75, -2.55), 0.62],
-	[&"ultimate", "ULT", Vector2(-1.35, -3.25), 0.66],
-	[&"dodge", "DODGE", Vector2(-4.3, -0.7), 0.6],
-	[&"guard", "GUARD", Vector2(-4.25, -2.1), 0.52],
-	[&"lock_on", "LOCK", Vector2(-0.75, -4.6), 0.46],
+	[&"attack", "ATTACK", Vector2(-0.72, -0.72), 1.0],
+	[&"skill_1", "Cleave", Vector2(-1.72, -0.6), 0.66],
+	[&"skill_2", "Charge", Vector2(-1.43, -1.43), 0.66],
+	[&"ultimate", "ULT", Vector2(-0.63, -1.72), 0.7],
+	[&"dodge", "Dodge", Vector2(-2.85, -0.55), 0.6],
+	[&"guard", "Guard", Vector2(-2.6, -1.62), 0.56],
 ]
+const CANCEL := [Vector2(-1.0, -2.75), 0.62] # (shown only while aiming)
 
+## Optional: returns readiness for an action: 1 = ready, 0..1 = cooling down (drawn as a ring), below 0 = locked.
+var readiness: Callable = Callable()
 var _stick_finger := -1
 var _stick_base := Vector2.ZERO
 var _stick_pos := Vector2.ZERO
-var _button_fingers := {} # finger index -> action
+var _button_fingers := {} # finger index -> action (held buttons)
+var _aim_finger := -1
+var _aim_action := &""
+var _aim_centre := Vector2.ZERO
+var _aim_pos := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -28,58 +40,123 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE # (touch arrives through _input; let the 3D world see the rest)
 
 
+## The ATTACK button's diameter: about a quarter of the screen height (about 17 mm on a typical phone).
 func _unit() -> float:
-	return clampf(minf(size.x, size.y) * 0.13, 56.0, 120.0)
+	return clampf(minf(size.x, size.y) * 0.24, 110.0, 260.0)
 
 
+func stick_radius() -> float:
+	return _unit() * 0.55
+
+
+## [centre, radius] of button i.
 func _button_rect(i: int) -> Array:
 	var b: Array = BUTTONS[i]
 	var u := _unit()
-	var centre := size + (b[2] as Vector2) * u
-	return [centre, u * 0.5 * float(b[3])]
+	return [size + (b[2] as Vector2) * u, u * 0.5 * float(b[3])]
+
+
+func _cancel_rect() -> Array:
+	var u := _unit()
+	return [size + (CANCEL[0] as Vector2) * u, u * 0.5 * float(CANCEL[1])]
 
 
 func _button_at(p: Vector2) -> int:
+	var best := -1
+	var best_d := INF
 	for i in BUTTONS.size():
 		var r := _button_rect(i)
-		if p.distance_to(r[0]) <= float(r[1]) * 1.15:
-			return i
-	return -1
+		var d := p.distance_to(r[0])
+		if d <= float(r[1]) * 1.12 and d < best_d:
+			best = i
+			best_d = d
+	return best
+
+
+func _ready_of(action: StringName) -> float:
+	return 1.0 if not readiness.is_valid() else float(readiness.call(action))
+
+
+## The current aim as a screen direction (zero while still within the tap dead zone).
+func _aim_dir() -> Vector2:
+	var v := _aim_pos - _aim_centre
+	return Vector2.ZERO if v.length() < DRAG_DEADZONE else v.normalized()
+
+
+func _over_cancel(p: Vector2) -> bool:
+	var r := _cancel_rect()
+	return p.distance_to(r[0]) <= float(r[1]) * 1.2
 
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var t := event as InputEventScreenTouch
 		if t.pressed:
-			var i := _button_at(t.position)
-			if i >= 0:
-				_button_fingers[t.index] = BUTTONS[i][0]
-				Controls.press(BUTTONS[i][0])
-				get_viewport().set_input_as_handled()
-			elif t.position.x < size.x * LEFT_ZONE and _stick_finger < 0:
-				_stick_finger = t.index
-				_stick_base = t.position
-				_stick_pos = t.position
-				get_viewport().set_input_as_handled()
+			_touch_down(t.index, t.position)
 		else:
-			if _button_fingers.has(t.index):
-				Controls.release(_button_fingers[t.index])
-				_button_fingers.erase(t.index)
-			if t.index == _stick_finger:
-				_stick_finger = -1
-				Controls.touch_move = Vector2.ZERO
+			_touch_up(t.index, t.position)
 		queue_redraw()
 	elif event is InputEventScreenDrag:
 		var d := event as InputEventScreenDrag
 		if d.index == _stick_finger:
 			_stick_pos = d.position
-			var v := (_stick_pos - _stick_base) / JOYSTICK_RADIUS
+			var v := (_stick_pos - _stick_base) / stick_radius()
 			Controls.touch_move = v.limit_length(1.0)
 			# (the base follows a thumb that wanders too far, so the stick never "sticks" at the rim)
-			if (_stick_pos - _stick_base).length() > JOYSTICK_RADIUS * 1.6:
-				_stick_base = _stick_pos - (_stick_pos - _stick_base).normalized() * JOYSTICK_RADIUS * 1.6
+			if (_stick_pos - _stick_base).length() > stick_radius() * 1.6:
+				_stick_base = _stick_pos - (_stick_pos - _stick_base).normalized() * stick_radius() * 1.6
 			queue_redraw()
 			get_viewport().set_input_as_handled()
+		elif d.index == _aim_finger:
+			_aim_pos = d.position
+			Controls.aiming = {action = _aim_action, dir = _aim_dir(), cancel = _over_cancel(_aim_pos)}
+			queue_redraw()
+			get_viewport().set_input_as_handled()
+
+
+func _touch_down(index: int, p: Vector2) -> void:
+	var i := _button_at(p)
+	if i >= 0:
+		var action: StringName = BUTTONS[i][0]
+		get_viewport().set_input_as_handled()
+		var ready := _ready_of(action)
+		if ready < 0.0:
+			return # (locked: not in this build yet)
+		if action in Controls.AIMED:
+			if _aim_finger >= 0 or ready < 1.0:
+				return # (one aim at a time; a skill on cooldown cannot be aimed)
+			_aim_finger = index
+			_aim_action = action
+			_aim_centre = _button_rect(i)[0]
+			_aim_pos = p
+			Controls.aiming = {action = action, dir = Vector2.ZERO, cancel = false}
+			return
+		_button_fingers[index] = action
+		Controls.press(action)
+	elif p.x < size.x * LEFT_ZONE and _stick_finger < 0:
+		_stick_finger = index
+		_stick_base = p
+		_stick_pos = p
+		get_viewport().set_input_as_handled()
+
+
+func _touch_up(index: int, p: Vector2) -> void:
+	if index == _aim_finger:
+		_aim_pos = p
+		var cancelled := _over_cancel(p)
+		var dir := _aim_dir()
+		var action := _aim_action
+		_aim_finger = -1
+		_aim_action = &""
+		Controls.aiming = {}
+		if not cancelled:
+			Controls.cast(action, dir)
+	if _button_fingers.has(index):
+		Controls.release(_button_fingers[index])
+		_button_fingers.erase(index)
+	if index == _stick_finger:
+		_stick_finger = -1
+		Controls.touch_move = Vector2.ZERO
 
 
 func _notification(what: int) -> void:
@@ -89,21 +166,59 @@ func _notification(what: int) -> void:
 
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
+	var sr := stick_radius()
 	if _stick_finger >= 0:
-		draw_circle(_stick_base, JOYSTICK_RADIUS, Color(1, 1, 1, 0.12))
-		draw_arc(_stick_base, JOYSTICK_RADIUS, 0.0, TAU, 48, Color(1, 1, 1, 0.45), 2.0, true)
-		draw_circle(_stick_base + (_stick_pos - _stick_base).limit_length(JOYSTICK_RADIUS), 30.0, Color(1, 1, 1, 0.55))
+		draw_circle(_stick_base, sr, Color(1, 1, 1, 0.12))
+		draw_arc(_stick_base, sr, 0.0, TAU, 48, Color(1, 1, 1, 0.45), 2.5, true)
+		draw_circle(_stick_base + (_stick_pos - _stick_base).limit_length(sr), sr * 0.4, Color(1, 1, 1, 0.55))
+	else:
+		# (resting stick: shows where the thumb goes; it appears wherever the thumb lands on the left half)
+		var rest := Vector2(_unit() * 1.05, size.y - _unit() * 0.95)
+		draw_circle(rest, sr, Color(1, 1, 1, 0.06))
+		draw_arc(rest, sr, 0.0, TAU, 48, Color(1, 1, 1, 0.25), 2.0, true)
+		draw_circle(rest, sr * 0.4, Color(1, 1, 1, 0.2))
 	for i in BUTTONS.size():
 		var r := _button_rect(i)
-		var held := Controls.is_held(BUTTONS[i][0])
+		var action: StringName = BUTTONS[i][0]
 		var c: Vector2 = r[0]
 		var rad: float = r[1]
-		draw_circle(c, rad, Color(0.1, 0.12, 0.1, 0.55 if not held else 0.8))
-		draw_arc(c, rad, 0.0, TAU, 40, Color(1, 0.86, 0.45, 0.9) if held else Color(1, 1, 1, 0.6), 3.0, true)
+		var ready := _ready_of(action)
+		var held := Controls.is_held(action) or action == _aim_action
+		var locked := ready < 0.0
+		draw_circle(c, rad, Color(0.1, 0.12, 0.1, 0.25 if locked else (0.8 if held else 0.55)))
+		if not locked and ready < 1.0:
+			# (cooling down: a dark cover and a progress ring)
+			draw_circle(c, rad, Color(0, 0, 0, 0.45))
+			draw_arc(c, rad - 4.0, -PI / 2.0, -PI / 2.0 + TAU * ready, 48, Color(1, 0.86, 0.45, 0.95), 6.0, true)
+		var rim := Color(1, 0.86, 0.45, 0.95) if held else Color(1, 1, 1, 0.25 if locked else 0.65)
+		draw_arc(c, rad, 0.0, TAU, 48, rim, 3.5 if action == &"attack" else 3.0, true)
 		var label: String = BUTTONS[i][1]
-		var fs := int(rad * (0.5 if label.length() <= 3 else 0.34))
+		var fs := int(rad * (0.42 if label.length() <= 3 else 0.3))
 		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
-		draw_string(font, c + Vector2(-w / 2.0, fs * 0.35), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+		draw_string(font, c + Vector2(-w / 2.0, fs * 0.35), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
+			Color(1, 1, 1, 0.35 if locked else 1.0))
+	if _aim_finger >= 0:
+		_draw_aim(font)
+
+
+## While aiming: a ring around the skill showing the drag range, the knob under the thumb, and the ✕ cancel spot.
+func _draw_aim(font: Font) -> void:
+	var reach := _unit() * 1.1
+	var cancelling := _over_cancel(_aim_pos)
+	draw_arc(_aim_centre, reach, 0.0, TAU, 64, Color(0.55, 0.8, 1.0, 0.5), 3.0, true)
+	var knob := _aim_centre + (_aim_pos - _aim_centre).limit_length(reach)
+	draw_circle(knob, _unit() * 0.16, Color(1, 0.4, 0.35, 0.8) if cancelling else Color(0.55, 0.8, 1.0, 0.8))
+	var cr := _cancel_rect()
+	var cc: Vector2 = cr[0]
+	var crad: float = cr[1]
+	draw_circle(cc, crad, Color(0.85, 0.2, 0.15, 0.85) if cancelling else Color(0.1, 0.12, 0.1, 0.6))
+	draw_arc(cc, crad, 0.0, TAU, 40, Color(1, 1, 1, 0.8), 3.0, true)
+	var k := crad * 0.42 # (the ✕, drawn: the fallback font has no ✕ glyph)
+	draw_line(cc + Vector2(-k, -k), cc + Vector2(k, k), Color.WHITE, 5.0, true)
+	draw_line(cc + Vector2(-k, k), cc + Vector2(k, -k), Color.WHITE, 5.0, true)
+	var fs := int(crad * 0.34)
+	var w := font.get_string_size("Cancel", HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
+	draw_string(font, cc + Vector2(-w / 2.0, crad + fs + 4.0), "Cancel", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
 
 
 func _enter_tree() -> void:
@@ -119,3 +234,13 @@ func _exit_tree() -> void:
 
 func _on_action_changed(_action: StringName) -> void:
 	queue_redraw()
+
+
+func _process(_delta: float) -> void:
+	# (only while something is cooling down, so the rings fill smoothly; otherwise no redraws)
+	if readiness.is_valid():
+		for b in BUTTONS:
+			var r := float(readiness.call(b[0]))
+			if r >= 0.0 and r < 1.0:
+				queue_redraw()
+				return

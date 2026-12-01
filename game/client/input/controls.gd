@@ -7,12 +7,19 @@ signal action_released(action: StringName)
 
 const Steering := preload("res://simulation/steering.gd")
 
-## Every hunter action. Keys and gamepad buttons are bound below; touch buttons call press()/release().
-const ACTIONS: Array[StringName] = [&"attack", &"skill_1", &"skill_2", &"ultimate", &"dodge", &"guard", &"lock_on"]
+## Every hunter action. Keys and gamepad buttons are bound below; touch buttons call press()/release() or cast().
+## There is no lock-on: the hunt targets the monster automatically (MOBA style).
+const ACTIONS: Array[StringName] = [&"attack", &"skill_1", &"skill_2", &"ultimate", &"dodge", &"guard"]
+## Skills that can be dragged to aim on touch (keys and gamepad cast them with assisted aim).
+const AIMED: Array[StringName] = [&"skill_1", &"skill_2"]
 
 ## The touch joystick writes here (-1..1 each axis, y down).
 var touch_move := Vector2.ZERO
+## While a finger drags a skill to aim: {action, dir (screen, x right / y down; zero = not dragged far yet, assisted),
+## cancel (over the cancel spot)}. Empty when nobody is aiming. The aim indicator draws from this.
+var aiming: Dictionary = {}
 var _held := {}
+var _aims := {}
 
 
 func _ready() -> void:
@@ -44,9 +51,25 @@ func release(action: StringName) -> void:
 	action_released.emit(action)
 
 
+## A skill released after a drag: casts it towards `aim` (a screen direction; zero = assisted aim at the target).
+func cast(action: StringName, aim: Vector2) -> void:
+	_aims[action] = aim
+	press(action)
+	release(action)
+
+
+## The aim that came with the last press of `action` (zero when it was a plain tap or a key). Read once.
+func take_aim(action: StringName) -> Vector2:
+	var a: Vector2 = _aims.get(action, Vector2.ZERO)
+	_aims.erase(action)
+	return a
+
+
 ## Lets go of everything (pause, focus lost, scene change): no stuck inputs.
 func release_all() -> void:
 	touch_move = Vector2.ZERO
+	aiming = {}
+	_aims.clear()
 	for action in _held.keys():
 		release(action)
 
@@ -71,11 +94,11 @@ func _bind_defaults() -> void:
 		&"move_left": [KEY_A, KEY_LEFT], &"move_right": [KEY_D, KEY_RIGHT],
 		&"move_up": [KEY_W, KEY_UP], &"move_down": [KEY_S, KEY_DOWN],
 		&"attack": [KEY_J], &"skill_1": [KEY_K], &"skill_2": [KEY_L], &"ultimate": [KEY_I],
-		&"dodge": [KEY_SPACE], &"guard": [KEY_SHIFT], &"lock_on": [KEY_TAB],
+		&"dodge": [KEY_SPACE], &"guard": [KEY_SHIFT],
 	}
 	var buttons := {
 		&"attack": JOY_BUTTON_X, &"skill_1": JOY_BUTTON_Y, &"skill_2": JOY_BUTTON_B, &"dodge": JOY_BUTTON_A,
-		&"ultimate": JOY_BUTTON_RIGHT_STICK, &"guard": JOY_BUTTON_LEFT_SHOULDER, &"lock_on": JOY_BUTTON_RIGHT_SHOULDER,
+		&"ultimate": JOY_BUTTON_RIGHT_STICK, &"guard": JOY_BUTTON_LEFT_SHOULDER,
 	}
 	var axes := {
 		&"move_left": [JOY_AXIS_LEFT_X, -1.0], &"move_right": [JOY_AXIS_LEFT_X, 1.0],

@@ -15,6 +15,8 @@ echo "== unit tests"
 "$GODOT" --headless --path game -s res://tests/run_tests.gd
 echo "== smoke test"
 "$GODOT" --headless --path game -s res://tests/smoke.gd
+echo "== bot playtest (careless must lose, skilled must win)"
+"$GODOT" --headless --fixed-fps 60 --path game -s res://tests/bot_hunt.gd -- "seeds=${BOT_SEEDS:-7}"
 
 if [[ "${1:-}" == "--export" ]]; then
   mkdir -p build/web build/android

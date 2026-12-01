@@ -1,8 +1,9 @@
 extends SceneTree
-## Smoke test: runs the real main scene headless and drives it through the Controls layer like a player would.
+## Smoke test: runs the real hunt scene headless and drives it through the Controls layer like a player would.
 ## Usage: godot --headless --path game -s res://tests/smoke.gd   (exit code 0 = passed)
 
 var _failures: Array[String] = []
+var _events: Array = []
 
 
 func _initialize() -> void:
@@ -20,15 +21,44 @@ func _frames(n: int) -> void:
 		await physics_frame
 
 
+func _tap(controls: Node, action: StringName) -> void:
+	controls.press(action)
+	controls.release(action)
+
+
+## A real touch event, as a finger on the screen would send it.
+func _touch(index: int, at: Vector2, down: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = index
+	e.position = at
+	e.pressed = down
+	root.push_input(e, true) # (headless has no display to deliver Input.parse_input_event)
+	await _frames(2)
+
+
+func _drag(index: int, to: Vector2) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = index
+	e.position = to
+	root.push_input(e, true) # (headless has no display to deliver Input.parse_input_event)
+	await _frames(2)
+
+
 func _run() -> void:
 	var controls: Node = root.get_node_or_null(^"Controls")
 	_check(controls != null, "the Controls autoload is loaded")
 	if controls == null:
 		quit(1)
 		return
+	root.size = Vector2i(1280, 720) # (a phone-shaped landscape screen: headless starts square)
+	await process_frame
 	var main: Node = load("res://client/main.tscn").instantiate()
+	main.seed_value = 12345
 	root.add_child(main)
-	await _frames(10)
+	var sim: RefCounted = main.controller.sim
+	sim.monster.paused = true # (movement checks first, with the Bristleback standing still from the first tick)
+	await _frames(5)
+	main.controller.sim_event.connect(func(e: Dictionary) -> void: _events.append(e))
 	var hunter: Node3D = main.get_node(^"Hunter")
 	var camera: Camera3D = main.get_node(^"HuntCamera")
 	_check(hunter != null and camera != null, "the hunter and the camera exist")
@@ -41,10 +71,20 @@ func _run() -> void:
 		var c: Vector2 = r[0]
 		var inside := c.x - float(r[1]) >= 0.0 and c.y - float(r[1]) >= 0.0 and c.x + float(r[1]) <= view.x and c.y + float(r[1]) <= view.y
 		_check(inside, "the %s button is fully on screen" % str(touch.BUTTONS[i][1]))
+	for i in touch.BUTTONS.size():
+		for j in range(i + 1, touch.BUTTONS.size()):
+			var a: Array = touch._button_rect(i)
+			var b: Array = touch._button_rect(j)
+			_check((a[0] as Vector2).distance_to(b[0]) >= float(a[1]) + float(b[1]),
+				"the %s and %s buttons do not overlap" % [touch.BUTTONS[i][1], touch.BUTTONS[j][1]])
+	var atk_r: float = touch._button_rect(0)[1]
+	var short_side := minf(view.x, view.y)
+	_check(atk_r * 2.0 >= minf(short_side * 0.22, 220.0),
+		"the ATTACK button is big (%.0f px on a screen %s)" % [atk_r * 2.0, str(view)])
 	var start := hunter.global_position
 	_check(absf(start.y) < 0.3, "the hunter stands on the ground (y %.2f)" % start.y)
 
-	# push the touch joystick right for one second: the hunter runs right (+X, the camera looks down -Z)
+	# the stick moves the hunter right (+X: the camera looks down -Z) and the hunter turns to face it
 	controls.touch_move = Vector2(1, 0)
 	await _frames(60)
 	controls.touch_move = Vector2.ZERO
@@ -52,37 +92,30 @@ func _run() -> void:
 	_check(moved.x > 3.0 and absf(moved.z) < 0.6, "the stick moves the hunter right (%s)" % str(moved))
 	_check(absf(hunter.rotation.y - (-PI / 2.0)) < 0.25, "the hunter turned to face where it ran (yaw %.2f)" % hunter.rotation.y)
 
-	# two dodges, then a third is refused until a charge comes back
+	# dodges go through the simulation: two, then a third is refused until a charge comes back
 	await _frames(30)
 	var before := hunter.global_position
-	controls.press(&"dodge")
-	controls.release(&"dodge")
+	_tap(controls, &"dodge")
+	await _frames(2)
 	_check(hunter.is_invulnerable(), "a dodge starts with an invulnerable window")
 	await _frames(20)
 	_check(hunter.global_position.distance_to(before) > 2.5, "the dodge carries the hunter (%.2f m)" % hunter.global_position.distance_to(before))
-	controls.press(&"dodge")
-	controls.release(&"dodge")
+	_tap(controls, &"dodge")
 	await _frames(20)
 	_check(hunter.dodges.charges == 0, "both dodge charges spent")
-	_check(not hunter.dodge(), "a third dodge is refused")
+	_events.clear()
+	_tap(controls, &"dodge")
+	await _frames(2)
+	_check(_events.any(func(e): return e.type == &"refused" and e.action == &"dodge"), "a third dodge is refused")
 	await _frames(80)
 	_check(hunter.dodges.charges >= 1, "a charge comes back after the recharge time")
 
-	# lock-on finds the stand-in Bristleback and the hunter turns to it; again lets go
-	controls.press(&"lock_on")
-	controls.release(&"lock_on")
-	await _frames(40)
-	_check(camera.target == main.get_node(^"TrainingBoar"), "lock-on finds the Bristleback")
-	var to_boar: Vector3 = camera.target.global_position - hunter.global_position
-	var facing := -hunter.global_transform.basis.z
-	_check(Vector2(facing.x, facing.z).normalized().dot(Vector2(to_boar.x, to_boar.z).normalized()) > 0.9, "the locked hunter faces the monster")
-	controls.press(&"lock_on")
-	controls.release(&"lock_on")
-	await _frames(2)
-	_check(camera.target == null, "pressing lock-on again lets go")
+	# auto-target (MOBA style): the Bristleback is the target from the start; the camera never turns
+	var boar: Node3D = main.get_node(^"Bristleback")
+	_check(camera.target == boar and hunter.target == boar, "the Bristleback is targeted automatically")
+	var yaw0 := camera.global_rotation.y
 
-	# the boundary keeps the hunter in the clearing: run at it in several directions; each run must reach the edge
-	# (more than 20 m out: not stopped early by a rock or the monster) and stop there (less than 26 m)
+	# the boundary keeps the hunter in the clearing (each run reaches the edge and stops there)
 	for dir in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0.7, 0.7)]:
 		hunter.global_position = Vector3(0, 0.2, 4)
 		hunter.velocity = Vector3.ZERO
@@ -91,6 +124,85 @@ func _run() -> void:
 		var r := Vector2(hunter.global_position.x, hunter.global_position.z).length()
 		_check(r > 18.0 and r < 26.0, "running %s reaches the edge and stops there (%.1f m out)" % [str(dir), r])
 	controls.touch_move = Vector2.ZERO
+
+	# attacking: walk up to the standing Bristleback's head and strike; Cleave goes on cooldown
+	hunter.global_position = Vector3(sim.monster.pos.x, 0.2, sim.monster.pos.y + 5.2)
+	hunter.velocity = Vector3.ZERO
+	await _frames(5)
+	var hp0: float = sim.monster.hp
+	_events.clear()
+	_tap(controls, &"attack")
+	await _frames(30)
+	_tap(controls, &"skill_1")
+	await _frames(40)
+	_check(sim.monster.hp < hp0, "strikes damage the Bristleback (%.0f → %.0f)" % [hp0, sim.monster.hp])
+	_check(_events.any(func(e): return e.type == &"part_hit"), "a strike lands on a part")
+	_check(main._readiness(&"skill_1") < 1.0, "Cleave is cooling down after use")
+	_check(main.get_node(^"UI/HUD") != null, "the HUD is up")
+	await _frames(320) # (Cleave ready again)
+
+	# a skill dragged to the right on screen strikes to the right in the world (+X), through real touch events
+	hunter.global_position = Vector3(sim.monster.pos.x - 2.0, 0.2, sim.monster.pos.y + 4.0)
+	hunter.velocity = Vector3.ZERO
+	await _frames(5)
+	_events.clear()
+	var s1: Vector2 = touch._button_rect(1)[0]
+	await _touch(0, s1, true)
+	await _drag(0, s1 + Vector2(160, 0))
+	_check(controls.aiming.get(&"action", &"") == &"skill_1", "dragging Cleave shows the aim")
+	_check(main.aim.visible, "the aim indicator is on the ground")
+	await _touch(0, s1 + Vector2(160, 0), false)
+	await _frames(30)
+	var cleaves := _events.filter(func(e): return e.type == &"strike" and e.move == &"cleave")
+	_check(cleaves.size() == 1 and (cleaves[0].shape.facing as Vector2).dot(Vector2(1, 0)) > 0.95,
+		"a Cleave dragged right strikes right (%s)" % (str(cleaves[0].shape.facing) if cleaves.size() == 1 else "no strike"))
+	_check(controls.aiming.is_empty() and not main.aim.visible, "the aim clears after the cast")
+
+	# dragging onto the cancel spot cancels: nothing cast, no cooldown spent
+	_events.clear()
+	var s2: Vector2 = touch._button_rect(2)[0]
+	var cancel: Vector2 = touch._cancel_rect()[0]
+	await _touch(1, s2, true)
+	await _drag(1, cancel)
+	_check(controls.aiming.get(&"cancel", false), "over the cancel spot the aim turns to cancel")
+	await _touch(1, cancel, false)
+	await _frames(20)
+	_check(not _events.any(func(e): return e.type == &"move_started"), "a cancelled Shield Charge does nothing")
+	_check(main._readiness(&"skill_2") >= 1.0, "and spends no cooldown")
+
+	# holding ATTACK out of reach walks the hunter in, then keeps swinging
+	hunter.global_position = Vector3(sim.monster.pos.x + 7.0, 0.2, sim.monster.pos.y + 6.0)
+	hunter.velocity = Vector3.ZERO
+	await _frames(5)
+	var far := hunter.global_position.distance_to(boar.global_position)
+	_events.clear()
+	var atk: Vector2 = touch._button_rect(0)[0]
+	await _touch(2, atk, true)
+	await _frames(60 * 4)
+	await _touch(2, atk, false)
+	var swings := _events.filter(func(e): return e.type == &"strike").size()
+	_check(hunter.global_position.distance_to(boar.global_position) < far - 3.0,
+		"holding ATTACK walks the hunter in (%.1f → %.1f m)" % [far, hunter.global_position.distance_to(boar.global_position)])
+	_check(swings >= 4 and _events.any(func(e): return e.type == &"part_hit"), "and keeps swinging once in reach (%d swings)" % swings)
+	_check(absf(camera.global_rotation.y - yaw0) < 0.01, "the camera never turned (MOBA: fixed angle)")
+
+	# the Bristleback fights: it telegraphs before it attacks
+	sim.monster.paused = false
+	_events.clear()
+	var telegraph_at := -1
+	var hit_at := -1
+	for i in 60 * 12:
+		await physics_frame
+		for e in _events:
+			if e.type == &"telegraph" and telegraph_at < 0:
+				telegraph_at = sim.tick
+			if e.type in [&"hit", &"guarded", &"dodged", &"perfect_dodge", &"perfect_guard"] and hit_at < 0:
+				hit_at = sim.tick
+		_events.clear()
+		if hit_at > 0:
+			break
+	_check(telegraph_at > 0, "the Bristleback telegraphs an attack")
+	_check(telegraph_at > 0 and hit_at > telegraph_at, "its attack reaches the hunter after the telegraph (%d ticks of warning)" % (hit_at - telegraph_at))
 
 	# no stuck inputs: release_all clears the stick and held buttons
 	controls.touch_move = Vector2(1, 1)
