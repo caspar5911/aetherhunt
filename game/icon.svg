@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Aetherhunt placeholder icon (original): two crossed tusks over an Aether glow, on forest green. -->
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="70%">
+      <stop offset="0" stop-color="#3f7a3a"/>
+      <stop offset="1" stop-color="#1d3a20"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#bff3ff" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#5fd0e8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#bg)"/>
+  <circle cx="128" cy="118" r="64" fill="url(#glow)"/>
+  <path d="M70 196 C 78 132, 104 92, 150 66 C 118 104, 100 146, 96 200 Z" fill="#f4ead2" stroke="#8a6a3a" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M186 196 C 178 132, 152 92, 106 66 C 138 104, 156 146, 160 200 Z" fill="#f4ead2" stroke="#8a6a3a" stroke-width="5" stroke-linejoin="round"/>
+  <circle cx="128" cy="116" r="15" fill="#e8fbff" stroke="#5fd0e8" stroke-width="5"/>
+</svg>

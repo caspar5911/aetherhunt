@@ -1,0 +1,24 @@
+# Godot cache and editor state
+.godot/
+game/.godot/
+*.import.tmp
+*.translation
+
+# Build output
+build/
+*.apk
+*.aab
+*.pck
+*.zip
+
+# Signing keys and secrets (never commit)
+*.keystore
+*.jks
+export_credentials.cfg
+.env
+.env.*
+
+# Local tools and OS files
+.claude/worktrees/
+.DS_Store
+Thumbs.db
