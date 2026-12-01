@@ -10,6 +10,7 @@ const TouchControls := preload("res://client/ui/touch_controls.gd")
 const HuntHud := preload("res://client/ui/hunt_hud.gd")
 const HuntController := preload("res://client/hunt/hunt_controller.gd")
 const CombatFx := preload("res://client/fx/combat_fx.gd")
+const AimIndicator := preload("res://client/fx/aim_indicator.gd")
 const Bristleback := preload("res://content/bristleback.gd")
 const SnS := preload("res://content/sword_and_shield.gd")
 
@@ -29,7 +30,8 @@ var fx: CombatFx
 var hud: HuntHud
 var touch: TouchControls
 var _debug: Label
-var _lock_ring: MeshInstance3D
+var aim: AimIndicator
+var _target_ring: MeshInstance3D
 
 
 func _ready() -> void:
@@ -54,11 +56,19 @@ func _ready() -> void:
 	camera.name = "HuntCamera"
 	camera.follow = hunter
 	camera.bounds_radius = Clearing.RADIUS - 2.0
+	# (auto-target, MOBA style: the monster is the target from the start; no lock-on button)
+	camera.target = monster_view
+	hunter.target = monster_view
 	add_child(camera)
 	camera.make_current()
-	camera.lock_changed.connect(_on_lock_changed)
-	_lock_ring = _make_lock_ring()
-	add_child(_lock_ring)
+	_target_ring = _make_target_ring()
+	add_child(_target_ring)
+	aim = AimIndicator.new()
+	aim.name = "Aim"
+	aim.hunter = hunter
+	aim.controller = controller
+	aim.kit = SnS.DATA
+	add_child(aim)
 	fx = CombatFx.new()
 	fx.name = "Fx"
 	fx.camera = camera
@@ -112,6 +122,8 @@ func _readiness(action: StringName) -> float:
 			return c.charge_cd.progress()
 		&"dodge":
 			return 1.0 if c.dodges.charges > 0 else c.dodges.refill_progress()
+		&"ultimate":
+			return -1.0 # (locked: Bulwark Slam comes next)
 	return 1.0
 
 
@@ -125,19 +137,15 @@ func restart() -> void:
 	parent.add_child.call_deferred(fresh)
 
 
-func _on_lock_changed(target: Node3D) -> void:
-	_lock_ring.visible = target != null
-
-
 func _process(delta: float) -> void:
 	monster_view.sync(controller.sim.tick, delta)
-	if is_instance_valid(camera.target):
-		_lock_ring.global_position = camera.target.global_position + Vector3(0, 0.05, 0)
+	_target_ring.visible = controller.sim.monster.state != &"dead"
+	_target_ring.global_position = monster_view.global_position + Vector3(0, 0.05, 0)
 	_debug.position = Vector2(12, get_viewport().get_visible_rect().size.y - 22)
 	_debug.text = "P1 · %d FPS · seed %d" % [Engine.get_frames_per_second(), controller.sim.monster.rng.seed]
 
 
-func _make_lock_ring() -> MeshInstance3D:
+func _make_target_ring() -> MeshInstance3D:
 	var ring := MeshInstance3D.new()
 	var torus := TorusMesh.new()
 	torus.inner_radius = 3.1
@@ -148,5 +156,4 @@ func _make_lock_ring() -> MeshInstance3D:
 	m.albedo_color = Color(1.0, 0.85, 0.35)
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ring.material_override = m
-	ring.visible = false
 	return ring

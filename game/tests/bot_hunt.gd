@@ -1,9 +1,11 @@
 extends SceneTree
 ## Bot playtests: scripted hunters play the real hunt scene through the Controls layer only (stick and buttons, as a
 ## player would). They may *read* the screen (the monster's state and its telegraph on the ground), never change it.
-##   careless: runs in and attacks, never dodges or guards                      → must LOSE (the fight is not trivial)
+##   careless: holds ATTACK (auto-walks in and swings), taps Cleave when ready,
+##             never moves, dodges or guards                                     → must LOSE (the fight is not trivial)
 ##   skilled:  reads each telegraph, steps or dodges out at the last moment,
-##             attacks from the side in openings, uses skills when ready          → must WIN in time (it is fair)
+##             attacks from the side in openings, uses skills when ready,
+##             drag-aims Shield Charge at the monster                            → must WIN in time (it is fair)
 ## Usage: godot --headless --fixed-fps 60 --path game -s res://tests/bot_hunt.gd [-- seeds=1,2,3]
 ## Logs per run: result, fight time, faints, hits taken per attack, parts broken, staggers; and wall vs sim time.
 
@@ -30,8 +32,9 @@ func _run() -> void:
 	for seed_value in _seeds():
 		for bot in [&"careless", &"skilled"]:
 			var r: Dictionary = await _hunt(controls, bot, seed_value)
-			print("%-8s seed %-3d %-6s in %5.1f s | faints %d | hits taken %s | dodged %d (perfect %d) | parts broken %s | staggers %d | wall %.1f s"
-				% [bot, seed_value, r.result, r.seconds, r.faints, str(r.hits), r.dodged, r.perfect, str(r.broken), r.staggers, r.wall])
+			print("%-8s seed %-3d %-6s in %5.1f s | faints %d | hits taken %s | dodged %d (perfect %d) | parts broken %s | staggers %d | moves %s | wall %.1f s"
+				% [bot, seed_value, r.result, r.seconds, r.faints, str(r.hits), r.dodged, r.perfect, str(r.broken), r.staggers,
+				str(r.moves), r.wall])
 			if bot == &"careless" and r.result == &"won":
 				_failures.append("seed %d: the careless bot won: the fight is too easy" % seed_value)
 			if bot == &"skilled" and r.result != &"won":
@@ -51,7 +54,7 @@ func _hunt(controls: Node, bot: StringName, seed_value: int) -> Dictionary:
 	await physics_frame
 	var sim: RefCounted = main.controller.sim
 	var stats := {result = &"", seconds = 0.0, faints = 0, hits = {}, dodged = 0, perfect = 0, broken = [], staggers = 0,
-		wall = 0.0, stuck = ""}
+		wall = 0.0, stuck = "", moves = {}}
 	main.controller.sim_event.connect(_count.bind(stats))
 	var started := Time.get_ticks_msec()
 	var hunter: Node3D = main.hunter
@@ -60,8 +63,8 @@ func _hunt(controls: Node, bot: StringName, seed_value: int) -> Dictionary:
 	var last_attack := -100
 	var last_pos := Vector2.ZERO
 	var still_ticks := 0
-	controls.press(&"lock_on")
-	controls.release(&"lock_on")
+	if bot == &"careless":
+		controls.press(&"attack") # (and never lets go)
 	while sim.result == &"" and sim.tick < int(LIMIT_SECONDS * 60.0):
 		await physics_frame
 		var m = sim.monster
@@ -89,28 +92,28 @@ func _hunt(controls: Node, bot: StringName, seed_value: int) -> Dictionary:
 			var side := signf(Geo.right_of(lane_dir).dot(me - m.pos))
 			want = Geo.right_of(lane_dir) * (side if side != 0.0 else 1.0)
 			threatened = true
-		if not threatened:
-			var spot: Vector2
-			if bot == &"skilled":
-				# (attack from the side, just behind the shoulder: out of the tusk sweep's arc)
-				var side := signf(Geo.right_of(m.facing).dot(me - m.pos))
-				spot = Geo.to_world(m.pos, m.facing, Vector2((side if side != 0.0 else 1.0) * 2.6, 0.0))
-			else:
-				spot = Geo.to_world(m.pos, m.facing, Vector2(0.0, 3.6)) # (straight at its face)
+		if not threatened and bot == &"careless":
+			if h.cleave_cd.ready() and me.distance_to(m.pos) < 4.5:
+				controls.press(&"skill_1")
+				controls.release(&"skill_1")
+		elif not threatened:
+			# (attack from the side, just behind the shoulder: out of the tusk sweep's arc)
+			var side := signf(Geo.right_of(m.facing).dot(me - m.pos))
+			var spot := Geo.to_world(m.pos, m.facing, Vector2((side if side != 0.0 else 1.0) * 2.6, 0.0))
 			var to := spot - me
 			want = to.normalized() if to.length() > 0.6 else Vector2.ZERO
 			var close := me.distance_to(m.pos) < 4.2
-			var safe: bool = bot == &"careless" or m.state != &"windup"
-			if close and safe and sim.tick - last_attack >= 12:
-				var skill := &"attack"
-				if h.cleave_cd.ready() and bot == &"skilled":
-					skill = &"skill_1"
-				elif h.charge_cd.ready() and bot == &"skilled" and (m.state == &"staggered" or m.state == &"exhausted" or m.state == &"recover"):
-					skill = &"skill_2"
-				elif h.cleave_cd.ready():
-					skill = &"skill_1"
-				controls.press(skill)
-				controls.release(skill)
+			if close and m.state != &"windup" and sim.tick - last_attack >= 12:
+				var opening: bool = m.state == &"staggered" or m.state == &"exhausted" or m.state == &"recover"
+				if h.cleave_cd.ready():
+					controls.press(&"skill_1")
+					controls.release(&"skill_1")
+				elif h.charge_cd.ready() and opening:
+					# (dragged on screen towards the monster, as a player aims it)
+					controls.cast(&"skill_2", _screen(camera, m.pos - me))
+				else:
+					controls.press(&"attack")
+					controls.release(&"attack")
 				last_attack = sim.tick
 		_stick(controls, camera, want)
 		# (a stuck check: the hunter should never be frozen for long while it wants to move and nothing stops it)
@@ -133,6 +136,8 @@ func _hunt(controls: Node, bot: StringName, seed_value: int) -> Dictionary:
 
 func _count(e: Dictionary, stats: Dictionary) -> void:
 	match e.type:
+		&"move_started":
+			stats.moves[e.move] = stats.moves.get(e.move, 0) + 1
 		&"hit", &"guarded":
 			stats.hits[e.attack] = stats.hits.get(e.attack, 0) + 1
 		&"dodged", &"perfect_dodge":
@@ -159,13 +164,17 @@ func _escape(shape: Dictionary, me: Vector2, monster_pos: Vector2) -> Vector2:
 	return Vector2.ZERO
 
 
-## Points the touch stick in a world direction, given the camera's yaw (the inverse of simulation/steering.gd).
+## Points the touch stick in a world direction (the inverse of simulation/steering.gd).
 func _stick(controls: Node, camera: Camera3D, world: Vector2) -> void:
+	controls.touch_move = _screen(camera, world)
+
+
+## A world direction on the ground as a screen direction (x right, y down), given the camera's yaw.
+func _screen(camera: Camera3D, world: Vector2) -> Vector2:
 	if world.length() < 0.01:
-		controls.touch_move = Vector2.ZERO
-		return
+		return Vector2.ZERO
 	var yaw := camera.global_rotation.y
 	var forward := Vector2(-sin(yaw), -cos(yaw))
 	var right := Vector2(cos(yaw), -sin(yaw))
 	var d := world.normalized()
-	controls.touch_move = Vector2(d.dot(right), -d.dot(forward))
+	return Vector2(d.dot(right), -d.dot(forward))

@@ -1,17 +1,23 @@
 extends Node
 ## Runs the hunt simulation on the physics tick: gathers the hunter's input (position, facing, actions pressed since
-## the last tick, guard held), steps the simulation, and hands the events to whoever shows them (the hunter, the
-## monster view, effects, HUD) through the `sim_event` signal. Runs before the bodies move (priority -10).
+## the last tick with their aim, guard and attack held), steps the simulation, and hands the events to whoever shows
+## them (the hunter, the monster view, effects, HUD) through the `sim_event` signal. Runs before the bodies move
+## (priority -10).
+## MOBA controls live here on the client side: a skill dragged on screen becomes a world aim; attack pressed or held
+## out of reach walks the hunter in (`hunter.approach`) until the swing can connect. Any stick input takes over.
 
 const HuntSim := preload("res://simulation/hunt_sim.gd")
+const Steering := preload("res://simulation/steering.gd")
 
 signal sim_event(event: Dictionary)
 
 const HUNTER_ID := 1
+const STICK_TAKES_OVER := 0.2 # (stick tilt that cancels walking in)
 
 var sim: RefCounted
 var hunter: Node3D
-var _pending: Array[StringName] = []
+var _pending: Array = []
+var _walk_in_to_attack := false # (attack was tapped out of reach: walk in, then swing once)
 
 
 func setup(monster_data: Dictionary, kit: Dictionary, the_hunter: Node3D, seed_value: int, monster_start: Vector2,
@@ -36,21 +42,53 @@ func _exit_tree() -> void:
 
 
 func _on_action(action: StringName) -> void:
-	if action in [&"attack", &"skill_1", &"skill_2", &"dodge"]:
-		_pending.append(action)
+	match action:
+		&"attack":
+			if in_reach():
+				_pending.append(&"attack")
+			else:
+				_walk_in_to_attack = true
+		&"skill_1", &"skill_2":
+			_pending.append({action = action, aim = world_aim(Controls.take_aim(action))})
+		&"dodge":
+			_walk_in_to_attack = false
+			_pending.append(&"dodge")
+
+
+## A screen direction (x right, y down) as a direction on the ground, given the camera; zero stays zero (assisted).
+func world_aim(screen: Vector2) -> Vector2:
+	if screen.length() < 0.01:
+		return Vector2.ZERO
+	var cam := get_viewport().get_camera_3d()
+	var d := Steering.world_direction(screen.normalized(), cam.global_rotation.y if cam else 0.0)
+	return Vector2(d.x, d.z).normalized()
 
 
 func monster() -> RefCounted:
 	return sim.monster
 
 
+func in_reach() -> bool:
+	return sim.in_reach(Vector2(hunter.global_position.x, hunter.global_position.z))
+
+
 func _physics_process(_delta: float) -> void:
 	if sim == null or sim.result != &"":
 		_pending.clear()
+		_walk_in_to_attack = false
+		hunter.approach = false
 		return
+	var held := Controls.is_held(&"attack")
+	if Controls.get_move().length() > STICK_TAKES_OVER:
+		_walk_in_to_attack = false
+	var reach := in_reach()
+	if _walk_in_to_attack and reach:
+		_walk_in_to_attack = false
+		_pending.append(&"attack")
+	hunter.approach = (held or _walk_in_to_attack) and not reach and sim.monster.state != &"dead"
 	var fwd: Vector3 = -hunter.global_transform.basis.z
 	var input := {pos = Vector2(hunter.global_position.x, hunter.global_position.z), facing = Vector2(fwd.x, fwd.z),
-		actions = _pending.duplicate(), guard = Controls.is_held(&"guard")}
+		actions = _pending.duplicate(), guard = Controls.is_held(&"guard"), attack_held = held}
 	_pending.clear()
 	for e in sim.step({HUNTER_ID: input}):
 		sim_event.emit(e)

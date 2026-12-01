@@ -1,7 +1,9 @@
 extends CharacterBody3D
-## The hunter's body: moves with the stick relative to the camera, turns to face where it goes (or the locked target),
-## dodges, dashes and gets knocked back. What is allowed (dodges, attacks, guard, being hit) is decided by the combat
-## simulation (`combat`); this node only moves the body and shows it. Greybox: a capsule with a sword and a shield.
+## The hunter's body: moves with the stick relative to the camera, turns to face where it goes (the monster while
+## guarding; attacks turn it through the simulation), walks in by itself when attack is pressed out of reach
+## (`approach`, set by the hunt controller; the stick always takes over), dodges, dashes and gets knocked back.
+## What is allowed (dodges, attacks, guard, being hit) is decided by the combat simulation (`combat`); this node only
+## moves the body and shows it. Greybox: a capsule with a sword and a shield.
 
 const Steering := preload("res://simulation/steering.gd")
 
@@ -15,7 +17,8 @@ signal dodged
 
 var combat: RefCounted = null # (simulation/hunter_combat.gd, set by the hunt controller)
 var controller: Node = null
-var lock_target: Node3D = null
+var target: Node3D = null # (the hunt's target, set automatically: the monster)
+var approach := false # (walk towards the target: attack held or tapped out of reach)
 var dodges: RefCounted:
 	get:
 		return combat.dodges if combat else null
@@ -87,7 +90,12 @@ func _physics_process(delta: float) -> void:
 	elif dash != Vector2.ZERO:
 		horizontal = Vector3(dash.x, 0.0, dash.y)
 	else:
-		var wish := _stick_direction() * run_speed * walk_k
+		var dir := _stick_direction()
+		if dir.length() < 0.1 and approach and is_instance_valid(target):
+			dir = target.global_position - global_position
+			dir.y = 0.0
+			dir = dir.normalized()
+		var wish := dir * run_speed * walk_k
 		horizontal = Vector3(velocity.x, 0.0, velocity.z).move_toward(wish, acceleration * delta)
 	horizontal += _knockback
 	_knockback = _knockback.move_toward(Vector3.ZERO, 30.0 * delta)
@@ -100,8 +108,8 @@ func _physics_process(delta: float) -> void:
 
 func _face(delta: float, horizontal: Vector3) -> void:
 	var look := horizontal
-	if is_instance_valid(lock_target) and _dodge_left <= 0.0:
-		look = lock_target.global_position - global_position
+	if combat and combat.guarding and is_instance_valid(target) and _dodge_left <= 0.0:
+		look = target.global_position - global_position # (the shield faces the monster)
 	look.y = 0.0
 	if look.length() < 0.05:
 		return
