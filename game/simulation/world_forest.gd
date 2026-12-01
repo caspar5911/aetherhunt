@@ -7,7 +7,8 @@ const STEP := 0.2 # (metres per sweep sub-step)
 
 var areas: Array = [] # [{id, name, centre: Vector2, radius}]
 var paths: Array = [] # [{a, b, half_width}] joining area ids, centre to centre
-var nest := Vector2.ZERO
+var camp_area := &""
+var nest_area := &""
 var camera_margin := 5.0 # (the camera may go this far outside the ground)
 var _by_id := {}
 
@@ -21,7 +22,11 @@ func _init(def: Dictionary) -> void:
 	for p in def.paths:
 		paths.append(p.duplicate())
 	obstacles = def.get("rocks", []).duplicate(true)
+	open = true
+	camp_area = def.camp_area
+	nest_area = def.nest_area
 	camp = _by_id[def.camp_area].centre
+	camp_radius = float(_by_id[def.camp_area].radius)
 	nest = _by_id[def.nest_area].centre
 	monster_start = def.monster_start
 	hunter_start = def.hunter_start
@@ -194,6 +199,32 @@ func area_route(from_id: StringName, to_id: StringName) -> Array:
 				return route
 			queue.append(n)
 	return []
+
+
+## The area a point belongs to, or the nearest one when it is on a path.
+func nearest_area(p: Vector2) -> StringName:
+	var best := &""
+	var best_d := INF
+	for a in areas:
+		var d: float = p.distance_to(a.centre) - float(a.radius)
+		if d < best_d:
+			best = a.id
+			best_d = d
+	return best
+
+
+## Where to head next: straight to the target when the way is clear; otherwise towards the next area on the route
+## (its centre, or this area's centre first when even that is not in a straight line).
+func next_waypoint(from: Vector2, to: Vector2, r: float) -> Vector2:
+	if clear_line(from, to, r):
+		return to
+	var route := area_route(nearest_area(from), nearest_area(to))
+	if route.size() < 2:
+		return area(route[0]).centre if route.size() == 1 else to
+	var next: Vector2 = area(route[1]).centre
+	if clear_line(from, next, r):
+		return next
+	return area(route[0]).centre
 
 
 ## Is the straight segment from a to b walkable for a disc of radius r (sampled every half metre)?

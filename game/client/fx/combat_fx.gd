@@ -31,6 +31,14 @@ func on_sim_event(e: Dictionary) -> void:
 		&"noticed":
 			_banner(monster_view.global_position + Vector3(0, 4.4, 0), "It noticed you!", Color(1.0, 0.7, 0.4))
 			_add_shake(0.3)
+		&"fleeing":
+			_banner(monster_view.global_position + Vector3(0, 4.4, 0), "It's fleeing to its nest!", Color(1.0, 0.9, 0.5))
+		&"resting":
+			_banner(monster_view.global_position + Vector3(0, 4.0, 0), "Asleep in its nest: strike!", Color(0.7, 0.85, 1.0))
+		&"woke":
+			_banner(monster_view.global_position + Vector3(0, 4.0, 0), "It woke up!", Color(1.0, 0.7, 0.4))
+		&"lost_interest":
+			_banner(monster_view.global_position + Vector3(0, 4.0, 0), "It lost interest", Color(0.85, 0.85, 0.85))
 		&"staggered":
 			_banner(monster_view.global_position + Vector3(0, 4.0, 0), "Staggered!", Color(0.6, 0.9, 1.0))
 		&"enraged":

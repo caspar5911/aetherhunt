@@ -75,6 +75,9 @@ func step(inputs: Dictionary) -> Array:
 		if bool(inp.get(&"attack_held", false)) and h.state == &"idle" and not actions.has(&"attack") \
 				and monster.reach_gap(h.pos) <= float(h.kit.get("basic_reach",REACH)):
 			actions.append(&"attack")
+		if monster.world.in_camp(h.pos):
+			# (the camp is a safe zone both ways: no monster attack reaches in, and no hunter attacks from it)
+			actions = actions.filter(func(a): return a == &"dodge")
 		if actions.has(&"ultimate"):
 			var leap := float(h.kit.ultimate.leap_max)
 			if has_ultimate_aim:
@@ -143,6 +146,7 @@ func scale_party(count: int) -> void:
 		return
 	var ratio := (1.0 + 0.7 * (count-1)) / (1.0 + 0.7 * (party_peak-1))
 	monster.hp *= ratio
+	monster.max_hp *= ratio
 	monster.stagger_threshold *= ratio
 	monster.stagger_acc *= ratio
 	party_peak = count

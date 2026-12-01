@@ -6,11 +6,14 @@ extends SceneTree
 ##   skilled:  reads each telegraph, steps or dodges out at the last moment,
 ##             attacks from the side in openings, uses skills when ready,
 ##             drag-aims Shield Charge at the monster                            → must WIN in time (it is fair)
-## Usage: godot --headless --fixed-fps 60 --path game -s res://tests/bot_hunt.gd [-- seeds=1,2,3]
+## Usage: godot --headless --fixed-fps 60 --path game -s res://tests/bot_hunt.gd [-- seeds=1,2,3] [world=emerald_forest]
+## In the open forest the hunt starts at camp with the monster roaming far away: the skilled bot follows the paths
+## to it (the same waypoint rule the monster uses) and must still win within FOREST_LIMIT_SECONDS.
 ## Logs per run: result, fight time, faints, hits taken per attack, parts broken, staggers; and wall vs sim time.
 
 const Geo := preload("res://simulation/geometry.gd")
 const LIMIT_SECONDS := 300.0
+const FOREST_LIMIT_SECONDS := 360.0
 
 var _failures: Array[String] = []
 var _log: Dictionary = {}
@@ -20,6 +23,13 @@ var progress_capture_dir := ""
 
 func _initialize() -> void:
 	_run.call_deferred()
+
+
+func _world() -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("world="):
+			return a.substr(6)
+	return "clearing"
 
 
 func _seeds() -> Array:
@@ -34,9 +44,9 @@ func _run() -> void:
 	for seed_value in _seeds():
 		for bot in [&"careless", &"skilled"]:
 			var r: Dictionary = await _hunt(controls, bot, seed_value)
-			print("%-8s seed %-3d %-6s in %5.1f s | faints %d | hits taken %s | dodged %d (perfect %d) | parts broken %s | staggers %d | moves %s | wall %.1f s"
+			print("%-8s seed %-3d %-6s in %5.1f s | faints %d | hits taken %s | dodged %d (perfect %d) | parts broken %s | staggers %d | moves %s | wall %.1f s%s"
 				% [bot, seed_value, r.result, r.seconds, r.faints, str(r.hits), r.dodged, r.perfect, str(r.broken), r.staggers,
-				str(r.moves), r.wall])
+				str(r.moves), r.wall, (" | forest " + str(r.forest)) if not r.forest.is_empty() else ""])
 			if bot == &"careless" and r.result == &"won":
 				_failures.append("seed %d: the careless bot won: the fight is too easy" % seed_value)
 			if bot == &"skilled" and r.result != &"won":
@@ -52,12 +62,13 @@ func _run() -> void:
 func _hunt(controls: Node, bot: StringName, seed_value: int) -> Dictionary:
 	var main: Node = load("res://client/main.tscn").instantiate()
 	main.seed_value = seed_value
+	main.world_id = _world()
 	main.progress_path = progress_test_path
 	root.add_child(main)
 	await physics_frame
 	var sim: RefCounted = main.controller.sim
 	var stats := {result = &"", seconds = 0.0, faints = 0, hits = {}, dodged = 0, perfect = 0, broken = [], staggers = 0,
-		wall = 0.0, stuck = "", moves = {}}
+		wall = 0.0, stuck = "", moves = {}, forest = {}}
 	main.controller.sim_event.connect(_count.bind(stats))
 	var started := Time.get_ticks_msec()
 	var hunter: Node3D = main.hunter
@@ -68,7 +79,8 @@ func _hunt(controls: Node, bot: StringName, seed_value: int) -> Dictionary:
 	var still_ticks := 0
 	if bot == &"careless":
 		controls.press(&"attack") # (and never lets go)
-	while sim.result == &"" and sim.tick < int(LIMIT_SECONDS * 60.0):
+	var limit := FOREST_LIMIT_SECONDS if main.world.open else LIMIT_SECONDS
+	while sim.result == &"" and sim.tick < int(limit * 60.0):
 		await physics_frame
 		var m = sim.monster
 		var me := Vector2(hunter.global_position.x, hunter.global_position.z)
@@ -106,7 +118,9 @@ func _hunt(controls: Node, bot: StringName, seed_value: int) -> Dictionary:
 			# (attack from the side, just behind the shoulder: out of the tusk sweep's arc)
 			var side := signf(Geo.right_of(m.facing).dot(me - m.pos))
 			var spot := Geo.to_world(m.pos, m.facing, Vector2((side if side != 0.0 else 1.0) * 2.6, 0.0))
-			var to := spot - me
+			# (round a corner in the forest: head for the next waypoint along the paths)
+			var head: Vector2 = main.world.next_waypoint(me, spot, 0.45)
+			var to := head - me
 			want = to.normalized() if to.length() > 0.6 else Vector2.ZERO
 			var close := me.distance_to(m.pos) < 4.2
 			if close and m.state != &"windup" and sim.tick - last_attack >= 12:
@@ -149,6 +163,8 @@ func _hunt(controls: Node, bot: StringName, seed_value: int) -> Dictionary:
 
 
 func _count(e: Dictionary, stats: Dictionary) -> void:
+	if e.type in [&"fleeing", &"resting", &"woke", &"lost_interest", &"roaming", &"noticed", &"back_to_camp"]:
+		stats.forest[e.type] = stats.forest.get(e.type, 0) + 1
 	match e.type:
 		&"move_started":
 			stats.moves[e.move] = stats.moves.get(e.move, 0) + 1

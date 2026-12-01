@@ -200,8 +200,16 @@ func _pose(tick: int) -> void:
 		head_pitch = 0.55 + sin(_t * 2.5) * 0.12
 		_head.rotation.y = sin(_t * 0.9) * 0.3
 	match s:
-		&"approach":
-			bob = absf(sin(_t * 9.0)) * 0.12
+		&"approach", &"roam":
+			bob = absf(sin(_t * (9.0 if s == &"approach" else 6.0))) * 0.12
+		&"flee":
+			bob = absf(sin(_t * 11.0)) * 0.16 # (a limping run home)
+			roll = sin(_t * 5.5) * 0.06
+			head_pitch = 0.3
+		&"resting":
+			# (asleep in the nest: low, slow breathing)
+			bob = -0.35 + (sin(_t * 1.6) * 0.5 + 0.5) * 0.06
+			head_pitch = 0.7
 		&"windup":
 			match sim.attack:
 				&"charge":

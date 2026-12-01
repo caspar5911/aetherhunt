@@ -13,6 +13,21 @@ var hunter_start := Vector2.ZERO
 ## True when the client view builds solid walls for the edge (the clearing): the client body then needs no extra
 ## edge rule. The forest's edge is only this shape, so the client keeps the body on it.
 var walled := false
+## True for open hunting grounds (the forest): the monster roams, routes between areas, flees to its nest, and
+## the camp is safe. False for the clearing, whose fight stays exactly as tuned.
+var open := false
+var nest := Vector2.ZERO
+var camp_radius := 0.0
+
+
+## Where to head next to reach `to` from `from` for a disc of radius r (the target itself when the way is straight).
+func next_waypoint(_from: Vector2, to: Vector2, _r: float) -> Vector2:
+	return to
+
+
+## Is this point in the safe camp?
+func in_camp(p: Vector2) -> bool:
+	return open and p.distance_to(camp) <= camp_radius
 
 
 ## Can a disc of radius r stand here (ignoring obstacles)?

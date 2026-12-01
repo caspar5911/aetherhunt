@@ -186,7 +186,13 @@ func _physics_process(delta: float) -> void:
 	else:
 		var dir := _stick_direction()
 		if dir.length() < 0.1 and approach and is_instance_valid(target):
-			dir = target.global_position - global_position
+			var goal := target.global_position
+			if controller != null and controller.world != null:
+				# (follow the forest's paths when the monster is round a corner, instead of walking into the trees)
+				var me := Vector2(global_position.x, global_position.z)
+				var way: Vector2 = controller.world.next_waypoint(me, Vector2(goal.x, goal.z), 0.45)
+				goal = Vector3(way.x, global_position.y, way.y)
+			dir = goal - global_position
 			dir.y = 0.0
 			dir = dir.normalized()
 		var wish := dir * run_speed * walk_k

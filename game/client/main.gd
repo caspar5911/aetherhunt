@@ -130,6 +130,14 @@ func _ready() -> void:
 	hud.sim = controller.sim
 	hud.restart_requested.connect(restart)
 	ui.add_child(hud)
+	var pointer := preload("res://client/ui/monster_pointer.gd").new()
+	pointer.name = "MonsterPointer"
+	pointer.camera = camera
+	pointer.hunter = hunter
+	pointer.monster_view = monster_view
+	pointer.world = world
+	pointer.monster_name = String(species.get("name", "Monster"))
+	ui.add_child(pointer)
 	_debug = Label.new()
 	_debug.name = "Debug"
 	_debug.add_theme_font_size_override(&"font_size", 12)

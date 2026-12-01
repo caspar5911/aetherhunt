@@ -6,7 +6,7 @@ const LocalStore := preload("res://network/local_progression_store.gd")
 const Worlds := preload("res://content/worlds.gd")
 var weapon_id := "sword_and_shield"
 var species_id := "bristleback"
-var world_id := "clearing"
+var world_id := "emerald_forest" # (Start hunt goes to the open forest; the clearing stays for practice)
 var profile_path := ""
 var store: RefCounted
 var profile := {}

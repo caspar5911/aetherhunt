@@ -25,6 +25,7 @@ func _run() -> void:
 	far_from_origin()
 	clearing_is_unchanged()
 	authority_movement()
+	monster_behaviour()
 	await real_scene()
 	print("Open world: %d failed" % failed)
 	quit(0 if failed == 0 else 1)
@@ -119,6 +120,97 @@ func authority_movement() -> void:
 	var c = Session.new({"seed": 3})
 	check(c.world.id == &"clearing" and c.sim.camp == Vector2(0, 8) and c.sim.monster.pos == Vector2.ZERO,
 		"without a world id the authority is the original clearing with its original start points")
+
+
+const MonsterSim := preload("res://simulation/monster_sim.gd")
+const Bristleback := preload("res://content/bristleback.gd")
+
+
+func _forest_monster(at: Vector2, seed_value: int = 4) -> RefCounted:
+	var m := MonsterSim.new(Bristleback.DATA, seed_value, at)
+	m.world = Worlds.make(&"emerald_forest")
+	return m
+
+
+func monster_behaviour() -> void:
+	# roaming: unaware and alone, it wanders between areas along the paths, never into camp, never stuck
+	var m = _forest_monster(Vector2(30, -18))
+	var visited := {}
+	var in_camp := false
+	var still := 0
+	var last: Vector2 = m.pos
+	for t in range(1, 60 * 240):
+		m.step(t, [])
+		visited[m.world.nearest_area(m.pos)] = true
+		in_camp = in_camp or m.world.in_camp(m.pos)
+		still = still + 1 if m.pos.distance_to(last) < 0.001 and m.state == &"roam" else 0
+		last = m.pos
+		if still == 300:
+			check(false, "a roaming monster is never stuck for 5 s (at %s)" % str(m.pos))
+	check(visited.size() >= 3, "in 4 minutes it roams through several areas (%s)" % str(visited.keys()))
+	check(not in_camp and not visited.has(&"camp"), "it never enters the camp")
+	# weak: it routes round the forest to its nest (no straight way from the meadow), sleeps, heals a capped amount
+	m = _forest_monster(Vector2(0, 10))
+	m.aware = true
+	var hunter := {id = 1, pos = Vector2(0, 26), radius = 0.45, alive = true}
+	m.hp = m.max_hp * 0.32
+	var fled := false
+	for e in m.take_strike({hunter = 1, shape = {kind = &"circle", centre = m.pos + Vector2(0, 2), radius = 1.5},
+			damage = m.max_hp * 0.05, stagger = 0.0}, 1):
+		fled = fled or e.type == &"fleeing"
+	check(fled and m.fleeing, "below 30% it flees")
+	var rested_at := -1
+	for t in range(2, 60 * 90):
+		for e in m.step(t, [hunter]):
+			if e.type == &"resting" and rested_at < 0:
+				rested_at = t
+		if rested_at > 0:
+			break
+	check(rested_at > 0 and m.pos.distance_to(m.world.nest) < 3.0,
+		"it finds its way round to the nest and lies down (%.0f s, %.1f m from it)" % [rested_at / 60.0, m.pos.distance_to(m.world.nest)])
+	var hp0: float = m.hp
+	for t in range(rested_at + 1, rested_at + 60 * 30):
+		m.step(t, [])
+	check(m.hp > hp0 and m.hp - hp0 <= m.max_hp * 0.12 + 0.01, "resting heals, at most 12%% (%.0f → %.0f of %.0f)" % [hp0, m.hp, m.max_hp])
+	check(m.state != &"resting", "and it wakes when the rest is over")
+	m.hp = m.max_hp * 0.2
+	var again := false
+	for e in m.take_strike({hunter = 1, shape = {kind = &"circle", centre = m.pos + Vector2(0, 2), radius = 1.5},
+			damage = 10.0, stagger = 0.0}, rested_at + 60 * 31):
+		again = again or e.type == &"fleeing"
+	check(not again, "it flees only once a hunt")
+	# the camp is safe: a hunter just inside it is never targeted or hit, and the monster gives up
+	m = _forest_monster(Vector2(0, 28))
+	m.aware = true
+	var camper := {id = 1, pos = m.world.camp + Vector2(0, -m.world.camp_radius + 0.6), radius = 0.45, alive = true}
+	var hits := 0
+	var gave_up := false
+	for t in range(1, 60 * 15):
+		for e in m.step(t, [camper]):
+			hits += 1 if e.type == &"monster_hits" else 0
+			gave_up = gave_up or e.type == &"lost_interest"
+	check(hits == 0, "a hunter standing in camp is never hit")
+	check(gave_up, "the monster loses interest in a hunter who stays in camp")
+	check(not m.world.in_camp(m.pos), "and it never steps into the camp")
+	# ...and safe both ways: a hunter in camp cannot attack out of it (the bots found this: a careless player won
+	# by hitting the monster from just inside the camp's edge)
+	var HuntSim := preload("res://simulation/hunt_sim.gd")
+	var hunt = HuntSim.new(Bristleback.DATA, preload("res://content/sword_and_shield.gd").DATA, [1], 3,
+		m.world.camp + Vector2(0, -m.world.camp_radius - 2.6))
+	hunt.monster.world = Worlds.make(&"emerald_forest")
+	hunt.monster.paused = true
+	var edge: Vector2 = hunt.monster.world.camp + Vector2(0, -hunt.monster.world.camp_radius + 0.5)
+	var hp_before: float = hunt.monster.hp
+	for t in 180:
+		var acts: Array = [&"attack"] if t % 20 == 0 else []
+		if t == 30:
+			acts.append(&"skill_1")
+		hunt.step({1: {pos = edge, facing = Vector2(0, -1), actions = acts, attack_held = true}})
+	check(hunt.monster.hp == hp_before, "a hunter standing in camp cannot attack the monster from it")
+	var outside: Vector2 = edge + Vector2(0, -1.0)
+	for t in 120:
+		hunt.step({1: {pos = outside, facing = Vector2(0, -1), attack_held = true}})
+	check(hunt.monster.hp < hp_before, "one step out of camp, the same attacks land")
 
 
 func real_scene() -> void:
