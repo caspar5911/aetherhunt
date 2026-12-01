@@ -25,6 +25,10 @@ def request(port,token,method,args):
         sock.sendall((json.dumps({"token":token,"method":method,"args":args})+"\n").encode())
         return json.loads(sock.makefile("rb").readline())
 
+def recovery_refused(exe,env,*args):
+    result = subprocess.run([exe,"--headless","--path",str(ROOT/"game"),"-s","res://network/recover_interrupted_hunt.gd","--",*args],capture_output=True,text=True,env=env,timeout=10)
+    assert result.returncode != 0 and "SCRIPT ERROR" not in result.stderr,result.stdout+result.stderr
+
 def run(exe,rendered=False):
     captures = ROOT/"build/verification/progression"
     captures.mkdir(parents=True,exist_ok=True)
@@ -51,6 +55,15 @@ def run(exe,rendered=False):
             assert not request(port,env["AETHERHUNT_AUTHORITY_TOKEN"],"grant",{"owner":"fixture-alice"})["ok"]
             assert not request(port,env["AETHERHUNT_AUTHORITY_TOKEN"],"redeem",{"ticket":ticket,"scope":scope,"owner":"impersonator"})["ok"]
             godot(exe,"res://tests/progression_authority.gd",env=env)
+            godot(exe,"res://tests/progression_lifecycle.gd","disconnect",env=env)
+            godot(exe,"res://tests/progression_lifecycle.gd","crash",env=env)
+            godot(exe,"res://tests/progression_lifecycle.gd","blocked",env=env)
+            recovery_refused(exe,env,"fixture-crash","crashed-scope")
+            recovery_refused(exe,env,"fixture-crash","wrong-scope","--confirm-authority-stopped")
+            godot(exe,"res://network/recover_interrupted_hunt.gd","fixture-crash","crashed-scope","--confirm-authority-stopped",env=env)
+            godot(exe,"res://network/recover_interrupted_hunt.gd","fixture-crash","crashed-scope","--confirm-authority-stopped",env=env)
+            godot(exe,"res://tests/progression_lifecycle.gd","admit",env=env)
+            godot(exe,"res://network/recover_interrupted_hunt.gd","fixture-alice",scope,"--confirm-authority-stopped",env=env)
             store = Store(db)
             before = store.profile("fixture-alice")
             assert before["wins"] == 1 and len(before["items"]) == 1

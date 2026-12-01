@@ -52,3 +52,29 @@ Trusted calls have a 100 ms deadline and a shared two-second transport-failure b
 and can hitch the fixed tick. Failed writes/transport never advance the in-memory acknowledged profile; the hunt
 adapter keeps the ordered domain operations for retry while the authority lives. The outage integration starts
 the authority with the service absent, then starts a separate service and checks one committed operation.
+
+## Interrupted development hunts
+
+A hunt has exactly one immutable terminal operation. Navigation first retries existing events before deciding
+whether abandonment is needed; it cannot replace a pending victory with a failure or change terminal ticks.
+Disconnect removes the combat actor, but retains its progression adapter in the session until pending writes
+commit. An unfinished disconnected hunt closes as failed after prior part/gather writes; a pending victory
+keeps its victory payload. Joins after the simulation is terminal reject before any profile begin is committed.
+
+If the authority process dies before it closes the hunt, the persisted `active` scope blocks admission to a
+different scope. There is no automatic overwrite or claim that the previous authority is known dead. For this
+bounded development milestone, the trusted operator must stop the old authority and explicitly close its
+interrupted scope before starting/admitting that owner on a new authority. With the same environment-only
+service credentials, run from the repository:
+
+```
+godot --headless --path game -s res://network/recover_interrupted_hunt.gd -- OWNER EXPECTED_OLD_SCOPE --confirm-authority-stopped
+```
+
+The tool refuses missing confirmation, a mismatched active scope, unknown owner/scope or unavailable service.
+It uses the shared reducer and CAS transaction, closes only that active hunt as failed (canonical interruption
+tick 1, no victory claim), and keeps committed parts/materials. Repeat the exact command after no acknowledgment.
+An already-closed result is preserved, including a committed victory; repeated recovery grants nothing.
+`--confirm-authority-stopped` is an explicit trusted operator assertion, not a production lease or proof of
+process ownership. Running it against a live authority is unsupported. Client-triggered recovery and reserved
+combat reconnect remain unimplemented. Uncommitted memory-only events can still be lost if the authority dies.

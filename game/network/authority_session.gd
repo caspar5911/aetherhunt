@@ -17,6 +17,7 @@ var next_id := 1
 var tick := 0
 var progression_store: RefCounted
 var hunt_id := ""
+var retired_progression := {} # owner -> adapter and frozen disconnect tick; survives combat actor removal
 
 func _init(config: Dictionary = {}) -> void:
 	progression_store = config.get("progression_store")
@@ -37,6 +38,7 @@ func join(profile_id: String, weapon_id: String = "") -> Dictionary:
 	var selected := kit if weapon_id.is_empty() else Registry.weapon(weapon_id)
 	if not configured or selected.is_empty():
 		return Protocol.reject("unknown_content")
+	if sim.result != &"": return Protocol.reject("hunt_ended")
 	if not roster.is_empty() and profile_id not in roster:
 		return Protocol.reject("not_in_roster")
 	if profile_id.is_empty() or members.size() >= 4:
@@ -46,10 +48,19 @@ func join(profile_id: String, weapon_id: String = "") -> Dictionary:
 			return Protocol.reject("already_joined")
 	var progression: RefCounted
 	if progression_store != null:
+		if hunt_id.is_empty() or (profile_id+":"+hunt_id+":begin").length() > 100: return Protocol.reject("invalid_scope")
+		_drain_retired()
+		if retired_progression.has(profile_id): return Protocol.reject("progression_pending")
 		var loaded: Dictionary = progression_store.load_owner(profile_id)
 		if not loaded.ok: return Protocol.reject("profile_unavailable")
+		# A different authority may still own that active scope. Only explicit operator recovery closes it.
+		if loaded.profile.active != "": return Protocol.reject("interrupted_hunt_requires_recovery")
+		if loaded.profile.hunts.has(hunt_id): return Protocol.reject("hunt_already_recorded")
+		if String(sim.monster.data.id) == "moss_golem" and loaded.profile.wins < 1: return Protocol.reject("rank_gate")
 		progression = preload("res://network/hunt_progression.gd").new(progression_store,loaded.profile)
-		if not progression.begin(hunt_id,String(sim.monster.data.id),String(selected.id)): return Protocol.reject("progression_begin_failed")
+		if not progression.begin(hunt_id,String(sim.monster.data.id),String(selected.id)):
+			retired_progression[profile_id] = {"adapter":progression,"tick":tick}
+			return Protocol.reject("progression_begin_failed")
 		selected = preload("res://simulation/progression_rules.gd").resolve(progression.profile,String(selected.id))
 	var id := next_id
 	next_id += 1
@@ -64,8 +75,19 @@ func join(profile_id: String, weapon_id: String = "") -> Dictionary:
 
 # Object.disconnect(signal, callable) is reserved by Godot.
 func disconnect_actor(id: int) -> void:
+	if members.has(id) and members[id].has("progression"):
+		var member: Dictionary = members[id]
+		retired_progression[member.profile] = {"adapter":member.progression,"tick":tick}
+		_drain_retired()
 	members.erase(id)
 	sim.hunters.erase(id)
+
+func _drain_retired() -> void:
+	for owner in retired_progression.keys():
+		var record: Dictionary = retired_progression[owner]
+		record.adapter.abandon(int(record.tick))
+		if record.adapter.error == "" and record.adapter.pending.is_empty() and record.adapter.profile.active == "":
+			retired_progression.erase(owner)
 
 func submit(actor_id: int, command: Dictionary) -> Dictionary:
 	if not members.has(actor_id) or not Protocol.valid_command(command):
@@ -89,6 +111,7 @@ func submit(actor_id: int, command: Dictionary) -> Dictionary:
 
 func step() -> Array:
 	tick += 1
+	if tick % 120 == 0: _drain_retired()
 	var inputs := {}
 	var dodge_edges := {}
 	var grounded := []

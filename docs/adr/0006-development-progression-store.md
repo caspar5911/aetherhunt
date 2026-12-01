@@ -38,6 +38,12 @@ integration. Unacknowledged hunt events remain in ordered in-memory queues while
 the authority before the event reaches SQLite can lose that uncommitted event. Committed retries survive
 restart. The store is single-host development infrastructure, with no multi-region guarantees or public API.
 
+Review fix: disconnect now retains failed progression writes independently of combat membership until they
+commit. Restarted authorities refuse a persisted active scope rather than overwriting it. The bounded trusted
+operator recovery command in the progression contract closes an interrupted scope only after the operator
+confirms its authority has stopped; it preserves committed parts and existing terminal results. This explicit
+development operation does not establish production ownership leases or implement combat reconnect restoration.
+
 Content pacing is deliberately small: guaranteed first helm/weapon craft, rare pity at five victories,
 one essence slot, two species’ weapons/upgrades/three armour slots, hunter rank 2 after first victory and a
 three-win weapon-mastery sidegrade. Town services, account linking and the open map are separate tasks.
