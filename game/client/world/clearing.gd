@@ -34,30 +34,34 @@ func _environment() -> void:
 static func add_environment(parent: Node) -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-55.0, -35.0, 0.0)
-	sun.light_energy = 1.0
-	sun.light_color = Color("fff2dc")
+	sun.light_energy = 0.8
+	sun.light_color = Color("ffe6bf") # (a warm afternoon sun: warm lights against cooler shade read as depth)
 	sun.shadow_enabled = true
 	parent.add_child(sun)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var mat := ProceduralSkyMaterial.new()
-	mat.sky_top_color = Color("7fb2e0")
-	mat.sky_horizon_color = Color("cfe3d6")
-	mat.ground_horizon_color = Color("9cb88a")
+	mat.sky_top_color = Color("4f8fd0")
+	mat.sky_horizon_color = Color("b9d6dc")
+	mat.ground_horizon_color = Color("6f8f5c")
 	sky.sky_material = mat
 	env.sky = sky
-	# (a soft, even fill instead of the bright sky light, and a light fog for depth: the first try washed every colour
-	# out to near white)
+	# (look pass: the earlier settings washed every colour out to pale yellow-green. Less flat fill light, a cooler
+	# shade, a filmic curve with more contrast and saturation; the forest reads as green again)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("9fb8c8")
-	env.ambient_light_energy = 0.45
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 0.9
+	env.ambient_light_color = Color("6f8aa3")
+	env.ambient_light_energy = 0.22
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 0.95
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.12
+	env.adjustment_saturation = 1.25
+	env.adjustment_brightness = 0.96
 	env.fog_enabled = true
-	env.fog_light_color = Color("b9cfc2")
-	env.fog_density = 0.004
-	env.fog_sky_affect = 0.3
+	env.fog_light_color = Color("a6c2b8")
+	env.fog_density = 0.0035
+	env.fog_sky_affect = 0.25
 	var we := WorldEnvironment.new()
 	we.environment = env
 	parent.add_child(we)
