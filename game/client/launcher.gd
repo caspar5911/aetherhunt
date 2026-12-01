@@ -1,12 +1,26 @@
 extends Control
+## The home screen: pick a weapon and a monster, upgrade with one tap, and HUNT. Built in code with the shared theme
+## (client/ui/theme_kit.gd). Upgrades use the existing crafting rules through client/ui/upgrade_plan.gd: nothing new
+## is saved, the plan just picks the next recipe and equips it.
+## The original developer controls (every recipe, item, essence, mastery variant, backup recovery) still exist in a
+## hidden "Developer tools" panel behind Settings: tests and troubleshooting use them, players never need to.
+
 const Registry := preload("res://content/content_registry.gd")
 const Rules := preload("res://simulation/progression_rules.gd")
 const Content := preload("res://content/progression_content.gd")
 const LocalStore := preload("res://network/local_progression_store.gd")
 const Worlds := preload("res://content/worlds.gd")
+const ThemeKit := preload("res://client/ui/theme_kit.gd")
+const Plan := preload("res://client/ui/upgrade_plan.gd")
+
+const WEAPONS := ["sword_and_shield", "aether_staff"]
+const WEAPON_BLURB := {"sword_and_shield": "Close up · block and bash", "aether_staff": "Keep distance · spells"}
+const MONSTERS := ["bristleback", "moss_golem"]
+const MONSTER_BLURB := {"bristleback": "Giant boar · charges", "moss_golem": "Stone giant · armour plates"}
+
 var weapon_id := "sword_and_shield"
 var species_id := "bristleback"
-var world_id := "emerald_forest" # (Start hunt goes to the open forest; the clearing stays for practice)
+var world_id := "emerald_forest" # (HUNT goes to the open forest; Practice uses the training clearing)
 var profile_path := ""
 var store: RefCounted
 var profile := {}
@@ -22,6 +36,20 @@ var recipe_ids: Array = []
 var item_ids: Array = []
 var essence_ids: Array = []
 
+# home screen
+var hunt_button: Button
+var rank_label: Label
+var stats_label: Label
+var weapon_cards := {}
+var monster_cards := {}
+var weapon_row := {}
+var armor_row := {}
+var bag: HFlowContainer
+var recover_button: Button
+var abandon_button: Button
+var advanced: Control
+
+
 func label(parent: Node, text: String, size: int = 18) -> Label:
 	var node := Label.new()
 	node.text = text
@@ -29,6 +57,7 @@ func label(parent: Node, text: String, size: int = 18) -> Label:
 	node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	parent.add_child(node)
 	return node
+
 
 func button(parent: Node, text: String, action: Callable) -> Button:
 	var node := Button.new()
@@ -38,6 +67,7 @@ func button(parent: Node, text: String, action: Callable) -> Button:
 	parent.add_child(node)
 	return node
 
+
 func picker(parent: Node) -> OptionButton:
 	var node := OptionButton.new()
 	node.fit_to_longest_item = false
@@ -46,6 +76,12 @@ func picker(parent: Node) -> OptionButton:
 	parent.add_child(node)
 	return node
 
+
+func _styled(node: Control, variation: String) -> Control:
+	node.theme_type_variation = variation
+	return node
+
+
 func _ready() -> void:
 	if profile_path.is_empty():
 		profile_path = OS.get_environment("AETHERHUNT_LOCAL_PROFILE")
@@ -53,29 +89,191 @@ func _ready() -> void:
 	store = LocalStore.new(profile_path)
 	var loaded: Dictionary = store.load_profile()
 	if loaded.ok: profile = loaded.profile
+	theme = ThemeKit.make()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
-	bg.color = Color("142624")
+	bg.color = ThemeKit.BG
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
+	_build_home()
+	_build_advanced()
+	if not loaded.ok: status.text = "Your save could not be read (" + loaded.reason + "). Your files are kept safe."
+	refresh()
+	hunt_button.grab_focus()
+
+
+func _build_home() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["left","top","right","bottom"]: margin.add_theme_constant_override("margin_"+side,24)
+	for side in ["left","top","right","bottom"]: margin.add_theme_constant_override("margin_"+side, 22)
 	add_child(margin)
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", 14)
+	margin.add_child(page)
+	# top bar: title, rank, settings
+	var top := HBoxContainer.new()
+	page.add_child(top)
+	var title := Label.new()
+	title.text = "AETHERHUNT"
+	_styled(title, "Title")
+	top.add_child(title)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(spacer)
+	rank_label = Label.new()
+	_styled(rank_label, "Muted")
+	rank_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(rank_label)
+	var settings := button(top, "Settings", func() -> void: advanced.visible = true)
+	settings.custom_minimum_size = Vector2(130, 50)
+	# middle: loadout and upgrades
+	var middle := HBoxContainer.new()
+	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	middle.add_theme_constant_override("separation", 18)
+	page.add_child(middle)
+	var loadout := _panel(middle, 1.0)
+	_heading(loadout, "Weapon")
+	var wrow := HBoxContainer.new()
+	wrow.add_theme_constant_override("separation", 12)
+	loadout.add_child(wrow)
+	for id in WEAPONS:
+		weapon_cards[id] = _card(wrow, Registry.weapon(id).name, WEAPON_BLURB[id], func() -> void: _choose_weapon(id))
+	_heading(loadout, "Monster")
+	var mrow := HBoxContainer.new()
+	mrow.add_theme_constant_override("separation", 12)
+	loadout.add_child(mrow)
+	for id in MONSTERS:
+		monster_cards[id] = _card(mrow, Registry.monster(id).name, MONSTER_BLURB[id], func() -> void: _choose_monster(id))
+	var tips_head := _heading(loadout, "How to hunt")
+	tips_head.add_theme_constant_override("line_spacing", 0)
+	var tips := Label.new()
+	tips.text = "Hold ATTACK to keep hitting · Drag a skill to aim it\nDodge out of the orange warnings · Break parts for loot\nWalk over loot to grab it · Upgrade · Hunt again"
+	tips.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_styled(tips, "Muted")
+	loadout.add_child(tips)
+	var upgrades := _panel(middle, 1.15)
+	var head := HBoxContainer.new()
+	upgrades.add_child(head)
+	_heading(head, "Upgrades")
+	var hs := Control.new()
+	hs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(hs)
+	stats_label = Label.new()
+	_styled(stats_label, "Muted")
+	head.add_child(stats_label)
+	weapon_row = _upgrade_row(upgrades, "Weapon", func() -> void: upgrade("weapon"))
+	armor_row = _upgrade_row(upgrades, "Armor", func() -> void: upgrade("armor"))
+	_heading(upgrades, "Bag")
+	bag = HFlowContainer.new()
+	bag.add_theme_constant_override("h_separation", 8)
+	bag.add_theme_constant_override("v_separation", 8)
+	upgrades.add_child(bag)
+	# bottom: messages, practice, HUNT
+	var bottom := HBoxContainer.new()
+	bottom.add_theme_constant_override("separation", 14)
+	page.add_child(bottom)
+	status = Label.new()
+	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	status.add_theme_color_override("font_color", ThemeKit.GOLD)
+	bottom.add_child(status)
+	recover_button = button(bottom, "Recover backup", recover)
+	abandon_button = button(bottom, "Close unfinished hunt", abandon)
+	var practice := button(bottom, "Practice", func() -> void: start_hunt(true, "clearing"))
+	practice.custom_minimum_size = Vector2(150, 84)
+	hunt_button = button(bottom, "HUNT", start_hunt)
+	_styled(hunt_button, "PrimaryButton")
+	hunt_button.custom_minimum_size = Vector2(300, 84)
+
+
+func _panel(parent: Node, stretch: float) -> VBoxContainer:
+	var p := PanelContainer.new()
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.size_flags_stretch_ratio = stretch
+	parent.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	p.add_child(v)
+	return v
+
+
+func _heading(parent: Node, text: String) -> Label:
+	var l := Label.new()
+	l.text = text
+	_styled(l, "Heading")
+	parent.add_child(l)
+	return l
+
+
+func _card(parent: Node, name: String, blurb: String, action: Callable) -> Button:
+	var b := Button.new()
+	b.text = name + "\n" + blurb
+	b.toggle_mode = true
+	b.custom_minimum_size = Vector2(0, 96)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_styled(b, "CardButton")
+	b.pressed.connect(action)
+	parent.add_child(b)
+	return b
+
+
+func _upgrade_row(parent: Node, title: String, action: Callable) -> Dictionary:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	parent.add_child(box)
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 12)
+	box.add_child(line)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(info)
+	var name := Label.new()
+	name.add_theme_font_size_override("font_size", 21)
+	info.add_child(name)
+	var gain := Label.new()
+	_styled(gain, "Muted")
+	info.add_child(gain)
+	var go := Button.new()
+	go.text = "UPGRADE"
+	go.custom_minimum_size = Vector2(170, 64)
+	go.pressed.connect(action)
+	line.add_child(go)
+	var bar := ProgressBar.new()
+	bar.custom_minimum_size.y = 12
+	bar.max_value = 1.0
+	bar.show_percentage = false
+	box.add_child(bar)
+	var cost := Label.new()
+	_styled(cost, "Muted")
+	box.add_child(cost)
+	return {title = title, name = name, gain = gain, button = go, bar = bar, cost = cost}
+
+
+## The original developer controls, unchanged, in a hidden panel (Settings → Developer tools).
+func _build_advanced() -> void:
+	advanced = PanelContainer.new()
+	advanced.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	advanced.visible = false
+	add_child(advanced)
+	var margin := MarginContainer.new()
+	for side in ["left","top","right","bottom"]: margin.add_theme_constant_override("margin_"+side, 8)
+	advanced.add_child(margin)
 	var scroll := ScrollContainer.new()
 	margin.add_child(scroll)
 	var all := VBoxContainer.new()
 	all.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	all.add_theme_constant_override("separation",10)
+	all.add_theme_constant_override("separation", 10)
 	scroll.add_child(all)
-	label(all,"AETHERHUNT · Forge & preparation",30)
-	label(all,"0.2.1 · Solo development profile · Saved on this device; separate from online progress",18)
-	summary = label(all,"",17)
-	status = label(all,"",18)
-	status.modulate = Color("f9da8b")
+	var top := HBoxContainer.new()
+	all.add_child(top)
+	label(top, "Settings · Developer tools", 26).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button(top, "Close", func() -> void: advanced.visible = false).custom_minimum_size.x = 140
+	summary = label(all, "", 17)
 	var columns := HBoxContainer.new()
-	columns.add_theme_constant_override("separation",28)
+	columns.add_theme_constant_override("separation", 28)
 	all.add_child(columns)
 	var left := VBoxContainer.new()
 	left.custom_minimum_size.x = 490
@@ -85,39 +283,77 @@ func _ready() -> void:
 	right.custom_minimum_size.x = 490
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columns.add_child(right)
-	label(left,"Hunt loadout",24)
+	label(left, "Loadout", 22)
 	weapon_picker = picker(left)
-	for id in ["sword_and_shield","aether_staff"]: weapon_picker.add_item(Registry.weapon(id).name)
-	weapon_picker.item_selected.connect(func(i): weapon_id = ["sword_and_shield","aether_staff"][i]; refresh())
+	for id in WEAPONS: weapon_picker.add_item(Registry.weapon(id).name)
+	weapon_picker.item_selected.connect(func(i): _choose_weapon(WEAPONS[i]))
 	monster_picker = picker(left)
-	for id in ["bristleback","moss_golem"]: monster_picker.add_item(Registry.monster(id).name)
-	monster_picker.item_selected.connect(func(i): species_id = ["bristleback","moss_golem"][i])
+	for id in MONSTERS: monster_picker.add_item(Registry.monster(id).name)
+	monster_picker.item_selected.connect(func(i): _choose_monster(MONSTERS[i]))
 	world_picker = picker(left)
 	for id in Worlds.IDS: world_picker.add_item(Worlds.NAMES[id])
 	world_picker.select(Worlds.IDS.find(StringName(world_id)))
 	world_picker.item_selected.connect(func(i): world_id = String(Worlds.IDS[i]))
-	var play := button(left,"Start hunt · earn materials",start_hunt)
-	button(left,"Training · no rewards",func(): start_hunt(true))
+	button(left, "Training · no rewards", func(): start_hunt(true))
 	essence_picker = picker(left)
-	button(left,"Equip selected essence",func():
-		var i := picked(essence_picker,essence_ids)
-		if i >= 0: mutate("essence",{"id":essence_ids[i]}))
-	button(left,"Mastery: toggle Focused skill variant",func(): mutate("variant",{"id":"focused" if profile.get("variant","") == "" else "","weapon":weapon_id}))
-	label(left,"Focused unlocks after 3 weapon wins: +50% skill stagger, +0.2s recovery. Moss Golem unlocks after your first victory.",16)
-	label(right,"Forge · account-bound equipment",24)
+	button(left, "Equip selected essence", func():
+		var i := picked(essence_picker, essence_ids)
+		if i >= 0: mutate("essence", {"id": essence_ids[i]}))
+	button(left, "Mastery: toggle Focused skill variant", func(): mutate("variant", {"id": "focused" if profile.get("variant", "") == "" else "", "weapon": weapon_id}))
+	label(left, "Focused unlocks after 3 weapon wins: +50% skill stagger, +0.2s recovery.", 16)
+	label(right, "Forge · every recipe", 22)
 	recipe_picker = picker(right)
-	button(right,"Craft / upgrade selected recipe",craft)
+	button(right, "Craft / upgrade selected recipe", craft)
 	item_picker = picker(right)
-	button(right,"Equip selected owned item",equip)
-	button(right,"Remove all equipped gear",func():
+	button(right, "Equip selected owned item", equip)
+	button(right, "Remove all equipped gear", func():
 		for slot in ["weapon","helm","body","boots"]:
-			if not mutate("equip",{"slot":slot,"item":""}): break)
-	button(right,"Recover backup (only after save error)",recover)
-	button(right,"Abandon interrupted hunt (keep parts)",abandon)
-	label(right,"First victory guarantees a helm or weapon craft and that species’ essence. Upgrades consume the base item. Rare materials have a five-win pity limit.",16)
-	if not loaded.ok: status.text = "Save refused: "+loaded.reason+". Your files have been preserved."
+			if not mutate("equip", {"slot": slot, "item": ""}): break)
+	button(right, "Recover backup (only after save error)", recover)
+	button(right, "Abandon interrupted hunt (keep parts)", abandon)
+
+
+func _choose_weapon(id: String) -> void:
+	weapon_id = id
+	_ensure_equipped()
 	refresh()
-	play.grab_focus()
+
+
+func _choose_monster(id: String) -> void:
+	if id == "moss_golem" and not profile.is_empty() and profile.wins < 1:
+		status.text = "Defeat the Bristleback once to unlock the Moss Golem."
+		refresh()
+		return
+	species_id = id
+	refresh()
+
+
+## One tap: craft the next weapon or armor piece the plan names, then wear the best gear.
+func upgrade(track: String) -> void:
+	if profile.is_empty():
+		return
+	var step: Dictionary = Plan.next_weapon(profile, weapon_id) if track == "weapon" else Plan.next_armor(profile)
+	if step.is_empty():
+		status.text = "That's the best there is for now."
+		return
+	if not Plan.can_pay(profile, step.cost):
+		status.text = "Need more loot: " + Plan.cost_text(profile, step.cost)
+		return
+	if mutate("craft", {"recipe": step.recipe, "source": step.source}):
+		_ensure_equipped()
+		status.text = "Upgraded! " + step.gain
+	refresh()
+
+
+## Wears the best owned weapon for the chosen kit and every armor piece (quietly; only when something changes).
+func _ensure_equipped() -> void:
+	if profile.is_empty():
+		return
+	for e in Plan.best_equips(profile, weapon_id):
+		var r: Dictionary = store.transact(profile, op_id(), "equip", e)
+		if r.ok:
+			profile = r.profile
+
 
 ## The picker's selected index, or -1 (with a message) when nothing valid is selected: after a refused save a list
 ## can be empty, and indexing it with -1 would crash.
@@ -132,6 +368,7 @@ func picked(p: OptionButton, ids: Array) -> int:
 func op_id() -> String:
 	return Crypto.new().generate_random_bytes(12).hex_encode()
 
+
 func mutate(type: String, payload: Dictionary) -> bool:
 	if profile.is_empty():
 		status.text = "Save unavailable. Recover the backup or inspect the preserved file."
@@ -144,12 +381,46 @@ func mutate(type: String, payload: Dictionary) -> bool:
 	else: status.text = "Could not save: "+r.reason
 	return r.ok
 
+
 func refresh() -> void:
+	recover_button.visible = profile.is_empty()
+	abandon_button.visible = not profile.is_empty() and profile.active != ""
 	if profile.is_empty(): return
-	var kit := Rules.resolve(profile,weapon_id)
+	var kit := Rules.resolve(profile, weapon_id)
+	# home
+	rank_label.text = "Hunter Rank %d  ·  %d %s   " % [profile.rank, profile.wins, "win" if profile.wins == 1 else "wins"]
+	var base := Registry.weapon(weapon_id)
+	stats_label.text = "HP %d  ·  Damage %+d%%" % [int(kit.hunter_hp), roundi((float(kit.chain[0].damage) / float(base.chain[0].damage) - 1.0) * 100.0)]
+	for id in WEAPONS:
+		weapon_cards[id].set_pressed_no_signal(id == weapon_id)
+	for id in MONSTERS:
+		var locked: bool = id == "moss_golem" and profile.wins < 1
+		monster_cards[id].disabled = locked
+		monster_cards[id].text = Registry.monster(id).name + "\n" + ("Win once to unlock" if locked else MONSTER_BLURB[id])
+		monster_cards[id].set_pressed_no_signal(id == species_id)
+	_fill_row(weapon_row, Plan.next_weapon(profile, weapon_id), Plan.weapon_level(profile, weapon_id), Plan.weapon_max())
+	_fill_row(armor_row, Plan.next_armor(profile), Plan.armor_level(profile), Plan.armor_max())
+	for c in bag.get_children():
+		c.queue_free()
+	var any := false
+	for id in profile.inventory:
+		if int(profile.inventory[id]) > 0:
+			any = true
+			var chip := Label.new()
+			chip.text = "%s ×%d" % [Plan.material_name(id), int(profile.inventory[id])]
+			chip.add_theme_stylebox_override("normal", ThemeKit.box(Color("214038"), 10, Color.TRANSPARENT, 0, 10))
+			bag.add_child(chip)
+	if not any:
+		var empty := Label.new()
+		empty.text = "Empty: win hunts to collect loot"
+		_styled(empty, "Muted")
+		bag.add_child(empty)
+	# developer tools
 	var gear := []
 	for id in profile.equipped.values(): gear.append(profile.items[id].recipe.replace("_"," ").capitalize())
 	summary.text = "HR %d · Wins %d · Weapon mastery %d / 3 · HP %d · Basic damage %.1f · Essence: %s\nMaterials: %s\nEquipped: %s\nLast hunt rewards: %s" % [profile.rank,profile.wins,profile.mastery.get(weapon_id,0),int(kit.hunter_hp),float(kit.chain[0].damage),profile.essence.capitalize() if profile.essence != "" else "none",counts(profile.inventory),", ".join(gear) if not gear.is_empty() else "starter gear",counts(profile.last_rewards)]
+	weapon_picker.select(WEAPONS.find(weapon_id))
+	monster_picker.select(MONSTERS.find(species_id))
 	recipe_ids = Content.recipes().keys()
 	recipe_picker.clear()
 	for id in recipe_ids:
@@ -163,11 +434,33 @@ func refresh() -> void:
 	for id in essence_ids: essence_picker.add_item("No essence" if id == "" else id.capitalize()+" · "+Content.ESSENCES[id].text)
 	essence_picker.select(essence_ids.find(profile.essence))
 
+
+func _fill_row(row: Dictionary, step: Dictionary, level: int, top: int) -> void:
+	row.name.text = "%s   Lv %d / %d" % [row.title, level + 1, top + 1]
+	if step.is_empty():
+		row.gain.text = "Fully upgraded for now"
+		row.cost.text = ""
+		row.bar.value = 1.0
+		row.button.disabled = true
+		row.button.text = "MAX"
+		return
+	row.gain.text = "Next: " + step.gain
+	row.cost.text = Plan.cost_text(profile, step.cost)
+	row.bar.value = Plan.progress(profile, step.cost)
+	var ready := Plan.can_pay(profile, step.cost)
+	row.button.disabled = not ready
+	row.button.text = "UPGRADE"
+	row.button.theme_type_variation = "PrimaryButton" if ready else ""
+	if ready:
+		row.button.add_theme_font_size_override("font_size", 22)
+
+
 func counts(values: Dictionary) -> String:
 	var entries := []
 	for id in values:
 		if values[id] > 0: entries.append(id.replace("_"," ").capitalize()+" ×"+str(int(values[id])))
 	return ", ".join(entries) if not entries.is_empty() else "none"
+
 
 func craft() -> void:
 	if profile.is_empty(): return
@@ -182,14 +475,13 @@ func craft() -> void:
 			break
 	mutate("craft",{"recipe":recipe,"source":source})
 
+
 func equip() -> void:
-	if item_ids.is_empty():
-		status.text = "Craft an item first."
-		return
 	var n := picked(item_picker,item_ids)
 	if n < 0: return
 	var item: String = item_ids[n]
 	mutate("equip",{"slot":Content.recipes()[profile.items[item].recipe].slot,"item":item})
+
 
 func recover() -> void:
 	if not profile.is_empty():
@@ -201,22 +493,24 @@ func recover() -> void:
 		refresh()
 	status.text = "Backup recovered and saved." if result.ok else "Recovery refused: "+result.reason
 
+
 func abandon() -> void:
 	if profile.is_empty() or profile.active == "": return
 	mutate("finish",{"hunt":profile.active,"result":"failed","ticks":1,"roll":9})
 
-func start_hunt(training: bool = false) -> void:
+
+func start_hunt(training: bool = false, world_override: String = "") -> void:
 	if profile.is_empty(): return
 	if profile.active != "":
-		status.text = "An interrupted hunt remains. Abandon it to keep earned parts and prepare again."
+		status.text = "An unfinished hunt is still open. Close it (you keep its loot) to start a new one."
 		return
 	if not training and species_id == "moss_golem" and profile.wins < 1:
-		status.text = "Defeat Bristleback once to unlock Moss Golem; training is always available."
+		status.text = "Defeat the Bristleback once to unlock the Moss Golem. Practice is always open."
 		return
 	var hunt_scene: Node = load("res://client/main.tscn").instantiate()
 	hunt_scene.weapon_id = weapon_id
 	hunt_scene.species_id = species_id
-	hunt_scene.world_id = world_id
+	hunt_scene.world_id = world_override if world_override != "" else world_id
 	hunt_scene.progress_path = profile_path
 	hunt_scene.training = training
 	Controls.release_all()

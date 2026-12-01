@@ -39,6 +39,13 @@ func _run() -> void:
 		check(launcher.profile.revision == before_rev and launcher.status.text == "Nothing selected.",
 			"empty pickers save nothing and say so (no crash)")
 		launcher.refresh()
+		# the home screen's one-tap weapon upgrade, on the same save: crafts the next weapon and wears it
+		var plan := preload("res://client/ui/upgrade_plan.gd")
+		var w0: int = plan.weapon_level(launcher.profile, "sword_and_shield")
+		launcher.upgrade("weapon")
+		check(plan.weapon_level(launcher.profile, "sword_and_shield") == w0 + 1 and launcher.profile.equipped.has("weapon"),
+			"one tap upgrades and equips the weapon (%s)" % launcher.status.text)
+		check(launcher.profile.equipped.has("helm"), "and keeps the helm on")
 		if not DisplayServer.get_name() == "headless":
 			await process_frame
 			await RenderingServer.frame_post_draw

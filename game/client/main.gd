@@ -144,12 +144,15 @@ func _ready() -> void:
 	_debug.add_theme_font_size_override(&"font_size", 12)
 	_debug.add_theme_color_override(&"font_outline_color", Color.BLACK)
 	_debug.add_theme_constant_override(&"outline_size", 3)
+	# (frame rate and seed are for development: shown only when run from the editor or with --debug-hud)
+	_debug.visible = OS.has_feature("editor") or "--debug-hud" in OS.get_cmdline_user_args()
 	ui.add_child(_debug)
 	ability_view = AbilityView.new()
 	ability_view.sim = controller.sim
 	add_child(ability_view)
 	var back := Button.new()
-	back.text = "Loadout"
+	back.text = "Home"
+	back.theme = preload("res://client/ui/theme_kit.gd").make()
 	back.position = Vector2(12, 104)
 	back.custom_minimum_size = Vector2(120, 48)
 	touch.excluded_rects.append(Rect2(back.position,back.custom_minimum_size))
