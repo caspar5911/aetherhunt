@@ -5,6 +5,7 @@ extends RefCounted
 ## States: &"idle", &"approach", &"windup", &"active", &"recover", &"staggered", &"exhausted", &"dead".
 
 const Geo := preload("res://simulation/geometry.gd")
+const Status := preload("res://content/status_rules.gd")
 const World := preload("res://simulation/world_rules.gd")
 const TICK := 1.0 / 60.0
 
@@ -25,6 +26,13 @@ var attack := &""
 var attack_data: Dictionary = {}
 var charges_left := 0
 var approach_since := 0
+var regrow_at := -1
+var rewarded_parts := {}
+var status_meters := {}
+var status_counts := {}
+var status_until := {}
+var burned_part := &""
+var marked_target := Vector2.ZERO
 var target := -1
 var _hit_ids := {}
 var arena_radius := 24.0
@@ -56,7 +64,7 @@ func is_enraged(tick: int) -> bool:
 
 
 func _speed(tick: int) -> float:
-	return float(data.rage_speed) if is_enraged(tick) else 1.0
+	return (float(data.rage_speed) if is_enraged(tick) else 1.0) * (0.8 if status_meters.get("chill",0) > 0 else 1.0)
 
 
 ## Where a part is in the world now.
@@ -76,13 +84,20 @@ func reach_gap(p: Vector2) -> float:
 func attack_shape(name: StringName = attack) -> Dictionary:
 	var a: Dictionary = data.attacks[name]
 	match a.shape:
-		&"lane":
+		&"lane", &"ray":
 			var length := float(a.speed) * float(a.active)
+			if attack_data.get("cross",false):
+				var arms := []
+				for i in 4:
+					arms.append(Geo.lane(pos,facing.rotated(i*PI/2),length,float(a.half_width)))
+				return {kind=&"cross",centre=pos,arms=arms}
 			return Geo.lane(pos, facing, length, float(a.half_width))
 		&"sector":
 			var r := float(a.radius_broken) if broken.has(&"tusks") else float(a.radius)
 			return Geo.sector(Geo.to_world(pos, facing, Vector2(0, 2.0)), facing, r, deg_to_rad(float(a.half_angle_deg)))
-		&"circle":
+		&"target_circle":
+			return Geo.circle(marked_target,float(a.radius))
+		&"circle", &"regrow":
 			return Geo.circle(pos, float(a.radius))
 	return {}
 
@@ -90,7 +105,16 @@ func attack_shape(name: StringName = attack) -> Dictionary:
 ## One tick. `hunters`: [{id, pos: Vector2, radius: float, alive: bool}]. Returns events.
 func step(tick: int, hunters: Array) -> Array:
 	var events: Array = []
-	if state == &"dead" or paused:
+	if state == &"dead":
+		return events
+	if tick < int(status_until.get("burn",0)) and tick % 60 == 0:
+		hp = maxf(0,hp - 12)
+		events.append({type=&"burn_tick",damage=12})
+		if hp == 0:
+			state = &"dead"
+			events.append({type=&"monster_dead"})
+			return events
+	if paused:
 		return events
 	if enraged_until > 0 and tick == enraged_until:
 		events.append({type = &"calmed"})
@@ -102,19 +126,22 @@ func step(tick: int, hunters: Array) -> Array:
 		if not aware:
 			return events # (still grazing)
 	var tgt = _pick_target(hunters) # (a hunter Dictionary, or null when nobody is in range)
+	if regrow_at >= 0 and tick >= regrow_at and state in [&"idle",&"approach"] and not broken.is_empty():
+		_begin(tick,&"regrowth",data.attacks.regrowth.windup,events)
+		regrow_at = tick + int(data.regrow_ticks)
 	match state:
 		&"idle":
 			if tick >= state_until and tgt:
-				_decide(tick, tgt, events)
+				_decide(tick, tgt, events,hunters)
 		&"approach":
 			if tgt == null:
 				state = &"idle"
 			else:
 				_turn_towards(tgt.pos, float(data.turn_rate) * TICK)
 				_move(facing * float(data.walk_speed) * _speed(tick) * TICK)
-				_decide(tick, tgt, events)
+				_decide(tick, tgt, events,hunters)
 		&"windup":
-			if tgt and (attack == &"charge" or attack == &"tusk_sweep"):
+			if tgt and attack_data.shape in [&"lane",&"sector"]:
 				# (it aims during the wind-up; the charge's direction locks when the wind-up ends)
 				_turn_towards(tgt.pos, float(data.turn_rate) * 1.3 * TICK)
 			if tick >= state_until:
@@ -122,7 +149,13 @@ func step(tick: int, hunters: Array) -> Array:
 				state_until = tick + ticks(float(attack_data.active))
 				_hit_ids.clear()
 				events.append({type = &"attack_active", attack = attack, shape = attack_shape(), facing = facing})
-				if attack != &"charge":
+				if attack_data.shape == &"regrow":
+					for plate in data.plates:
+						broken.erase(plate)
+						part_taken[plate] = 0.0
+					regrow_at = -1
+					events.append({type=&"plates_regrown"})
+				elif attack != &"charge":
 					_hit_hunters(attack_shape(), hunters, events)
 		&"active":
 			if attack == &"charge":
@@ -183,22 +216,22 @@ func _pick_target(hunters: Array):
 	return best
 
 
-func _decide(tick: int, tgt: Dictionary, events: Array) -> void:
+func _decide(tick: int, tgt: Dictionary, events: Array,hunters: Array) -> void:
 	var to: Vector2 = tgt.pos - pos
 	var dist := to.length()
 	var front := facing.angle_to(to) if dist > 0.01 else 0.0
 	var options: Array = [] # [name, weight]
 	for name in data.attacks:
 		var a: Dictionary = data.attacks[name]
-		if dist < float(a.range_min) or dist > float(a.range_max):
+		if a.shape == &"regrow" or dist < float(a.range_min) or dist > float(a.range_max):
 			continue
 		if a.get(&"front_only", false) and absf(front) > deg_to_rad(60.0):
 			continue
 		options.append([name, float(a.weight)])
-	if is_enraged(tick) and dist >= float(data.attacks.charge.range_min) and dist <= float(data.attacks.charge.range_max):
+	if data.has("rage_triple_charge") and is_enraged(tick) and dist >= float(data.attacks.charge.range_min) and dist <= float(data.attacks.charge.range_max):
 		options.append([&"triple_charge", float(data.rage_triple_charge.weight)])
 	# (far away it walks closer for a while before deciding to charge)
-	if state == &"approach" and dist >= float(data.attacks.charge.range_min) and tick - approach_since < ticks(1.2):
+	if data.attacks.has("charge") and state == &"approach" and dist >= float(data.attacks.charge.range_min) and tick - approach_since < ticks(1.2):
 		options = options.filter(func(o): return o[0] != &"charge" and o[0] != &"triple_charge")
 	if options.is_empty():
 		if state != &"approach":
@@ -221,6 +254,11 @@ func _decide(tick: int, tgt: Dictionary, events: Array) -> void:
 		attack_data[&"triple"] = true
 	else:
 		charges_left = 0
+		marked_target = tgt.pos
+		if data.attacks[pick].get("target") == &"farthest":
+			for hunter in hunters:
+				if hunter.alive and pos.distance_to(hunter.pos) > pos.distance_to(marked_target):
+					marked_target = hunter.pos
 		_begin(tick, pick, float(data.attacks[pick].windup), events)
 
 
@@ -228,6 +266,7 @@ func _begin(tick: int, name: StringName, windup: float, events: Array) -> void:
 	var keep_triple: bool = attack_data.get(&"triple", false) and name == &"charge"
 	attack = name
 	attack_data = (data.attacks[name] as Dictionary).duplicate()
+	attack_data["cross"] = is_enraged(tick) and attack_data.get("rage_cross",false)
 	if keep_triple:
 		attack_data[&"triple"] = true
 	state = &"windup"
@@ -290,6 +329,8 @@ func take_strike(strike: Dictionary, tick: int) -> Array:
 	var hit_part: Dictionary = {}
 	var best := INF
 	for p in data.parts:
+		if not part_available(p.id) or (strike.has("only_part") and strike.only_part != p.id):
+			continue
 		var c := part_centre(p)
 		if Geo.touches(shape, c, float(p.radius)):
 			var d := origin.distance_to(c)
@@ -302,13 +343,18 @@ func take_strike(strike: Dictionary, tick: int) -> Array:
 	if not aware:
 		_notice(tick, events) # (hitting a grazing monster wakes it)
 	var dmg := float(strike.damage) * float(hit_part.mult)
+	if hit_part.id == burned_part and tick < int(status_until.get("burn",0)):
+		dmg *= 1.15
 	hp -= dmg
-	part_taken[hit_part.id] += dmg
+	part_taken[hit_part.id] += dmg * (1.25 if tick < int(status_until.get("stun",0)) else 1.0)
 	events.append({type = &"part_hit", hunter = strike.hunter, part = hit_part.id, damage = dmg, at = part_centre(hit_part),
 		weak = float(hit_part.mult) > 1.0})
 	if float(hit_part.break_damage) > 0.0 and not broken.has(hit_part.id) and part_taken[hit_part.id] >= float(hit_part.break_damage):
 		broken[hit_part.id] = true
-		events.append({type = &"part_broken", part = hit_part.id, at = part_centre(hit_part)})
+		regrow_at = tick + int(data.regrow_ticks) if data.has("regrow_ticks") and regrow_at < 0 else regrow_at
+		events.append({type = &"part_broken", first_break = not rewarded_parts.has(hit_part.id), part = hit_part.id, at = part_centre(hit_part)})
+	if broken.has(hit_part.id):
+		rewarded_parts[hit_part.id] = true
 	if hp <= 0.0:
 		hp = 0.0
 		state = &"dead"
@@ -320,6 +366,9 @@ func take_strike(strike: Dictionary, tick: int) -> Array:
 			rage_acc = 0.0
 			enraged_until = tick + ticks(float(data.rage_time))
 			events.append({type = &"enraged"})
+	var effect: Dictionary = strike.get("definition",{})
+	if effect.has("status") and (effect.status != &"stun" or hit_part.id == &"head"):
+		build_status(effect.status,float(effect.buildup),tick,events,hit_part.id)
 	var interrupts: bool = (strike.get(&"interrupt", false) and hit_part.id == &"head") or strike.get(&"interrupt_any", false)
 	if interrupts and state == &"windup":
 		state = &"recover"
@@ -336,4 +385,35 @@ func take_strike(strike: Dictionary, tick: int) -> Array:
 			charges_left = 0
 			attack_data.erase(&"triple")
 			events.append({type = &"staggered"})
+			build_status(&"topple",35,tick,events,hit_part.id)
 	return events
+
+func part_available(part: StringName) -> bool:
+	if not data.has("core"):
+		return true
+	if part != data.core:
+		return not broken.has(part)
+	for plate in data.plates:
+		if not broken.has(plate):
+			return false
+	return true
+
+func build_status(kind: StringName, amount: float, tick: int, events: Array, part: StringName) -> void:
+	if tick < int(status_until.get(kind,0)):
+		return
+	var rule: Dictionary = Status.DATA[kind]
+	var threshold := float(rule.threshold) * pow(float(rule.resistance),int(status_counts.get(kind,0)))
+	status_meters[kind] = float(status_meters.get(kind,0)) + amount
+	if status_meters[kind] < threshold:
+		return
+	status_meters[kind] = 0.0
+	status_counts[kind] = int(status_counts.get(kind,0)) + 1
+	var duration := int(rule.duration)
+	status_until[kind] = tick + duration
+	if not rule.control:
+		burned_part = part
+	else:
+		state_until = maxi(state_until if state == &"staggered" else tick,tick + duration)
+		state = &"staggered"
+		charges_left = 0
+	events.append({type=&"status_triggered",status=kind,until=tick+duration})

@@ -14,6 +14,13 @@ func _initialize() -> void:
 		tickets["loopback-test-%d" % i] = "fixture-%d" % i
 	var port := int(args[0]) if not args.is_empty() else 0
 	trace = args.has("--trace")
+	for arg in args:
+		if arg.begins_with("--species="):
+			session = Session.new({"species_id":arg.trim_prefix("--species=")})
+			if not session.configured:
+				printerr("Unknown species")
+				quit(1)
+				return
 	if listener.listen(port,"127.0.0.1") != OK:
 		quit(1)
 		return
@@ -55,11 +62,11 @@ func dispatch(peer: Dictionary, data: Variant) -> Dictionary:
 	if not data is Dictionary:
 		return Protocol.reject("schema")
 	if peer.actor == 0:
-		if not Protocol.keys_exact(data,["type","version","content","ticket"]) or data.type != "join" \
+		if not Protocol.keys_exact(data,["type","version","content","ticket","weapon_id"]) or data.type != "join" \
 				or data.version != Protocol.VERSION or data.content != Protocol.CONTENT_VERSION \
-				or not data.ticket is String or not tickets.has(data.ticket):
+				or not data.weapon_id is String or data.weapon_id.is_empty() or not data.ticket is String or not tickets.has(data.ticket):
 			return Protocol.reject("invalid_join")
-		var result := session.join(tickets[data.ticket])
+		var result := session.join(tickets[data.ticket],data.weapon_id)
 		if result.ok:
 			peer.actor = result.actor_id
 			result.type = "joined"

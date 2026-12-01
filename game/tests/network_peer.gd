@@ -8,7 +8,7 @@ var pending := {}
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	client.received.connect(_received)
-	if client.open("ws://127.0.0.1:" + args[0],args[1]) != OK:
+	if client.open("ws://127.0.0.1:" + args[0],args[1],args[2] if args.size() > 2 else "sword_and_shield") != OK:
 		quit(1)
 
 func _received(message: Dictionary) -> void:

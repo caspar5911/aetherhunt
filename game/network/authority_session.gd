@@ -5,6 +5,9 @@ const Hunt := preload("res://simulation/hunt_sim.gd")
 const Combat := preload("res://simulation/hunter_combat.gd")
 const Bristleback := preload("res://content/bristleback.gd")
 const Sword := preload("res://content/sword_and_shield.gd")
+const Registry := preload("res://content/content_registry.gd")
+var roster: Array = []
+var configured := true
 const NEUTRAL := {"move":[0,0],"aim":[0,0],"guard":false,"attack_held":false,"action":""}
 
 var sim: RefCounted
@@ -14,13 +17,24 @@ var next_id := 1
 var tick := 0
 
 func _init(config: Dictionary = {}) -> void:
-	kit = config.get("kit",Sword.DATA)
-	sim = Hunt.new(config.get("monster",Bristleback.DATA),kit,[],config.get("seed",7),config.get("monster_start",Vector2.ZERO))
+	kit = config.get("kit",Registry.weapon(config.get("weapon_id","sword_and_shield")))
+	var species: Dictionary = config.get("monster",Registry.monster(config.get("species_id","bristleback")))
+	roster = config.get("roster",[]).duplicate()
+	configured = Registry.weapon_errors(kit).is_empty() and Registry.monster_errors(species).is_empty() and roster.size() <= 4
+	if not configured:
+		return
+	sim = Hunt.new(species,kit,[],config.get("seed",7),config.get("monster_start",Vector2.ZERO))
+	sim.scale_party(roster.size())
 	sim.monster.use_world_sweep = true
 	sim.monster.obstacles = config.get("obstacles",World.clearing_layout().rocks)
 	sim.monster.arena_radius = config.get("arena_radius",24.0)
 
-func join(profile_id: String) -> Dictionary:
+func join(profile_id: String, weapon_id: String = "") -> Dictionary:
+	var selected := kit if weapon_id.is_empty() else Registry.weapon(weapon_id)
+	if not configured or selected.is_empty():
+		return Protocol.reject("unknown_content")
+	if not roster.is_empty() and profile_id not in roster:
+		return Protocol.reject("not_in_roster")
 	if profile_id.is_empty() or members.size() >= 4:
 		return Protocol.reject("capacity_or_profile")
 	for m in members.values():
@@ -28,9 +42,10 @@ func join(profile_id: String) -> Dictionary:
 			return Protocol.reject("already_joined")
 	var id := next_id
 	next_id += 1
-	var h := Combat.new(kit,id)
+	var h := Combat.new(selected,id)
 	h.pos = sim.camp
 	sim.hunters[id] = h
+	sim.scale_party(sim.hunters.size())
 	members[id] = {"profile":profile_id, "seq":0,"input":NEUTRAL,"received":-100,"actions":[],
 		"budget":4,"dodge":Vector2.ZERO,"dodge_until":0,"knockback":Vector2.ZERO}
 	return {"ok":true,"actor_id":id}
@@ -104,7 +119,7 @@ func step() -> Array:
 		for action in m.actions:
 			if action.action == "dodge":
 				dodge_edges[id].append(action.direction)
-			if action.action == "ultimate":
+			if action.action == "ultimate" and h.kit.ultimate.get("family") != &"delayed":
 				var leap: float = h.kit.ultimate.leap_max
 				var displacement: Vector2 = action.aim * leap
 				if displacement == Vector2.ZERO:
@@ -114,7 +129,7 @@ func step() -> Array:
 				if land.distance_to(body.centre) < body.radius + Hunt.HUNTER_RADIUS:
 					land = World.sweep(pos,land-pos,Hunt.HUNTER_RADIUS,sim.monster.arena_radius,blockers)
 				action.aim = (land-pos)/leap
-		inputs[id] = {"pos":pos,"facing":facing,"actions":m.actions.duplicate(),"guard":m.input.guard,"attack_held":m.input.attack_held}
+		inputs[id] = {"pos":pos,"facing":facing,"actions":m.actions.duplicate(),"guard":m.input.guard,"revive":m.input.get("revive",false),"attack_held":m.input.attack_held}
 		m.actions.clear()
 	var events: Array = sim.step(inputs)
 	for e in events:
@@ -125,6 +140,9 @@ func step() -> Array:
 		match e.type:
 			&"dodged_start":
 				var dir: Vector2 = dodge_edges[e.hunter].pop_front()
+				if h.kit.has("blink_distance"):
+					h.pos = World.sweep(h.pos,dir*float(h.kit.blink_distance),Hunt.HUNTER_RADIUS,sim.monster.arena_radius,sim.monster.obstacles + [{"centre":sim.monster.pos,"radius":sim.monster.data.body_radius}])
+					continue
 				m.dodge = dir * (4.0 * 60.0 / 14.0)
 				m.dodge_until = tick + 14
 			&"refused":
@@ -148,11 +166,21 @@ func snapshot() -> Dictionary:
 	for id in members:
 		var h = sim.hunters[id]
 		hunters.append({"id":id,"pos":Protocol.pair(h.pos),"facing":Protocol.pair(h.facing),"hp":h.hp,
-			"state":String(h.state),"guard":h.guarding,"aether":h.aether,"ack":members[id].seq,
+			"max_hp":h.max_hp,"weapon_id":String(h.kit.id),"state":String(h.state),"guard":h.guarding,"aether":h.aether,"ack":members[id].seq,
+			"revive_since":sim.revivers.get(id,{}).get("since",-1),"downed_until":h.downed_until,
 			"dodges":h.dodges.charges,"shield":h.shield_hp,"cleave_cd":h.cleave_cd.remaining,
 			"charge_cd":h.charge_cd.remaining,"move":String(h.move.get("name",""))})
 	var monster = sim.monster
-	return {"tick":tick,"hunters":hunters,"result":String(sim.result),"faints":sim.faints,
-		"monster":{"id":String(monster.data.id),"hp":monster.hp,"pos":Protocol.pair(monster.pos),
+	var max_hp: float = monster.data.hp * (1.0 + 0.7 * (sim.party_peak - 1))
+	var effects := []
+	for fx in sim.effects:
+		var e: Dictionary = fx.strike
+		effects.append({"family":e.family,"hunter":e.hunter,"move":e.move,"cast":e.cast,
+			"pos":Protocol.pair(fx.pos if e.family == &"projectile" else e.shape.centre),
+			"radius":e.definition.radius,"next_tick":fx.at,"end_tick":fx.end})
+	return {"tick":tick,"hunters":hunters,"effects":effects,"result":String(sim.result),"faints":sim.faints,
+		"monster":{"max_hp":max_hp,"id":String(monster.data.id),"hp":monster.hp,"pos":Protocol.pair(monster.pos),
 		"facing":Protocol.pair(monster.facing),"state":String(monster.state),"attack":String(monster.attack),
+		"status_meters":monster.status_meters.duplicate(),"status_counts":monster.status_counts.duplicate(),
+		"status_until":monster.status_until.duplicate(),"regrow_at":monster.regrow_at,
 		"broken":monster.broken.duplicate(),"part_taken":monster.part_taken.duplicate(),"state_until":monster.state_until}}

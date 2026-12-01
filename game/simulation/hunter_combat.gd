@@ -19,6 +19,7 @@ var cleave_cd: RefCounted
 var charge_cd: RefCounted
 
 ## &"idle", &"windup", &"recover", &"dash", &"flinch", &"downed"
+var cast_sequence := 0
 var state := &"idle"
 var state_until := 0
 var move: Dictionary = {} # (the move in progress: its data plus &"name")
@@ -104,7 +105,7 @@ func step(tick: int, actions: Array, guard_held: bool) -> Array:
 	if state == &"downed":
 		return events
 	# guard (not while attacking)
-	var can_guard := state == &"idle"
+	var can_guard: bool = state == &"idle" and kit.get("guard_enabled",true)
 	if guard_held and can_guard and not guarding:
 		guarding = true
 		guard_start = tick
@@ -163,7 +164,7 @@ func _start(action: StringName, tick: int, events: Array) -> void:
 			events.append({type = &"refused", hunter = id, action = action, reason = &"cooldown"})
 			return
 		move = (kit.cleave as Dictionary).duplicate()
-		move[&"name"] = &"cleave"
+		move[&"name"] = move.get("id",&"cleave")
 		move[&"facing"] = aim
 		_spend_resolve()
 		state = &"windup"
@@ -173,17 +174,32 @@ func _start(action: StringName, tick: int, events: Array) -> void:
 			events.append({type = &"refused", hunter = id, action = action, reason = &"cooldown"})
 			return
 		move = (kit.shield_charge as Dictionary).duplicate()
-		move[&"name"] = &"shield_charge"
+		move[&"name"] = move.get("id",&"shield_charge")
 		move[&"facing"] = aim
 		_spend_resolve()
-		state = &"dash"
-		state_until = tick + ticks(float(move.dash_time))
+		if move.has("dash_time"):
+			state = &"dash"
+			state_until = tick + ticks(float(move.dash_time))
+		else:
+			state = &"windup"
+			state_until = tick + ticks(float(move.windup))
 	elif action == &"ultimate":
 		var u: Dictionary = kit.ultimate
 		var to := ult_target - pos
 		var dist := minf(to.length(), float(u.leap_max))
 		move = u.duplicate()
-		move[&"name"] = &"bulwark_slam"
+		cast_sequence += 1
+		move["cast"] = "%s-%s" % [id,cast_sequence]
+		move[&"name"] = u.get("id",&"bulwark_slam")
+		if u.get("family") == &"delayed":
+			aether = 0.0
+			state = &"recover"
+			state_until = tick + ticks(float(move.recovery))
+			move.facing = aim
+			var mark := _strike(tick)
+			mark.shape = Geo.circle(ult_target,float(move.radius))
+			events.append(mark)
+			return
 		move[&"facing"] = to.normalized() if to.length() > 0.01 else aim
 		move[&"dash"] = maxf(dist, 0.01)
 		move[&"dash_time"] = float(u.leap_time)
@@ -205,6 +221,7 @@ func _strike(tick: int) -> Dictionary:
 	var bonus := 1.0 + float(kit.resolve_bonus) * float(move.get(&"resolve", 0))
 	var shape := strike_shape(move, pos, move.facing)
 	return {type = &"strike", hunter = id, move = move.name, shape = shape, tick = tick,
+		family = move.get("family",&"melee"), definition = move, cast = move.get("cast",""),
 		damage = float(move.damage) * bonus, stagger = float(move.stagger) * bonus,
 		interrupt = move.name == &"shield_charge" and bool(move.get(&"full_resolve", false)),
 		interrupt_any = bool(move.get(&"interrupt_any", false))}
@@ -213,6 +230,11 @@ func _strike(tick: int) -> Dictionary:
 ## The ground a move strikes, from where the hunter stands and the direction it faces. The aim indicator draws exactly
 ## this, so what the player sees is the hitbox.
 static func strike_shape(m: Dictionary, at: Vector2, dir: Vector2) -> Dictionary:
+	match m.get("family"):
+		&"pierce", &"projectile":
+			return Geo.lane(at,dir,float(m.distance),float(m.radius))
+		&"field":
+			return Geo.circle(at + dir * float(m.distance),float(m.radius))
 	if not m.has(&"half_angle_deg"): # (no cone: a circle)
 		# (Shield Charge: just ahead at the end of the dash; Bulwark Slam: around the landing spot. `at` = where it ends)
 		return Geo.circle(at + dir * float(m.get(&"offset", 0.9)), float(m.radius))
