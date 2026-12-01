@@ -10,6 +10,9 @@ var _last := ""
 var _result := &""
 var _restart_rect := Rect2()
 var reward_text := ""
+## After a win the end screen waits this long, so the loot can burst out and fly to the hunter first.
+var won_screen_delay_ms := 2600
+var _result_seen_at := -1
 
 
 func _ready() -> void:
@@ -25,7 +28,13 @@ func _process(_delta: float) -> void:
 		int(h.shield_hp) if sim.tick < h.shield_until else 0]
 	if key != _last:
 		_last = key
-		_result = sim.result
+		queue_redraw()
+	if sim.result != &"" and _result_seen_at < 0:
+		_result_seen_at = Time.get_ticks_msec()
+	var wait := won_screen_delay_ms if sim.result == &"won" else 0
+	var shown: StringName = sim.result if sim.result != &"" and Time.get_ticks_msec() - _result_seen_at >= wait else &""
+	if shown != _result:
+		_result = shown
 		queue_redraw()
 	if reward_text != "": queue_redraw()
 

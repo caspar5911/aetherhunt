@@ -49,6 +49,11 @@ func _draw() -> void:
 			var hi: float = safe.end[axis] - centre[axis]
 			t = minf(t, (hi if dir[axis] > 0.0 else lo) / dir[axis])
 	var tip := centre + dir * t
+	# (keep clear of the thumbs: the button cluster bottom-right and the joystick bottom-left)
+	if tip.x > size.x * 0.55 and tip.y > size.y * 0.42:
+		tip.y = size.y * 0.42
+	elif tip.x < size.x * 0.3 and tip.y > size.y * 0.55:
+		tip.y = size.y * 0.55
 	var side := Vector2(-dir.y, dir.x)
 	var col := Color(1.0, 0.75, 0.3, 0.95)
 	draw_colored_polygon(PackedVector2Array([tip, tip - dir * 26.0 + side * 14.0, tip - dir * 26.0 - side * 14.0]), col)

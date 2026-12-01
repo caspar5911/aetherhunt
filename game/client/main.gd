@@ -33,7 +33,8 @@ var ability_view: Node3D
 var progress_path := ""
 var training := false
 var progression: RefCounted
-var carve_button: Button
+var loot: Node3D # (client/fx/loot_drops.gd: loot on the ground, walk over to collect)
+var _loot_shown := {} # (item id -> count already dropped this hunt, so the win pile shows only what is new)
 var _save_retry_at := 0
 
 var hunter: Hunter
@@ -154,19 +155,16 @@ func _ready() -> void:
 	touch.excluded_rects.append(Rect2(back.position,back.custom_minimum_size))
 	back.pressed.connect(return_to_selection)
 	ui.add_child(back)
-	carve_button = Button.new()
-	carve_button.text = "Carve · once"
-	carve_button.position = Vector2(148,104)
-	carve_button.custom_minimum_size = Vector2(170,48)
-	carve_button.visible = false
-	carve_button.pressed.connect(func():
-		if progression != null: progression.carve())
-	touch.excluded_rects.append(Rect2(carve_button.position,carve_button.custom_minimum_size))
-	ui.add_child(carve_button)
+	loot = preload("res://client/fx/loot_drops.gd").new()
+	loot.name = "Loot"
+	loot.hunter = hunter
+	loot.collected.connect(_on_loot_collected)
+	add_child(loot)
 
 
 func _on_sim_event(e: Dictionary) -> void:
 	if progression != null: progression.observe(e,controller.sim.tick)
+	_drop_loot(e)
 	if e.type in HUNTER_EVENTS:
 		hunter.on_sim_event(e)
 	monster_view.on_sim_event(e, controller.sim.tick)
@@ -175,6 +173,36 @@ func _on_sim_event(e: Dictionary) -> void:
 		ability_view.on_sim_event(e)
 	if e.type == &"monster_dead" or e.type == &"hunt_over":
 		Controls.release_all()
+
+
+## Loot on the ground (only in hunts that earn rewards): a shard where a part first breaks, and the fallen monster's
+## pile with whatever the win added (read from the saved rewards, so what you see is what you got), plus the carve
+## bonus, which picking the pile up claims.
+func _drop_loot(e: Dictionary) -> void:
+	if progression == null or training or loot == null:
+		return
+	if e.type == &"part_broken" and e.get("first_break", false):
+		var id := species_id + "_part"
+		_loot_shown[id] = int(_loot_shown.get(id, 0)) + 1
+		loot.spawn(Vector3(e.at.x, 0.0, e.at.y), {id: 1}, false)
+	elif e.type == &"hunt_over" and e.get("result", &"") == &"won":
+		var pile := {}
+		for id in progression.profile.last_rewards:
+			var extra := int(progression.profile.last_rewards[id]) - int(_loot_shown.get(id, 0))
+			if extra > 0:
+				pile[id] = extra
+		pile["carve_bonus"] = 1
+		loot.spawn(monster_view.global_position, pile, true)
+
+
+func _on_loot_collected(items: Dictionary, carcass: bool) -> void:
+	if carcass and progression != null:
+		progression.carve() # (the once-per-hunt bonus that the Carve button used to claim)
+	var y := 2.8
+	for id in items:
+		var label := species_id.capitalize() + " common (bonus)" if id == "carve_bonus" else String(id).replace("_", " ").capitalize()
+		fx._banner(hunter.global_position + Vector3(0, y, 0), "+%d %s" % [int(items[id]), label], Color(1.0, 0.92, 0.55))
+		y += 0.55
 
 
 ## How ready each touch button is (0..1), for the cooldown rings.
@@ -234,7 +262,6 @@ func _process(delta: float) -> void:
 			rewards.append(String(id).replace("_"," ").capitalize()+" ×"+str(int(progression.profile.last_rewards[id])))
 		hud.reward_text = "Training · no progression" if training else "Earned: "+", ".join(rewards)
 		if progression.error != "": hud.reward_text = "SAVE PENDING: "+progression.error+" · stay here to retry"
-		carve_button.visible = not training and controller.sim.result == &"won" and progression.error == "" and not progression.profile.hunts.get(progression.hunt,{}).get("carved",false)
 	monster_view.sync(controller.sim.tick, delta)
 	_target_ring.visible = controller.sim.monster.state != &"dead"
 	_target_ring.global_position = monster_view.global_position + Vector3(0, 0.05, 0)

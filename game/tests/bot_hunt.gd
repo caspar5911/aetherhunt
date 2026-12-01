@@ -156,6 +156,7 @@ func _hunt(controls: Node, bot: StringName, seed_value: int) -> Dictionary:
 			still_ticks = 0
 		last_pos = me
 	controls.release_all()
+	await _after_hunt(main, stats)
 	stats.result = sim.result if sim.result != &"" else &"timeout"
 	stats.seconds = sim.tick / 60.0
 	stats.faints = sim.faints
@@ -168,6 +169,11 @@ func _hunt(controls: Node, bot: StringName, seed_value: int) -> Dictionary:
 	main.queue_free()
 	await process_frame
 	return stats
+
+
+## A hook for tests built on the bots: runs after the hunt ends, before the scene is freed. Nothing by default.
+func _after_hunt(_main: Node, _stats: Dictionary) -> void:
+	pass
 
 
 func _count(e: Dictionary, stats: Dictionary) -> void:

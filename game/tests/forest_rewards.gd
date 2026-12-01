@@ -12,6 +12,23 @@ func check(ok: bool, message: String) -> void:
 		failures += 1
 
 
+## After the win: loot bursts out of the fallen monster, flies to the hunter on its own, claims the carve bonus
+## (no Carve button), and the end screen waits until then.
+func _after_hunt(main: Node, _stats: Dictionary) -> void:
+	if main.controller.sim.result != &"won":
+		return
+	await physics_frame
+	check(main.loot.pending() >= 1, "the fallen monster drops a loot pile on the ground (%d)" % main.loot.pending())
+	check(main.hud._result == &"", "the end screen waits while the loot flies in")
+	var until := Time.get_ticks_msec() + 5000 # (the end screen's delay is in real time; headless frames run faster)
+	while Time.get_ticks_msec() < until and (main.loot.pending() > 0 or main.hud._result == &""):
+		await process_frame
+	check(main.loot.pending() == 0, "the loot flies into the bag without a button")
+	var hunt: Dictionary = main.progression.profile.hunts.get(main.progression.hunt, {})
+	check(bool(hunt.get("carved", false)) and main.progression.error == "", "collecting it claims the carve bonus, saved")
+	check(main.hud._result == &"won", "then the end screen shows")
+
+
 func _run() -> void:
 	var dir := OS.get_user_data_dir().path_join("forest_rewards_test")
 	DirAccess.make_dir_recursive_absolute(dir)

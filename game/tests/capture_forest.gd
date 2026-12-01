@@ -47,4 +47,9 @@ func run() -> void:
 	await shot("3-hollow-monster")
 	await place(main, Vector2(2, -38))
 	await shot("4-nest")
+	# loot on the ground (as after a win): a pile in front of the hunter
+	main.loot.spawn(main.hunter.global_position + Vector3(0, 0, -4.5),
+		{"bristleback_common": 3, "bristleback_part": 1, "bristleback_rare": 1, "rampage": 1, "carve_bonus": 1}, false)
+	await frames(30)
+	await shot("5-loot")
 	quit(0)
