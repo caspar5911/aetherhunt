@@ -1,5 +1,9 @@
 # Aetherhunt — Shared AI engineering instructions
 
+## Game-development skills
+
+The owner requested the game's specialist skill set. See `docs/GAMEDEV_SKILLS.md` and its pinned lock file. For game work, read `.agents/skills/router/SKILL.md`, then only the relevant installed skill(s) under `.agents/skills/<name>/`. Project/owner decisions and accepted ADRs take precedence over generic examples. Keep the pinned GDScript/Android toolchain, fixed MOBA camera, gear-based progression and authoritative party co-op; a skill does not change scope, permissions or the chosen transport evaluation. Existing runtime verification remains required.
+
 Read MASTER_PLAN.md first (v0.2), docs/GDD.md (the game design: weapons, monsters, essences, hunts) and
 docs/adr/0001-direction-v0.2.md. They are the proposed product and technical baseline; owner decisions supersede them, and every change is recorded as a new ADR in docs/adr/.
 

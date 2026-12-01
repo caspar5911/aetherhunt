@@ -6,6 +6,9 @@ The owner confirmed online co-op belongs in the core foundation and accepted 1â€
 
 The concrete foundation specification is a **draft awaiting owner review**, at `superpowers/specs/2026-12-01-mechanics-foundation-design.md`, on branch `codex/mechanics-foundation` (based on `fc81c98`). An independent builder check found no important unanswered questions. It covers reusable gameplay, the complete progression loop, open-map exploration and four-player authority/reconnect. No new runtime mechanics are implemented by these planning documents. P1 physical-device validation remains pending; accepting this direction did not fabricate or waive that result.
 
+## Game-development skills installed
+At the owner's request, installed 41 selected Godot/gameplay/mobile/Blender skills in the project and active Windows Codex/WSL Claude profiles. Source versions, licences, per-file hashes and routing guidance are recorded in `GAMEDEV_SKILLS.md` / `GAMEDEV_SKILLS.lock.json`. All package copies and references were checked; four Python helpers parsed. The installed Godot checker inspected 61 game files with zero errors/warnings. No runtime game files or release binaries changed. Skills are available to the next Codex turn; an existing Claude session may need to refresh/restart its skill discovery. Installation does not imply approval of the draft mechanics specification.
+
 ## Current branch and handoff
 - Completion work: `codex/p1-completion`, worktree `/home/casparlzk/projects/aetherhunt-p1-completion`.
 - Based on `p1-bristleback` at `aebec8b`; copied its 15 in-progress files into this isolated worktree before editing. Claude's worktree was left untouched. `main` is not automatically updated.

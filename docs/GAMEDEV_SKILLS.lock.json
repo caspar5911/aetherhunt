@@ -1,0 +1,574 @@
+{
+  "schema": 1,
+  "installed_at": "2026-12-01",
+  "skills": [
+    {
+      "name": "ai-behavior-trees-utility-ai",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "d16da2b8b09893d8fcfef715953aa535b254942fde1495d76cabddc7750d9731",
+        "references/behavior-tree-core.md": "e1be26baa7cd2df74bd51a4ffad9d19b4f763fc686026b8a8a604d076a47a87b",
+        "references/best-practices-and-pitfalls.md": "d3193eae6241a3ca1d3a6b1835174872dc7402f02bd83c7d673bb3bba8a154c7",
+        "references/practical-examples.md": "f15d92524ee60b39eac1770d9d62a98dc77e347d3e76fc0af837347c8adef34d",
+        "references/utility-ai-system.md": "00c52d5c3d4706105af1c9a71474f3b995f591fbd91bbc0a511f11af25552e08"
+      }
+    },
+    {
+      "name": "audio-design",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "91d838af21f090f5ce505edb8fc8b838372835bf921bfaeb596c525e52a5c356",
+        "references/adaptive-music.md": "009352dde03611e1b633558b5b5268d3785ca1416211376b7fda3717c137a27d"
+      }
+    },
+    {
+      "name": "camera-systems",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "21c572deed67fcffd6aadd32a9caf00725b2b6890f9b014b6bbcc4686d4820b7",
+        "references/follow-and-framing.md": "d4eae82aeda34969ba1465db9da2bc412eae4e3161418bde7a439fac3c049dae"
+      }
+    },
+    {
+      "name": "create-game-assets",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "64149a73a3fc1fad29d41b986b24a10943ac96f78b39aa7818faa7a526511606",
+        "agents/openai.yaml": "b5ff9e75ab8a845324d28745aa97af0a3cd4fccc56067a6494947e12e40f1990",
+        "assets/art-direction-brief.md": "6d5dc4f9f5fcb24300bab9ce7dbd56d5c948ba41da3cca2d3b3d235fee5fb72c",
+        "assets/asset-manifest.json": "6cce05638c11b80eb5c8f776cf187f479a2579f1a1729b0970b1cc8e5fab4c8e",
+        "references/art-direction.md": "19b2ccb827eae0c6c4cd3648ab7febb82e44706bef8515f2e8912de23dec0a5c",
+        "references/provenance.md": "098d3cf915cd66e8ff0ad3a639964167edf2280f9e23efbae3ea6242d5bea3db",
+        "references/raster-pipeline.md": "202f7bdd639eb4c8de8cd32a4cde1e65446afda4cc78e6dae48087aec8a8d5e3",
+        "references/three-d-pipeline.md": "ee6ed7c373e15ffeb8e6b275618482f028279a8146f01b6cfe6a8411cb8a3db4",
+        "scripts/asset_report.py": "4f8821472b7e32c8ca6dc89c02bf79074efb77cfcc115a9b7234f78298ea8f71",
+        "scripts/build_preview_sheet.py": "471667e8253898872c7f2b6e2e67c85c3564f482e769cebf88c0dafe9e169cd4",
+        "scripts/requirements.txt": "bbced595a25debee9232fbb784d35ee4f04967d3dbc528e8c3073d3e9adbe2ca"
+      }
+    },
+    {
+      "name": "dialogue-systems",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "f96604a99dade2c186ea669450a9163ba95fb71b99192cb44376d60ea950d26c",
+        "references/ink-and-yarn.md": "498a8704056a482fb34234133967d1c6f130724610f9c9fa8f3195206e5ba0e4",
+        "references/runner.md": "ce5e5985865dcf4aaf08f3f461ba0f51c5e56c935c7277300050c65e8a24af81"
+      }
+    },
+    {
+      "name": "game-ai",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "5b36c3d22fbe60b3fdfd4baefaee4a8781cb1067a7ef7fa638cb04b4455491ca",
+        "references/fsm-perception-steering.md": "61af2d796d0ee89ecc153e02c7112df0328df579a20b08f6a0325e2458730ce3",
+        "references/pathfinding.md": "e4cc932af6bbd1ccff845caff97db3371a33538ba125288a96b2216ee0a72628"
+      }
+    },
+    {
+      "name": "game-design",
+      "source": "mobile",
+      "repo": "sickn33/antigravity-awesome-skills",
+      "revision": "e4dcf3977b6d1e18a2539f630bd82c2433d283e2",
+      "license": "MIT",
+      "files": {
+        "LICENSE.upstream": "af98370a7edc0f00ec46979d049517833c9a7fa2ba74e3cf8cc42f7db557299d",
+        "SKILL.md": "7c5e9870065f23cde6c8ce4605bc1c6339f37fcf394bcd6291908f8198d7c996"
+      }
+    },
+    {
+      "name": "game-docs",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "210b192c944357ca24dcc6ca8054a1138f1f60667d0d8a256d26f51fe1873294",
+        "agents/openai.yaml": "222ba8ccc76c20f1490b83934e0befec0b9568c7cc6e4c9551171f303651ef39",
+        "references/architecture-template.md": "dd5dea135cbc6f62ff65de33d6ac68dc6d8edd20bcbe214ac9ad054a031073b8",
+        "references/doc-rules.md": "08e4e12df6eb2bd56dc4fdf02584b8bf07404a735133df1501fdb51fcafe123d",
+        "references/feature-templates.md": "a73743600db3257fb4c82ea01faf5ee0fad7ee168743660680c87d3032e169ce",
+        "references/gdd-template.md": "10eb2c0eaab87da9fe6b68cecf65bc95db17f3cd6799807eac66e2486c7f2548",
+        "references/workflow-modes.md": "724cf8c96473d3a74bba5709fed8f9dd0f62f0e74eaaef5cad6ac2cf1a76ef40",
+        "scripts/check_docs.py": "a57d65ffa2d89a61b7c7ca7fe625be2c0bf3442ff838caaffa8889cb3fcf6d8b"
+      }
+    },
+    {
+      "name": "game-feel",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "a34fd80a3c6b55df11df0cc2616b75ce029d631cd30b75de7164190052e5d2d6",
+        "references/feedback-recipes.md": "dd084164150a75f84ce7d8459956ef35b1d3e5270aa7421612ab2671a9da0740"
+      }
+    },
+    {
+      "name": "game-ui-ux",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "206590066489cad07eb91b299cd3e1f03373b23e0504854dc7305049ecda63ef",
+        "references/layout-and-flow.md": "3cac24fda4cd9e317449b9b45b066f011dca6a3f4c1bf4784294ef83e3211220"
+      }
+    },
+    {
+      "name": "gamedev-animation",
+      "source": "forge",
+      "repo": "sekaikx/ForgeSkills",
+      "revision": "cefbba0720b58b110a2e8ab36e71e46246ea1e29",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "SKILL.md": "a469e8b9e0773a6fb50366b08a77e2a1b14bd9b14d9a783c197227aefc217e3c"
+      }
+    },
+    {
+      "name": "gamedev-blender-headless",
+      "source": "forge",
+      "repo": "sekaikx/ForgeSkills",
+      "revision": "cefbba0720b58b110a2e8ab36e71e46246ea1e29",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "SKILL.md": "ff153b23d3695f0235967fd7433c5efa927e9d7bc136e9d531d348b2ab11c097",
+        "references/mcp-vs-headless.md": "2c72970fa3b85d88c2f3ab2089718258ad546eae2695a63269c73ae2f11248c9"
+      }
+    },
+    {
+      "name": "gamedev-modular-kit",
+      "source": "forge",
+      "repo": "sekaikx/ForgeSkills",
+      "revision": "cefbba0720b58b110a2e8ab36e71e46246ea1e29",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "SKILL.md": "88b92b3ebd406c5ae14543a34dc602681c5d0b905cf6118f64581756326a2915"
+      }
+    },
+    {
+      "name": "gamedev-procedural-modeling",
+      "source": "forge",
+      "repo": "sekaikx/ForgeSkills",
+      "revision": "cefbba0720b58b110a2e8ab36e71e46246ea1e29",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "SKILL.md": "ad639d4fc6f0b62b07b4426558c57d1f0a02faae75e8dfa8d3425ffc2d409314"
+      }
+    },
+    {
+      "name": "gamedev-texture-authoring",
+      "source": "forge",
+      "repo": "sekaikx/ForgeSkills",
+      "revision": "cefbba0720b58b110a2e8ab36e71e46246ea1e29",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "SKILL.md": "6ff847c968d27a12346a71956da3c47778596134ccc939140e4b2558699ca4b1"
+      }
+    },
+    {
+      "name": "gamedev-world-from-data",
+      "source": "forge",
+      "repo": "sekaikx/ForgeSkills",
+      "revision": "cefbba0720b58b110a2e8ab36e71e46246ea1e29",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "SKILL.md": "718df91b5c05c104a62ab183a2c20015543beb0e470f2a0d114790530602e791"
+      }
+    },
+    {
+      "name": "godot-3d-essentials",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "34ab112dc5b00b393204455c514cafb4fdd152ff9d1e3bc560045d1fa1d7f399",
+        "assets/check_3d_scene.gd": "660fc451da6d16edfd164f7595b175c628397df951c1c2ca96ee8511917b4736",
+        "references/scene-and-environment.md": "e4a83cc6fa602cb4c65335c21b323c74065eaa4b9a0b77184f837436e6258ad9"
+      }
+    },
+    {
+      "name": "godot-animation",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "ed3e5c471c268639c06b600f694b5f93d46ed2e6944d345fa4ef2705b3a39710",
+        "assets/test_animation_states.gd": "930d61ab60384fe4ebc11c8d64e2da974acf1fe23466e04cc86af9636165cdfd",
+        "references/animation-tree-and-tween.md": "40eeb1defbbf7484a1cc4b8ac90de03abdbd8dde7728003162ed18d7b0c6b76b"
+      }
+    },
+    {
+      "name": "godot-audio",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "28bd5fc92c87ae26366b2ff9d908b7c16d2270ce24658d46800bf3926c9a4c00",
+        "assets/check_audio_buses.gd": "697fefe5791d2ca3cc2dd3aecd106802a503bc5328a590cee449353da7011083",
+        "references/buses-and-effects.md": "49a9bd9829d584b316e749e8bc890032d38febf67e8da2d05732b89b59796918"
+      }
+    },
+    {
+      "name": "godot-export",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "c717d70d041288f137acf18dba553e5f099a52db4bf45dbfdc78728414bf1b02",
+        "references/presets-and-cli.md": "0cb1f04efcaab1147b9ef3feb6b09b6c421171546a18fc8c28696282b05e2528"
+      }
+    },
+    {
+      "name": "godot-gdscript",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "8a6ff7ee8bbb9b3967a3e2f429c00e1fcc50973be37598e896d11e61657ef23b",
+        "assets/check_scripts_compile.gd": "97128cfa1f5e2448d103a8219b961e2589ee29449a49acda01df4d70732aab50",
+        "references/annotations-and-typing.md": "5617721f33f052488b14103bfb7cfe81f0fd47a8a1a051d0d4023b165cbefd77"
+      }
+    },
+    {
+      "name": "godot-gdscript-headless-testing",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "60e3b0715f359cca9efdef81daa100279ff6dbdebd4ea2986af03042107a2287"
+      }
+    },
+    {
+      "name": "godot-multiplayer",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "4ae9c91d56b752f614656295b0874e9a7eb4d4aee755df7615d40805c6410b3f",
+        "references/replication-and-rpc.md": "36323c0106305daa8dd5e6f0eb26d4eb80b0861a6fae0e58d516abc1f77628bf"
+      }
+    },
+    {
+      "name": "godot-nodes-scenes",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "427233a865e26be871040f9368063180b63b94d189f0994f843141867fa45496",
+        "references/tree-and-instancing.md": "77969d551ac2b644f78c0cc0bf67613b19de7ee26675629b8190115901879464",
+        "scripts/check_godot_project.py": "e2140049251ca5cbe9ab222a8074407e7e12e5a742d911e821b5ad374685ec66"
+      }
+    },
+    {
+      "name": "godot-physics",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "af68a114f0713f7bd7eb120be021345b5430c20402926a25fe3ab9831f9c7c16",
+        "references/bodies-and-queries.md": "92f2d48b8f197fdffcaf5dd8513b3b06657110c3d7cedbd4c471730465ad5872"
+      }
+    },
+    {
+      "name": "godot-resources",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "8d5221a909216e01edca4ee8d8d33a7b1979c7b37862f2b8ee90e5e9d0174d2e",
+        "references/resource-patterns.md": "a848b0be5d5d78307ffa8a91152ffb3b03204cd742a3edd289e03873aab77425"
+      }
+    },
+    {
+      "name": "godot-shaders",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "59fe1cef5831c425d9866e3bb740f26d4cc2976193709ee95f616f676e2cb6e4",
+        "references/shading-language.md": "b1afcbc329a7975ca7bde811b834edcfd86ba86e6e6561a7fb6081d0ce68c2d1"
+      }
+    },
+    {
+      "name": "godot-signals-groups",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "d6e8e087f3534c93758bc6d099b2a53fe7d955dd7252d88c0011af407470ac31",
+        "references/signal-patterns.md": "a33d47f26534b3c3b87845b5dac7299e3b341dd1204a461bb7562c593ac57cc4"
+      }
+    },
+    {
+      "name": "godot-ui-control",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "aaca3aa929d5889de1ef2b4bfe807522726f49939b1e932b8910526c93462f14",
+        "references/layout-and-theming.md": "8bfa683af237ca6f2fd8be6e131572d9add261ab88e7a98221d45104ba69adbb"
+      }
+    },
+    {
+      "name": "input-systems",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "3fccea4c4d81061538d5844b918f1193ceb5e753d4e4b2fa8ef53a853742c949",
+        "references/buffering-and-accessibility.md": "0bf447427d7c05fa1fb702fce4d866df4cecc8e1643d6bfeeb1e27b7648372ea"
+      }
+    },
+    {
+      "name": "level-design",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "aa5d7a8f97987e12b7127460735da9ec73141452068c15801965057006ba8bec",
+        "references/pacing-and-flow.md": "5f3aa345ac8c165530598e540dcfa89cb9b8cdfe3c0622dc548c336cce71347c"
+      }
+    },
+    {
+      "name": "mobile-games",
+      "source": "mobile",
+      "repo": "sickn33/antigravity-awesome-skills",
+      "revision": "e4dcf3977b6d1e18a2539f630bd82c2433d283e2",
+      "license": "MIT",
+      "files": {
+        "LICENSE.upstream": "af98370a7edc0f00ec46979d049517833c9a7fa2ba74e3cf8cc42f7db557299d",
+        "SKILL.md": "d5da2e5b8d5df57e7031fe9fe4e5a5eedaca32915cafee21e760e836d2982e72"
+      }
+    },
+    {
+      "name": "performance-optimization",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "09d4aecbc31544e8327bc88c66661bd6cf5e9947b7e1f286a9200fb367004bf9",
+        "references/profiling-and-budgets.md": "f6c42e319f8a36abc9d221bc797b75d62eca22269b075bed238413bcd1740b39"
+      }
+    },
+    {
+      "name": "physics-tuning",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "0a1731f5752670547e10e0fa894cf6d383a07c2a691d4ee62e7155092b35ab27",
+        "references/timestep-and-ccd.md": "4e253fb1255bd11ddced12b3dc6aff3cca9e35cb417dd5350895c37c33d90fd7"
+      }
+    },
+    {
+      "name": "procedural-gen",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "9b6d6c8e64313b1d05bed7aa64cf2afb8163d9dadec85a0f8197e572efadb8f3",
+        "references/dungeon-generation.md": "167638d8e79ad215256d52954f971bd30784960a2f1c1e7b1096d15d77aef933",
+        "references/noise.md": "14ae3940650dafaef366de01a6fd9c62632d45c198bda737ac2a4b90834053f5"
+      }
+    },
+    {
+      "name": "prototype-fast",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "7ec735cb0d87631ea482ea134caf7f5293918cf72a18b77b9e7d677d6aff3bb2"
+      }
+    },
+    {
+      "name": "router",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "051f2a7b687568625883b86b291bb7d6c4a26568134e11255109f3274aab5998",
+        "agents/openai.yaml": "1304cad1da9611f8cf73ffb122bf7628b0fd6f0cce5a9f9072cd3fbdbe9ce128",
+        "references/custom-engines.md": "0880a19b3e150e064751af2890573a47652dffcd7586809c2135d14f47dc151a",
+        "references/engine-detection.md": "f2ab81bed62945e160e73bb87f44dac9d8df674c8ae8b23459b9631300075ad5",
+        "references/routing-table.md": "2306d9635a0b3c6ccb22e983c9e2d239cdb2cc2320c1802ebe3563e9eb18e201"
+      }
+    },
+    {
+      "name": "rpg",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "d62e3327dba436b697bfbecf34e7af022e54d3eca451d9fea5d814fe6f791caa",
+        "references/stats-combat-quests.md": "70046613fef9a3e7715eb28027293e6922c6a74517a5b3e280bef491cbf55200"
+      }
+    },
+    {
+      "name": "save-systems",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "84620777d23dd018665ba86254fcf52fbd88e517d4cfe41b112c720711d6c908",
+        "references/versioning-and-migration.md": "f648f75adcf0c3028f350f07ea4202ff433ab170da4859748e2a675092c71768"
+      }
+    },
+    {
+      "name": "shader-programming",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "6030cc5f4abbded4c45b5004509228ec7d16dba1dc8e949c8d8680e0d14962ff",
+        "references/effects.md": "fd09ebb75d6f740665aea14cdc8a3ad22fc12e77adf4d3259d3ece38391a94d5"
+      }
+    },
+    {
+      "name": "survival-crafting",
+      "source": "gamedev",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "revision": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0",
+      "files": {
+        "LICENSE.upstream": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+        "NOTICE.upstream": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+        "SKILL.md": "371227f620b439b0047355bd7b3cccd22f965574bc25ab89dc671ce5857b4601",
+        "references/needs-and-crafting.md": "e05334fab40276fdd5978cbeb432d145211393a8796364dec976575441d00333"
+      }
+    }
+  ],
+  "sources": {
+    "gamedev": {
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "ref": "93d39af1870675611f2542b4aa417cd42b2314a0",
+      "license": "Apache-2.0"
+    },
+    "forge": {
+      "repo": "sekaikx/ForgeSkills",
+      "ref": "cefbba0720b58b110a2e8ab36e71e46246ea1e29",
+      "license": "Apache-2.0"
+    },
+    "mobile": {
+      "repo": "sickn33/antigravity-awesome-skills",
+      "ref": "e4dcf3977b6d1e18a2539f630bd82c2433d283e2",
+      "license": "MIT"
+    }
+  },
+  "validation": {
+    "skill_count": 41,
+    "python_scripts_parsed": 4,
+    "bundled_references_checked": true,
+    "all_copies_sha256_verified": true
+  }
+}
