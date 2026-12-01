@@ -48,16 +48,7 @@ func aim_direction(screen_dir: Vector2) -> Vector2:
 ## Where Bulwark Slam would land for this aim (the same rule as the simulation: drag length × leap range; a tap lands
 ## just short of the monster's body).
 func landing_spot(screen_dir: Vector2) -> Vector2:
-	var me := Vector2(hunter.global_position.x, hunter.global_position.z)
-	var leap := float(kit.ultimate.leap_max)
-	var d: Vector2 = controller.world_aim(screen_dir)
-	if d != Vector2.ZERO:
-		return me + d * leap * clampf(screen_dir.length(), 0.0, 1.0)
-	var m = controller.sim.monster
-	var to: Vector2 = m.pos - me
-	if to.length() < 0.01:
-		return me
-	return me + to.normalized() * clampf(to.length() - float(m.data.body_radius), 0.0, leap)
+	return controller.ultimate_landing(screen_dir)
 
 
 func _process(_delta: float) -> void:

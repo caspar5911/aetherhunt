@@ -4,6 +4,7 @@ extends Node
 
 signal action_pressed(action: StringName)
 signal action_released(action: StringName)
+signal inputs_reset
 
 const Steering := preload("res://simulation/steering.gd")
 
@@ -73,6 +74,7 @@ func release_all() -> void:
 	_aims.clear()
 	for action in _held.keys():
 		release(action)
+	inputs_reset.emit()
 
 
 func _notification(what: int) -> void:

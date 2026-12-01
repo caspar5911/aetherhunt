@@ -25,20 +25,29 @@
 
 ## Task 1: Complete combat rules and lifecycle regression coverage
 Files: `game/simulation/hunter_combat.gd`, `game/simulation/hunt_sim.gd`, `game/content/sword_and_shield.gd`, `game/tests/unit/test_combat.gd`.
-- [ ] Run the inherited check suite and record its actual results.
-- [ ] Add failing behavior tests for five-second area shielding, overflow/expiry, and ultimate self-charge where the inherited implementation misses the contract.
-- [ ] Make the minimum rules changes; run all unit tests and the existing smoke/bot checks.
+- [x] Run the inherited check suite and record its actual results.
+- [x] Add failing behavior tests for five-second area shielding and ultimate self-charge; also verify overflow/expiry.
+- [x] Make the minimum rules changes; run all unit tests and the existing smoke/bot checks.
 
 ## Task 2: Finish touch/presentation integration
 Files: `game/client/input/controls.gd`, `game/client/ui/touch_controls.gd`, `game/client/hunt/hunt_controller.gd`, `game/client/hunter/hunter.gd`, `game/tests/smoke.gd`, new focused scene regression tests if needed.
-- [ ] Reproduce focus-loss/late-release and landing behavior with the real scene and real touch events; pin failures before changing behavior.
-- [ ] Clear canceled gesture ownership and queued intents together, and stop completed leap movement if reproduced.
-- [ ] Verify aim/cancel, gauge, shield, landing, scene restart and subsequent input work end to end.
-- [ ] Inspect an actual rendered frame using available local rendering tools.
+- [x] Reproduce focus-loss/late-release and landing behavior with the real scene and real touch events; pin failures before changing behavior.
+- [x] Clear canceled gesture ownership and queued intents together, and stop completed leap movement.
+- [x] Verify aim/cancel, gauge, shield, landing, scene restart and subsequent input work end to end.
+- [x] Inspect actual rendered frames using available local rendering tools.
 
 ## Task 3: Build and hand off
 Files: `tools/check.sh`, `.github/workflows/checks.yml`, `README.md`, `docs/STATUS.md`, `docs/BACKLOG.md`, `docs/TOOLCHAIN.md`, `docs/TEST_REPORT_P1.md`.
-- [ ] Run the full suite, the five-seed bot playtests and native Android/browser exports.
-- [ ] Verify APK signature and record SHA-256, size and build identity.
-- [ ] Record actual checks, pending device gate and install/playtest instructions; repair stale documentation.
-- [ ] Review the final diff, commit on the isolated branch and leave it available for review without merging or publishing.
+- [x] Run the full suite, the five-seed bot playtests and native Android/browser exports.
+- [x] Verify APK signature and record SHA-256, size and build identity.
+- [x] Record actual checks, pending device gate and install/playtest instructions; repair stale documentation.
+- [x] Commit the reviewed final diff on the isolated branch and leave it available without merging or publishing.
+
+## Execution ledger
+- Task 1: complete. Inherited baseline green; new rules tests first failed five assertions, then passed. Final full run: 23 unit tests, 0 failures.
+- Task 2: complete. Real-scene lifecycle/landing tests failed before repairs; final focused suite 20 checks, 0 failures. Independent review's three Important findings were also reproduced and fixed. Actual Compatibility/llvmpipe frames inspected.
+- Task 3: verification complete. Final five-seed lose/win gate and both exports passed; APK v2/v3 signature verified. Results and remaining phone gate recorded in TEST_REPORT_P1.md.
+- Ruling: continue the existing P1 design and preserve Claude's unfinished work in a sibling worktree; no P2 expansion before the documented device gate. Cost if wrong: the owner can request broader scope after inspecting this playable build.
+- Ruling: vault only the hunted monster; predict solid-scenery restrictions and pull occupied landings back. Full airborne physics deferred to a later measured need; moving-obstacle cases remain a playtest limitation.
+- Ruling: tune ordinary-hit Aether gain to 0.05 after two failing careless-bot seeds; retain perfect-defense and ordinary-break bonuses. Cost if wrong: phone playtests may show the gauge charges too slowly; the value remains data-driven.
+- Final review: no Critical findings; fixed all three Important findings with failing-then-passing regressions and a green full suite. No Minor findings were reported. Shield/guard order and refresh behavior retained and documented.

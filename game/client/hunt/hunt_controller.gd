@@ -18,6 +18,7 @@ var sim: RefCounted
 var hunter: Node3D
 var _pending: Array = []
 var _walk_in_to_attack := false # (attack was tapped out of reach: walk in, then swing once)
+var _arena_radius := 24.0
 
 
 func setup(monster_data: Dictionary, kit: Dictionary, the_hunter: Node3D, seed_value: int, monster_start: Vector2,
@@ -26,6 +27,7 @@ func setup(monster_data: Dictionary, kit: Dictionary, the_hunter: Node3D, seed_v
 	sim.monster.obstacles = obstacles
 	sim.monster.arena_radius = arena_radius
 	sim.camp = camp
+	_arena_radius = arena_radius
 	hunter = the_hunter
 	hunter.combat = sim.hunters[HUNTER_ID]
 	hunter.controller = self
@@ -34,11 +36,22 @@ func setup(monster_data: Dictionary, kit: Dictionary, the_hunter: Node3D, seed_v
 func _ready() -> void:
 	process_physics_priority = -10
 	Controls.action_pressed.connect(_on_action)
+	Controls.inputs_reset.connect(_on_inputs_reset)
 
 
 func _exit_tree() -> void:
 	if Controls.action_pressed.is_connected(_on_action):
 		Controls.action_pressed.disconnect(_on_action)
+	Controls.inputs_reset.disconnect(_on_inputs_reset)
+
+
+func _on_inputs_reset() -> void:
+	_pending.clear()
+	_walk_in_to_attack = false
+	if is_instance_valid(hunter):
+		hunter.approach = false
+		if hunter.combat != null:
+			hunter.combat.queued = &""
 
 
 func _on_action(action: StringName) -> void:
@@ -51,7 +64,11 @@ func _on_action(action: StringName) -> void:
 		&"skill_1", &"skill_2", &"ultimate":
 			# (the aim keeps the drag's length: the ultimate lands that far along its leap range)
 			var screen := Controls.take_aim(action)
-			_pending.append({action = action, aim = world_aim(screen) * clampf(screen.length(), 0.0, 1.0)})
+			var aim := world_aim(screen) * clampf(screen.length(), 0.0, 1.0)
+			if action == &"ultimate":
+				var me := Vector2(hunter.global_position.x, hunter.global_position.z)
+				aim = (ultimate_landing(screen) - me) / float(hunter.combat.kit.ultimate.leap_max)
+			_pending.append({action = action, aim = aim})
 		&"dodge":
 			_walk_in_to_attack = false
 			_pending.append(&"dodge")
@@ -64,6 +81,22 @@ func world_aim(screen: Vector2) -> Vector2:
 	var cam := get_viewport().get_camera_3d()
 	var d := Steering.world_direction(screen.normalized(), cam.global_rotation.y if cam else 0.0)
 	return Vector2(d.x, d.z).normalized()
+
+
+## Resolve the same collision-aware landing for the preview and the local-authority cast.
+## A future online authority must resolve its own world collisions rather than trusting a client's landing.
+func ultimate_landing(screen: Vector2) -> Vector2:
+	var me := Vector2(hunter.global_position.x, hunter.global_position.z)
+	var leap := float(hunter.combat.kit.ultimate.leap_max)
+	var aim := world_aim(screen)
+	var desired := me
+	if aim != Vector2.ZERO:
+		desired += aim * leap * clampf(screen.length(), 0.0, 1.0)
+	else:
+		var to: Vector2 = sim.monster.pos - me
+		if to.length() > 0.01:
+			desired += to.normalized() * clampf(to.length() - float(sim.monster.data.body_radius), 0.0, leap)
+	return hunter.safe_leap_landing(desired, _arena_radius)
 
 
 func monster() -> RefCounted:

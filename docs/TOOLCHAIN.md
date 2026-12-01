@@ -40,10 +40,12 @@ Then set, in Godot's editor settings (`~/.config/godot/editor_settings-4.7.tres`
 
 ## Everyday commands (from the repository root)
 ```bash
-tools/check.sh             # import + unit tests + smoke test (what CI runs)
+tools/check.sh             # import + units + smoke + mobile regressions + one bot seed (what CI runs)
 tools/check.sh --export    # ... + web build (build/web) + Android debug APK (build/android/aetherhunt-debug.apk)
+BOT_SEEDS=7,11,42,99,2026 tools/check.sh --export  # full P1 five-seed balance gate plus builds
 godot --headless --path game -s res://tests/run_tests.gd   # unit tests only
 godot --headless --path game -s res://tests/smoke.gd       # smoke test only
+godot --headless --fixed-fps 60 --path game -s res://tests/p1_regressions.gd
 godot --path game                                          # run the game (needs a display)
 ```
 Install the APK on a phone with USB debugging on: `~/.local/share/aether-tools/android-sdk/platform-tools/adb install -r
@@ -53,3 +55,22 @@ build/android/aetherhunt-debug.apk`, or copy the file to the phone and open it (
 Serve `build/web` (e.g. `python3 -m http.server 8150 --bind 127.0.0.1` inside it) and screenshot it in headless Chrome
 with `--use-angle=swiftshader --enable-unsafe-swiftshader`. This uses the Compatibility renderer and software
 rendering: good for layout and readability, not for performance or Mobile-renderer looks.
+
+## P1 completion verification
+
+Exporter output is retained in `build/logs/export-web.log` and `build/logs/export-android.log`; a failed export prints its log. The check script exits before exports if any gameplay test fails.
+
+For signature verification, invoke the pinned Java directly if it is not on PATH (the `apksigner` shell wrapper may ignore JAVA_HOME):
+```bash
+~/.local/share/aether-tools/jdk17/bin/java -jar \
+  ~/.local/share/aether-tools/android-sdk/build-tools/35.0.1/lib/apksigner.jar \
+  verify --verbose build/android/aetherhunt-debug.apk
+sha256sum build/android/aetherhunt-debug.apk
+```
+
+With a working local display/graphics driver, capture four actual rendered P1 states:
+```bash
+godot --path game --rendering-method gl_compatibility --audio-driver Dummy \
+  --fixed-fps 60 -s res://tests/capture_p1.gd
+```
+Output: `build/verification/*.png`. This was exercised under WSLg with Mesa llvmpipe software rendering. It verifies rendered state and layout only. Physical Android installation, performance, heat and touch feedback remain unrun; see `PLAYTEST_P1.md` and `TEST_REPORT_P1.md`.

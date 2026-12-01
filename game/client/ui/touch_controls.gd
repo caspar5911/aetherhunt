@@ -95,7 +95,7 @@ func _input(event: InputEvent) -> void:
 		if t.pressed:
 			_touch_down(t.index, t.position)
 		else:
-			_touch_up(t.index, t.position)
+			_touch_up(t.index, t.position, t.canceled)
 		queue_redraw()
 	elif event is InputEventScreenDrag:
 		var d := event as InputEventScreenDrag
@@ -141,10 +141,10 @@ func _touch_down(index: int, p: Vector2) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _touch_up(index: int, p: Vector2) -> void:
+func _touch_up(index: int, p: Vector2, canceled: bool = false) -> void:
 	if index == _aim_finger:
 		_aim_pos = p
-		var cancelled := _over_cancel(p)
+		var cancelled := canceled or _over_cancel(p)
 		var dir := _aim_dir()
 		var action := _aim_action
 		_aim_finger = -1
@@ -230,11 +230,22 @@ func _enter_tree() -> void:
 	# (held highlights follow keyboard and gamepad presses too; redrawn only when something changes, not every frame)
 	Controls.action_pressed.connect(_on_action_changed)
 	Controls.action_released.connect(_on_action_changed)
+	Controls.inputs_reset.connect(_on_inputs_reset)
 
 
 func _exit_tree() -> void:
 	Controls.action_pressed.disconnect(_on_action_changed)
 	Controls.action_released.disconnect(_on_action_changed)
+	Controls.inputs_reset.disconnect(_on_inputs_reset)
+
+
+## A paused app may never receive the old fingers' release events. Forget their ownership and any unfinished cast.
+func _on_inputs_reset() -> void:
+	_stick_finger = -1
+	_button_fingers.clear()
+	_aim_finger = -1
+	_aim_action = &""
+	queue_redraw()
 
 
 func _on_action_changed(_action: StringName) -> void:

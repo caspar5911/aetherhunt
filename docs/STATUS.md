@@ -1,45 +1,30 @@
 # Status
-Updated: 2026-12-01 | Milestone: **P1 Big-monster slice: built and bot-tested; device playtest pending**
+Updated: 2026-12-01 | Milestone: **P1 implemented and verified locally; physical Android playtest pending**
 
-## What exists and was actually verified
-### P0 (foundation)
-- Godot 4.7.2-stable project; input layer (touch, keys, gamepad); floating joystick + MOBA button arc; hunter
-  movement; camera (lock-on in P0, replaced by auto-target in P1-11); greybox Emerald Forest clearing; Android debug APK (arm64, target SDK 36, signed and
-  verified); web build for visual checks; CI.
+## Current branch and handoff
+- Completion work: `codex/p1-completion`, worktree `/home/casparlzk/projects/aetherhunt-p1-completion`.
+- Based on `p1-bristleback` at `aebec8b`; copied its 15 in-progress files into this isolated worktree before editing. Claude's worktree was left untouched. `main` is not automatically updated.
+- Scope: finish the existing P1 Sword and Shield versus Bristleback slice. P2 town, crafting, essences and online work remain gated by the owner's device playtest.
 
-### P1 (Sword and Shield vs the Bristleback)
-- **Combat simulation** (pure rules, fixed 60 Hz tick, seeded): hit zones on five parts, tusk and mane breaks,
-  stagger (threshold grows), rage (faster, Triple Charge then exhausted), death; Charge (locks direction, no homing),
-  Tusk Sweep (shorter with broken tusks), Stomp; a calm opening (grazes until you come within 11 m or hit it).
-- **Sword and Shield:** 3-hit chain, Cleave, Shield Charge, guard, perfect guard (Resolve), two-charge dodge with
-  i-frames and perfect dodge, flinch, downed → back to camp, 3 faints.
-- **Shown:** greybox Bristleback posing per state, ground warnings that fill up during each wind-up, hit feedback
-  (numbers, sparks, part-break banners, hit-stop, shake, red flash), HUD (monster bar with rage, hunter health,
-  Resolve, faints, end screen with time and parts broken, Hunt again), cooldown rings on the buttons.
-- **MOBA controls (owner feedback, ADR 0003):** auto-target (no LOCK button), fixed camera, hold ATTACK to keep
-  attacking (walks in when out of reach), skills tap = assisted / drag = aim with a blue ground shape from the real
-  hitbox / ✕ = cancel, thumb-sized buttons (ATTACK about 24% of the screen height), ULT dimmed until built.
-- **Tests:** unit tests **19 passed**; smoke test **56 checks passed** (movement, dodges, auto-target, boundary,
-  buttons on screen / not overlapping / big enough on a 1280×720 screen, strikes, cooldowns, HUD; through real touch events: a Cleave
-  dragged right strikes right, cancel spends nothing, holding ATTACK walks in 9.2 → 3.1 m and swings 7 times, the
-  camera never turns; telegraph before every hit; no stuck inputs).
-- **Bot playtests (5 seeds, with the MOBA controls):** the **careless bot (holds ATTACK, never dodges) lost every
-  time** (3 faints at 78–79 s, Cleave 9 times a fight); the **skilled bot (reads telegraphs, drag-aims Shield Charge) won every time** in
-  103–152 s with no hits taken. Balance from the first bot run: Bristleback HP 2400 → 3000, damage +20–25%.
-  The bots run about 20× faster than real time; one seed runs in `tools/check.sh` and CI.
-- **Browser check** (software rendering): the fight renders; telegraph arc, target ring, HUD and cooldown rings
-  seen; after the MOBA change: the new button layout, the blue Cleave aim and the red ✕ cancel state seen. It showed
-  three problems, fixed (the aim shape showed while knocked out): the monster charged while the game was still loading (now the calm opening)
-  and trees hid the hunter near the edge (the camera now stays inside the tree line).
+## What exists
+- Native Godot 4.7.2 project; greybox forest, hunter, Bristleback; touch/keyboard/gamepad input; fixed camera and auto-target.
+- Combat rules independent of presentation: three-hit chain, Cleave, Shield Charge, guard/perfect guard, two-charge dodge/perfect dodge, breakable parts, stagger, rage, knockouts and hunt restart.
+- Bulwark Slam: earned Aether gauge, ready glow, assisted tap or distance-sensitive aimed leap, landing preview, damage/stagger/interrupt, shockwave and five-second area shield for living hunters. No self-charge from ultimate hits or breaks.
+- Lifecycle and landing fixes: OS-canceled touches, focus/pause resets, both levels of buffered input, joystick reuse, prior dodge steering and post-leap slide. Leap vaults the monster, respects solid scenery and avoids occupied destinations (ADR 0004).
+- Local browser build and signed arm64 Android debug APK; check script and CI run units, smoke, focused regressions and a bot seed.
 
-## Not verified yet
-- **On a real phone:** touch feel, the 0.15 s perfect-dodge and perfect-guard windows (touch latency may need wider
-  windows: they are data in `content/sword_and_shield.gd`), readability of telegraphs, FPS and heat (P0-09/10, P1-10).
-- The Mobile renderer's look; real animation (greybox boxes and procedural poses only).
-- The ultimate (Bulwark Slam, P1-09) is not built yet.
+## Fresh verification in this completion session
+- Full `BOT_SEEDS=7,11,42,99,2026 tools/check.sh --export`: **exit 0**.
+- **23 unit tests, 0 failures; 62 smoke checks, 0 failures; 20 focused scene regression checks, 0 failures**.
+- Five seeds (7, 11, 42, 99, 2026): careless bot lost all five; skilled bot won all five in 109.8-152.0 simulated seconds, without faints. Seed 42 took one charge hit; the others took no hits. These are scripted balance checks, not human playtests.
+- Android APK built: `build/android/aetherhunt-debug.apk`, 28,598,064 bytes. Signature v2/v3 verified; target SDK 36, minimum SDK 24, arm64-v8a.
+- Four actual rendered captures in `build/verification/`: ultimate ready, aim, leap and slam/shield. Compatibility renderer under WSLg/Mesa llvmpipe; not Android GPU or performance evidence.
+- An independent static review found three additional lifecycle/collision gaps; each was reproduced with a failing scene regression and fixed. See `docs/TEST_REPORT_P1.md` for commands, failures repaired, APK checksum and limits.
 
-## Blockers
-None. The owner's phone playtest is the gate for P1.
+## Still pending
+- P0-09/P0-10/P1-10: actual APK installation, touch feel, readability, Mobile vs Compatibility comparison, FPS/frame times and a 20-minute heat session on real Android hardware. Use `docs/PLAYTEST_P1.md`; 3-5 testers should want another hunt before P2.
+- Art remains greybox with procedural poses. MotionBricks evaluation and finished animation are not completed or claimed; no external models, paid tools or sample motions were added.
+- Android packaging tools report an optional themed launcher-icon resource warning; build and signature verification pass. Check launcher appearance on the target phone before release work.
 
-## Next
-P1-09 (the ultimate), then P2 per BACKLOG once the owner's playtest says the fight is fun.
+## Next action
+Install this branch's APK on the owner's phone, record the checklist and address observed P1 issues. Begin P2 only after the owner approves the playtest gate. Multiplayer and production deployment are not implemented.

@@ -33,6 +33,8 @@ var _swing: Tween
 var _swing_paused_until := 0
 var _leap_t := -1.0 # (seconds into Bulwark Slam's leap; -1 = not leaping)
 var _shield_bubble: MeshInstance3D
+var _body_shape: CollisionShape3D
+var _leap_over: PhysicsBody3D
 
 
 func _ready() -> void:
@@ -56,6 +58,11 @@ func on_sim_event(e: Dictionary) -> void:
 			_play_swing(e.move, int(e.get(&"step", 0)))
 			if e.move == &"bulwark_slam":
 				_leap_t = 0.0
+				_dodge_left = 0.0
+				_knockback = Vector3.ZERO
+				if target is PhysicsBody3D:
+					_leap_over = target
+					add_collision_exception_with(_leap_over)
 		&"shielded":
 			_shield_bubble.visible = true
 		&"shield_absorbed":
@@ -63,6 +70,11 @@ func on_sim_event(e: Dictionary) -> void:
 		&"strike":
 			if e.move == &"bulwark_slam":
 				_leap_t = -1.0
+				velocity.x = 0.0
+				velocity.z = 0.0
+				if is_instance_valid(_leap_over):
+					remove_collision_exception_with(_leap_over)
+				_leap_over = null
 		&"hit", &"guarded":
 			_knockback = Vector3(e.knockback.x, 0.0, e.knockback.y)
 			_flash(Color(1.0, 0.35, 0.3) if e.type == &"hit" else Color(0.8, 0.85, 1.0))
@@ -89,6 +101,41 @@ func _stick_direction() -> Vector3:
 	var cam := get_viewport().get_camera_3d()
 	var yaw := cam.global_rotation.y if cam else 0.0
 	return Steering.world_direction(Controls.get_move(), yaw)
+
+
+## Vault the hunted monster, but not scenery or the arena wall, and never finish inside a collider.
+## Preview and cast both use this query. Body physics applies the same exception only during the leap.
+func safe_leap_landing(desired: Vector2, arena_radius: float) -> Vector2:
+	var start := Vector2(global_position.x, global_position.z)
+	var end := desired.limit_length(arena_radius - 0.5)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = _body_shape.shape
+	query.transform = _body_shape.global_transform
+	query.transform.origin.y += 0.05 # Ignore the floor the grounded capsule is already standing on.
+	query.margin = 0.02
+	var excluded: Array[RID] = [get_rid()]
+	if target is PhysicsBody3D:
+		excluded.append(target.get_rid())
+	query.exclude = excluded
+	var motion := end - start
+	query.motion = Vector3(motion.x, 0, motion.y)
+	var space := get_world_3d().direct_space_state
+	var sweep := space.cast_motion(query)
+	if not sweep.is_empty() and sweep[0] < 1.0:
+		end = start + motion * maxf(0.0, sweep[0] - 0.01)
+	# The route may cross the monster; the destination must be unoccupied, including by the monster.
+	query.exclude = [get_rid()]
+	query.motion = Vector3.ZERO
+	var base := _body_shape.global_transform
+	base.origin.y += 0.05
+	var steps := maxi(1, ceili(start.distance_to(end) / 0.1))
+	for i in range(steps + 1):
+		var candidate := end.lerp(start, float(i) / steps)
+		query.transform = base
+		query.transform.origin += Vector3(candidate.x - start.x, 0, candidate.y - start.y)
+		if space.intersect_shape(query, 1).is_empty():
+			return candidate
+	return start
 
 
 func _physics_process(delta: float) -> void:
@@ -188,6 +235,7 @@ func _flash(c: Color) -> void:
 
 func _build_body() -> void:
 	var shape := CollisionShape3D.new()
+	_body_shape = shape
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.4
 	capsule.height = 1.8

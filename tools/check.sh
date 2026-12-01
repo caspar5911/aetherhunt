@@ -15,16 +15,26 @@ echo "== unit tests"
 "$GODOT" --headless --path game -s res://tests/run_tests.gd
 echo "== smoke test"
 "$GODOT" --headless --path game -s res://tests/smoke.gd
+echo "== P1 mobile and ultimate regressions"
+"$GODOT" --headless --fixed-fps 60 --path game -s res://tests/p1_regressions.gd
 echo "== bot playtest (careless must lose, skilled must win)"
 "$GODOT" --headless --fixed-fps 60 --path game -s res://tests/bot_hunt.gd -- "seeds=${BOT_SEEDS:-7}"
 
 if [[ "${1:-}" == "--export" ]]; then
-  mkdir -p build/web build/android
+  mkdir -p build/web build/android build/logs
+  # Preserve diagnostics when an exporter fails; suppressed logs previously made failures opaque.
+  export_build() {
+    local preset="$1" output="$2" log="$3"
+    if ! "$GODOT" --headless --path game --export-debug "$preset" "$output" >"$log" 2>&1; then
+      cat "$log"
+      return 1
+    fi
+  }
   echo "== web build"
-  "$GODOT" --headless --path game --export-debug "Web" ../build/web/index.html >/dev/null 2>&1
+  export_build "Web" ../build/web/index.html build/logs/export-web.log
   test -s build/web/index.pck
   echo "== android debug apk"
-  "$GODOT" --headless --path game --export-debug "Android" ../build/android/aetherhunt-debug.apk >/dev/null 2>&1
+  export_build "Android" ../build/android/aetherhunt-debug.apk build/logs/export-android.log
   test -s build/android/aetherhunt-debug.apk
   ls -la build/web/index.pck build/android/aetherhunt-debug.apk
 fi

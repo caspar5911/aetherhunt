@@ -26,5 +26,5 @@ jobs:
           python3 -c "import zipfile; zipfile.ZipFile('${zip}').extractall('.')"
           chmod +x "Godot_v${GODOT_VERSION}_linux.x86_64"
           echo "GODOT=$PWD/Godot_v${GODOT_VERSION}_linux.x86_64" >> "$GITHUB_ENV"
-      - name: Import, unit tests, smoke test
+      - name: Import, unit tests, smoke, mobile regressions and bot playtest
         run: tools/check.sh

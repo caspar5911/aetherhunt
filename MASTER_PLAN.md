@@ -1,7 +1,7 @@
 # Aetherhunt — Master game design and engineering plan
-Status: Proposed baseline **v0.2** (supersedes v0.1) | Android-first | Documentation only, no code yet
+Status: Accepted direction **v0.2** (supersedes v0.1; ADR 0001) | Android-first | P1 implemented; see docs/STATUS.md for current verification and device gate
 
-> **Owner decision needed:** v0.2 makes the first shippable game an **online co-op big-monster hunting game**: hunt
+> **Accepted direction (ADR 0001):** v0.2 makes the first shippable game an **online co-op big-monster hunting game**: hunt
 > huge monsters with friends across large open maps, using MOBA-style touch controls, and wear what you hunt. MMO
 > features (a shared social town, shared zones and world events, guilds, trading) become later stages unlocked by
 > evidence. Rationale and alternatives: [docs/adr/0001-direction-v0.2.md](docs/adr/0001-direction-v0.2.md). Every

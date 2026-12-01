@@ -28,9 +28,9 @@ const DATA := {
 	# Ultimate, Bulwark Slam. No mana: an Aether gauge (0..100) fills by fighting well: damage dealt, perfect dodges and
 	# guards, part breaks (never by waiting). Full: drag to aim a landing spot (tap = at the monster), leap
 	# (invulnerable), slam: big damage and stagger in a circle, interrupts any wind-up, and a shield on the hunter.
-	ultimate = {aether_max = 100.0, per_damage = 0.08, per_perfect = 15.0, per_break = 15.0,
+	ultimate = {aether_max = 100.0, per_damage = 0.05, per_perfect = 15.0, per_break = 15.0,
 		leap_max = 6.0, leap_time = 0.45, recovery = 0.45, radius = 3.4, offset = 0.0, damage = 190, stagger = 170,
-		shield = 45.0, shield_time = 6.0},
+		shield = 45.0, shield_time = 5.0},
 	downed_time = 15.0,
 	faints_allowed = 3,
 }

@@ -35,12 +35,15 @@ func step(inputs: Dictionary) -> Array:
 	if result != &"":
 		return events
 	tick += 1
+	# Sample every body before resolving actions, so ally shielding uses this tick's positions regardless of ID order.
+	for hid in hunters:
+		var inp: Dictionary = inputs.get(hid, {})
+		hunters[hid].pos = inp.get(&"pos", hunters[hid].pos)
+		hunters[hid].facing = (inp.get(&"facing", hunters[hid].facing) as Vector2).normalized()
 	# hunters: position, facing, actions; strikes land on the monster
 	for hid in hunters:
 		var h = hunters[hid]
 		var inp: Dictionary = inputs.get(hid, {})
-		h.pos = inp.get(&"pos", h.pos)
-		h.facing = (inp.get(&"facing", h.facing) as Vector2).normalized()
 		if h.is_downed():
 			if tick >= h.downed_until:
 				h.return_to_camp()
@@ -48,13 +51,16 @@ func step(inputs: Dictionary) -> Array:
 			continue
 		var actions: Array[StringName] = []
 		var aim := Vector2.ZERO
-		var aim_reach := 1.0 # (how far along the leap range an aimed ultimate lands, 0..1: the drag's length)
+		var ultimate_aim := Vector2.ZERO
+		var has_ultimate_aim := false
 		for a in inp.get(&"actions", []):
 			if a is Dictionary:
 				actions.append(StringName(a.action))
+				if a.action == &"ultimate" and a.get(&"aim") is Vector2:
+					ultimate_aim = (a.aim as Vector2).limit_length(1.0)
+					has_ultimate_aim = true # An explicit zero means land in place; a plain action is assisted.
 				if a.get(&"aim") is Vector2 and (a.aim as Vector2).length() > 0.01:
 					aim = (a.aim as Vector2).normalized()
-					aim_reach = clampf((a.aim as Vector2).length(), 0.0, 1.0)
 			else:
 				actions.append(StringName(a))
 		if bool(inp.get(&"attack_held", false)) and h.state == &"idle" and not actions.has(&"attack") \
@@ -62,8 +68,8 @@ func step(inputs: Dictionary) -> Array:
 			actions.append(&"attack")
 		if actions.has(&"ultimate"):
 			var leap := float(h.kit.ultimate.leap_max)
-			if aim != Vector2.ZERO:
-				h.ult_target = h.pos + aim * leap * aim_reach
+			if has_ultimate_aim:
+				h.ult_target = h.pos + ultimate_aim * leap
 			else:
 				# (tap: land just short of the monster's body, within the leap range)
 				var to: Vector2 = monster.pos - h.pos
@@ -85,9 +91,17 @@ func step(inputs: Dictionary) -> Array:
 		for e in h.step(tick, actions, bool(inp.get(&"guard", false))):
 			events.append(e)
 			if e.type == &"strike":
+				if e.move == &"bulwark_slam":
+					for ally in hunters.values():
+						if not ally.is_downed() and Geo.touches(e.shape, ally.pos, 0.0):
+							ally.shield_hp = float(h.kit.ultimate.shield)
+							ally.shield_until = tick + HunterCombat.ticks(float(h.kit.ultimate.shield_time))
+							events.append({type = &"shielded", hunter = ally.id, amount = ally.shield_hp})
 				for r in monster.take_strike(e, tick):
 					events.append(r)
-					if r.type == &"part_hit" and e.move != &"bulwark_slam": # (the ultimate never charges itself)
+					if e.move == &"bulwark_slam":
+						continue # The ultimate never charges itself, even when it breaks a part.
+					if r.type == &"part_hit":
 						h.gain_aether(float(r.damage) * float(h.kit.ultimate.per_damage))
 					elif r.type == &"part_broken":
 						h.gain_aether(float(h.kit.ultimate.per_break))

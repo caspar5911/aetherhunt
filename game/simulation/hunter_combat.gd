@@ -133,10 +133,6 @@ func step(tick: int, actions: Array, guard_held: bool) -> Array:
 				state_until = tick + ticks(float(move.recovery))
 			&"dash":
 				events.append(_strike(tick))
-				if move.name == &"bulwark_slam":
-					shield_hp = float(move.shield)
-					shield_until = tick + ticks(float(move.shield_time))
-					events.append({type = &"shielded", hunter = id, amount = shield_hp})
 				state = &"recover"
 				state_until = tick + ticks(float(move.recovery))
 			&"recover", &"flinch":

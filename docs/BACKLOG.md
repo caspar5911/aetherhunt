@@ -27,7 +27,7 @@ device checks prove them. Design details: docs/GDD.md (section 12 lists scope pe
 | P1-06 | Downed and revive | downed at 0 HP, back to camp after 15 s solo; 3 faints end the hunt | ✅ |
 | P1-07 | Hunt flow | start, win (monster down) and lose screens; restart | ✅ |
 | P1-08 | Bot playtest | careless bot must lose, skilled bot must win, through the input layer only; no stuck states; fight length, faints and hits per attack logged | ✅ (5 seeds; 1 in CI) |
-| P1-09 | Ultimate: Bulwark Slam | charges from hits and perfect dodges; area stagger and shield | 💤 end of P1 |
+| P1-09 | Ultimate: Bulwark Slam | charges from hits and perfect defenses; aimed leap, area stagger and five-second shield; cancel, lifecycle and collision regressions | ✅ implementation; physical feel covered by P1-10 |
 | P1-11 | MOBA controls (owner feedback) | auto-target (no LOCK), fixed camera, hold ATTACK walks in and keeps swinging, drag-to-aim skills with a ground indicator from the real hitbox, ✕ cancel spends nothing, thumb-sized buttons that never overlap; smoke + bots | ✅ |
 | P1-10 | Playtest gate | 3–5 testers on a physical phone want to fight again | ⏳ owner |
 
