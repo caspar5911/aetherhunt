@@ -1,6 +1,13 @@
 # Status
 Updated: 2026-12-02 | Milestone: **Playable combat preview v0.2.0-mf1 released; durable progression under review/fixes; physical Android playtest pending**
 
+## Owner direction (2026-12-02): combat first
+"This game is about killing and collecting loot and upgrading and repeating; the fun part is the combat; only take
+the monsters from Monster Hunter." Consequences: carving is replaced by loot on the ground (walk over it; v0.3.1-mf4).
+**Dropped from the plan:** tracks, gathering nodes and expedition mode (Task 4 slices 3–4). Next: shorten the walk
+to the fight, replace flee-and-sleep downtime with more fighting, and add more to fight and collect (monster
+variants and tiers, loot rarity, a quick hunt-again loop), then online co-op (Task 5).
+
 ## Handover to Claude (2026-12-02)
 The owner asked Claude to take over from Codex (Codex ran low on quota mid-Task 3). Claude continues on
 `claude/mechanics-foundation`, branched from Codex's last commit `38a70e1` (pushed, with `codex/mechanics-foundation`
