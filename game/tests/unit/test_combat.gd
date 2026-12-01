@@ -1,0 +1,197 @@
+extends "res://tests/test_case.gd"
+## The combat rules: geometry, the Bristleback's data, the Sword and Shield kit, and whole-hunt behaviour.
+
+const Geo := preload("res://simulation/geometry.gd")
+const Bristleback := preload("res://content/bristleback.gd")
+const SnS := preload("res://content/sword_and_shield.gd")
+const HunterCombat := preload("res://simulation/hunter_combat.gd")
+const MonsterSim := preload("res://simulation/monster_sim.gd")
+const HuntSim := preload("res://simulation/hunt_sim.gd")
+
+
+func test_geometry_shapes() -> void:
+	var c := Geo.circle(Vector2.ZERO, 2.0)
+	check(Geo.touches(c, Vector2(2.4, 0), 0.5), "circle touches a circle at its edge")
+	check(not Geo.touches(c, Vector2(3.0, 0), 0.5), "circle misses a far circle")
+	var s := Geo.sector(Vector2.ZERO, Vector2(0, -1), 3.0, deg_to_rad(45.0))
+	check(Geo.touches(s, Vector2(0, -2.5), 0.3), "sector hits straight ahead")
+	check(Geo.touches(s, Vector2(1.5, -1.6), 0.3), "sector hits inside its angle")
+	check(not Geo.touches(s, Vector2(0, 2.0), 0.3), "sector misses behind")
+	check(not Geo.touches(s, Vector2(2.5, 0.0), 0.3), "sector misses to the side")
+	var l := Geo.lane(Vector2.ZERO, Vector2(1, 0), 10.0, 1.2)
+	check(Geo.touches(l, Vector2(5, 1.0), 0.45), "lane hits inside its width")
+	check(not Geo.touches(l, Vector2(5, 2.0), 0.45), "a step to the side is out of the lane")
+	check(not Geo.touches(l, Vector2(-2, 0), 0.45), "lane misses behind its start")
+	check(Geo.to_world(Vector2(1, 1), Vector2(0, -1), Vector2(1, 2)).distance_to(Vector2(2, -1)) < 0.001, "local to world (right +x, forward -z)")
+
+
+func test_content_is_fair_and_complete() -> void:
+	check_eq(Bristleback.problems(), [] as Array[String], "Bristleback data problems")
+	var charge: Dictionary = Bristleback.DATA.attacks.charge
+	# (the charge must be dodgeable sideways: a dodge moves 4 m, clearing half the lane plus the hunter's body)
+	var dodge_distance := 4.0
+	check(dodge_distance > float(charge.half_width) + HuntSim.HUNTER_RADIUS + 0.5, "a sideways dodge clears the charge lane")
+	# (and you can run out of it before it starts: half lane + body at run speed within the wind-up)
+	check((float(charge.half_width) + HuntSim.HUNTER_RADIUS) / 5.5 < float(charge.windup) / float(Bristleback.DATA.rage_speed),
+		"running sideways also escapes the charge, even in rage")
+
+
+func test_basic_chain_strikes_in_order_and_resets() -> void:
+	var h := HunterCombat.new(SnS.DATA, 1)
+	var strikes: Array = []
+	var t := 0
+	for i in 3:
+		var acts: Array = [&"attack"]
+		for k in 25: # (the next press comes inside the chain window, as a player would tap)
+			t += 1
+			for e in h.step(t, acts if k == 0 else [], false):
+				if e.type == &"strike":
+					strikes.append(e)
+			acts = []
+	check_eq(strikes.size(), 3, "three strikes")
+	if strikes.size() == 3:
+		check(strikes[2].damage > strikes[0].damage, "the third hit is the strongest")
+	# after a long pause the chain starts again from the first hit
+	t += 120
+	var again: Array = []
+	for k in 30:
+		t += 1
+		for e in h.step(t, [&"attack"] if k == 0 else [], false):
+			if e.type == &"strike":
+				again.append(e)
+	check(not again.is_empty() and is_equal_approx(again[0].damage, strikes[0].damage), "the chain resets after a pause")
+
+
+func test_skills_have_cooldowns() -> void:
+	var h := HunterCombat.new(SnS.DATA, 1)
+	var refused := 0
+	var strikes := 0
+	for t in range(1, 120):
+		for e in h.step(t, [&"skill_1"] if t == 1 or t == 60 else [], false):
+			refused += 1 if e.type == &"refused" else 0
+			strikes += 1 if e.type == &"strike" else 0
+	check_eq(strikes, 1, "one Cleave")
+	check_eq(refused, 1, "the second Cleave is refused while on cooldown")
+
+
+func test_dodge_i_frames_and_perfect_dodge() -> void:
+	var h := HunterCombat.new(SnS.DATA, 1)
+	var hit := {name = &"tusk_sweep", damage = 26.0, knockback = 4.0}
+	h.step(100, [&"dodge"], false)
+	var r: Dictionary = h.receive_hit(hit, Vector2(0, -3), 103)
+	check_eq(r.type, &"perfect_dodge", "a hit right after the dodge starts is a perfect dodge")
+	check_eq(h.hp, h.max_hp, "no damage")
+	var h2 := HunterCombat.new(SnS.DATA, 2)
+	var r2: Dictionary = h2.receive_hit(hit, Vector2(0, -3), 50)
+	check_eq(r2.type, &"hit", "without a dodge it hits")
+	check_near(h2.hp, h2.max_hp - 26.0, 0.01, "full damage")
+
+
+func test_guard_and_perfect_guard_build_resolve() -> void:
+	var h := HunterCombat.new(SnS.DATA, 1)
+	h.facing = Vector2(0, -1)
+	h.pos = Vector2.ZERO
+	h.step(10, [], true) # (guard starts at tick 10)
+	var hit := {name = &"tusk_sweep", damage = 40.0, knockback = 4.0}
+	var r: Dictionary = h.receive_hit(hit, Vector2(0, -3), 12)
+	check_eq(r.type, &"perfect_guard", "a guard raised just before the hit is perfect")
+	check_eq(h.resolve, 1, "a perfect guard gives Resolve")
+	for t in range(11, 40):
+		h.step(t, [], true)
+	var r2: Dictionary = h.receive_hit(hit, Vector2(0, -3), 40)
+	check_eq(r2.type, &"guarded", "a held guard blocks")
+	check_near(h.hp, h.max_hp - 40.0 * 0.25, 0.01, "a block takes a quarter")
+	var r3: Dictionary = h.receive_hit(hit, Vector2(0, 3), 41)
+	check_eq(r3.type, &"hit", "a guard does not cover the back")
+
+
+func test_strikes_land_on_the_closest_part_and_break_it() -> void:
+	var m := MonsterSim.new(Bristleback.DATA, 1, Vector2.ZERO)
+	m.facing = Vector2(0, 1) # (facing +z: the tusks are at +z)
+	var at_tusks := Geo.sector(Vector2(0, 5.5), Vector2(0, -1), 2.5, deg_to_rad(40.0))
+	var broke := false
+	for i in 30:
+		for e in m.take_strike({hunter = 1, shape = at_tusks, damage = 40.0, stagger = 0.0}, i):
+			if e.type == &"part_hit":
+				check_eq(e.part, &"tusks", "a strike from the front lands on the tusks")
+			if e.type == &"part_broken":
+				broke = true
+				check_eq(e.part, &"tusks")
+		if broke:
+			break
+	check(broke, "enough damage breaks the tusks")
+	check(m.attack_shape(&"tusk_sweep").radius < float(Bristleback.DATA.attacks.tusk_sweep.radius), "broken tusks shorten the sweep")
+	var from_behind := Geo.sector(Vector2(0, -4.5), Vector2(0, 1), 2.5, deg_to_rad(40.0))
+	var parts: Array = []
+	for e in m.take_strike({hunter = 1, shape = from_behind, damage = 10.0, stagger = 0.0}, 100):
+		if e.type == &"part_hit":
+			parts.append(e.part)
+	check_eq(parts, [&"tail"], "a strike from behind lands on the tail")
+
+
+func test_stagger_rage_and_death() -> void:
+	var m := MonsterSim.new(Bristleback.DATA, 1, Vector2.ZERO)
+	var shape := Geo.circle(Vector2(0, 2.0), 1.0)
+	var kinds := {}
+	for i in 400:
+		for e in m.take_strike({hunter = 1, shape = shape, damage = 30.0, stagger = 40.0}, i):
+			kinds[e.type] = kinds.get(e.type, 0) + 1
+		m.step(i, [])
+		if m.state == &"dead":
+			break
+	check(kinds.has(&"staggered"), "stagger damage staggers it")
+	check(kinds.has(&"enraged"), "damage enrages it")
+	check(kinds.has(&"monster_dead"), "enough damage defeats it")
+	check(kinds.get(&"monster_dead", 0) == 1, "it dies once")
+
+
+func test_monster_attacks_a_hunter_in_reach_with_a_telegraph_first() -> void:
+	var m := MonsterSim.new(Bristleback.DATA, 3, Vector2.ZERO)
+	var hunter := [{id = 1, pos = Vector2(0, 3.0), radius = 0.45, alive = true}]
+	var first_telegraph := -1
+	var first_hit := -1
+	for t in range(1, 600):
+		for e in m.step(t, hunter):
+			if e.type == &"telegraph" and first_telegraph < 0:
+				first_telegraph = t
+			if e.type == &"monster_hits" and first_hit < 0:
+				first_hit = t
+		if first_hit > 0:
+			break
+	check(first_telegraph > 0 and first_hit > first_telegraph, "it telegraphs before it hits")
+	check(first_hit - first_telegraph >= 30, "at least half a second of warning (%d ticks)" % (first_hit - first_telegraph))
+
+
+func test_the_charge_does_not_home() -> void:
+	var m := MonsterSim.new(Bristleback.DATA, 5, Vector2.ZERO)
+	m.facing = Vector2(0, 1)
+	var events: Array = []
+	m._begin(0, &"charge", 0.95, events)
+	var t := 0
+	while m.state == &"windup":
+		t += 1
+		m.step(t, [{id = 1, pos = Vector2(0, 12), radius = 0.45, alive = true}])
+	var locked := m.facing
+	for k in 20:
+		t += 1
+		m.step(t, [{id = 1, pos = Vector2(8, 12), radius = 0.45, alive = true}]) # (the hunter steps aside)
+	check(m.facing.distance_to(locked) < 0.0001, "the charge keeps its direction once it starts")
+
+
+func test_hunts_are_deterministic() -> void:
+	var a := _scripted_hunt(42)
+	var b := _scripted_hunt(42)
+	check_eq(a, b, "same seed and inputs give the same hunt")
+	check(a != _scripted_hunt(43), "a different seed gives a different hunt")
+
+
+func _scripted_hunt(seed_value: int) -> String:
+	var hunt := HuntSim.new(Bristleback.DATA, SnS.DATA, [1], seed_value, Vector2(0, -6))
+	var log := PackedStringArray()
+	for t in 1200:
+		var acts: Array = [&"attack"] if t % 20 == 0 else []
+		if t % 90 == 45:
+			acts.append(&"dodge")
+		for e in hunt.step({1: {pos = Vector2(0, 2) + Vector2(sin(t * 0.01) * 3.0, 0), facing = Vector2(0, -1), actions = acts, guard = false}}):
+			log.append("%d:%s" % [hunt.tick, e.type])
+	return ",".join(log)
