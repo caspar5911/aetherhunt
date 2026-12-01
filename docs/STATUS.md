@@ -13,7 +13,21 @@ notes (`.superpowers/sdd/…`) stay untracked by design.
 - **Released [v0.2.1-mf2](https://github.com/caspar5911/aetherhunt/releases/tag/v0.2.1-mf2)** (hunt rewards, Forge,
   saved gear): full `tools/check.sh --export` exit 0; 5 bot seeds (careless lost all, skilled won all, 104–135 s);
   APK SHA-256 `d2d0b3cf…a22106`, matching the uploaded asset.
-- **Next:** Task 4 (connected open-map hunt loop), then Task 5 (transport: ENet/DTLS candidate per NETWORK_SPIKE).
+- **Task 4 in progress (open map):**
+  - Slice 1 `6e2622b`: a world object (`simulation/world_map.gd`; the clearing is exactly the old circle, the
+    Emerald Forest is five areas joined by paths) used by the solo client, the simulation and the authority (world
+    id in config); every circle assumption replaced; MultiMesh forest view; `tests/open_world.gd`.
+  - Slice 2 `c54a4f6`: roaming, path routing, losing interest, fleeing to the nest and capped resting, a camp that
+    is safe both ways (the forest bots found a hit-from-camp loophole), edge arrow and area name. Start hunt defaults
+    to the forest. Forest bots (5 seeds): careless lost all, skilled won all in 87–147 s; clearing bot times are
+    identical to before. One forest seed runs in `check.sh`.
+  - **Released [v0.3.0-mf3](https://github.com/caspar5911/aetherhunt/releases/tag/v0.3.0-mf3)** (APK SHA-256
+    `9ae0f18f…0185`, matching the upload).
+  - Remaining: slice 3 tracks, gathering and an interact action through the authority (protocol bump; world id in
+    snapshots; `gather:<node>` in the operation-length rule), slice 4 expedition mode.
+- **Then:** Task 5 (co-op client, lobby, transport: ENet/DTLS candidate per NETWORK_SPIKE).
+- Codex's worktree (`~/projects/aetherhunt-p1-completion`) still sits on `codex/mechanics-foundation` at `38a70e1`.
+  If Codex is restarted on Aetherhunt, point it at `claude/mechanics-foundation` so two agents do not diverge.
 
 ## Latest owner direction: mechanics first
 The owner confirmed online co-op belongs in the core foundation and accepted 1–4-player party copies of freely explorable maps, persistent progression and authoritative co-op. A shared social town remains later. See ADR 0005 and `CORE_MECHANICS_AUDIT.md`.
