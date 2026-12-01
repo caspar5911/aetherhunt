@@ -6,6 +6,10 @@ Status: Proposed baseline **v0.2** (supersedes v0.1) | Android-first | Documenta
 > features (a shared social town, shared zones and world events, guilds, trading) become later stages unlocked by
 > evidence. Rationale and alternatives: [docs/adr/0001-direction-v0.2.md](docs/adr/0001-direction-v0.2.md). Every
 > number here is a hypothesis to test, not a promise.
+>
+> **The detailed game design** (every weapon kit, the monster roster with attacks and parts, essences, statuses, Team
+> Surge, the town, progression, story and the first hour) is in [docs/GDD.md](docs/GDD.md). This plan sets direction,
+> architecture and gates; the GDD sets what is fun. If they disagree, raise it with the owner.
 
 ## 1. Identity (what never changes)
 **Fight huge monsters with friends, on a phone, with controls that feel as good as a MOBA.** Track a giant beast
@@ -66,11 +70,13 @@ the first hunt; first crafted gear within 10 min; first essence within 15 min.
   recovery window; one colour and shape language for telegraphs, also readable for colour-blind players.
 - **Weapon kits instead of classes.** One hunter can use any weapon; the weapon *is* the kit (3 skills + ultimate),
   changed in town. Each new weapon costs one animation set and one kit instead of a whole class.
-  - **Sword and Shield** (first, P1): cleave, shield charge, guard / ultimate.
-  - **Staff** (P4): bolt, frost area, burst.
-  - **Bow** (P4, only if the Staff passes its gate): shot, trap, volley.
-  - Later candidates: great hammer (part-breaker), twin blades, lance, support horn. One weapon must feel excellent
-    before the next.
+  - **Sword and Shield** (first, P1; Vanguard): Cleave, Shield Charge, guard with perfect-guard counter; ultimate
+    Bulwark Slam.
+  - **Aether Staff** (P4; Controller): Frost Field, Arc Bolt, Blink; ultimate Starfall.
+  - **Hunter's Bow** (P4 if the Staff passes its gate; Marksman): Snare Trap, Piercing Shot, Roll Shot; ultimate Rain
+    of Arrows.
+  - Later: **Great Hammer** (Breaker), **Twin Blades** (Striker), **War Horn** (Support). One weapon must feel
+    excellent before the next. Full kits in [docs/GDD.md](docs/GDD.md) section 3.
 - **Weapon mastery:** using a weapon unlocks skill variants and cosmetic rewards, not raw stats.
 
 ## 5. Signature mechanic: Aether Evolution
@@ -119,7 +125,8 @@ replaced by a fire cone.
   monsters you hunt, choosing essences, and mastering weapons. **Hunter rank** (earned by completing hunts) unlocks
   tougher monsters and regions. This avoids stat inflation and keeps every hunt meaningful.
 - **Wear what you hunt:** each big monster has a weapon and an armour set made from its materials (hide, scales,
-  tusks, horns, cores). Part breaks give rarer materials; set pieces have small set bonuses that are sidegrades.
+  tusks, horns, cores). Armour slots at launch: helm, body, boots, with a 3-piece set bonus that is a sidegrade. Part
+  breaks give rarer materials.
 - **Rewards:** carving the defeated monster, broken parts, hunt rewards and gathering. Random rare materials exist,
   but a player can always work towards a specific piece. Rarities: start with three (common, uncommon, rare) with
   distinct looks; more later.

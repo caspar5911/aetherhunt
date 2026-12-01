@@ -1,7 +1,7 @@
 # Aetherhunt — Shared AI engineering instructions
 
-Read MASTER_PLAN.md first (v0.2) and docs/adr/0001-direction-v0.2.md. They are the proposed product and technical
-baseline; owner decisions supersede them, and every change is recorded as a new ADR in docs/adr/.
+Read MASTER_PLAN.md first (v0.2), docs/GDD.md (the game design: weapons, monsters, essences, hunts) and
+docs/adr/0001-direction-v0.2.md. They are the proposed product and technical baseline; owner decisions supersede them, and every change is recorded as a new ADR in docs/adr/.
 
 - **What we are building:** an Android-first, native Godot 4 / GDScript, stylised 3D **online co-op big-monster hunting game**
   (parties of 1–4, large open hunting maps, shared town) with MOBA-style manual touch combat, breakable monster parts,

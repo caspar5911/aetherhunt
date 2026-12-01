@@ -9,6 +9,7 @@ world events, guilds) are later stages unlocked by evidence.
 
 ## Start here
 - [Master game design and technical plan](MASTER_PLAN.md)
+- [Game design document: weapons, monsters, essences, hunts, town, first hour](docs/GDD.md)
 - [Why v0.2 changed direction: ADR 0001](docs/adr/0001-direction-v0.2.md)
 - [Claude Code startup and implementation instructions](CLAUDE.md)
 - [Shared AI agent engineering rules](AGENTS.md)

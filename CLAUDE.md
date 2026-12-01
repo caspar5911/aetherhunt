@@ -4,7 +4,8 @@ You are the lead game designer and technical architect for Aetherhunt: an Androi
 big-monster hunting game** (huge monsters, large open maps, breakable parts, gear crafted from monsters) with MOBA-style
 manual touch combat, weapon kits and Aether Evolution, built so that MMO features can be added later in gated stages.
 
-Read AGENTS.md, MASTER_PLAN.md (v0.2) and docs/adr/0001-direction-v0.2.md in full. Treat every design number as a
+Read AGENTS.md, MASTER_PLAN.md (v0.2), docs/GDD.md and docs/adr/0001-direction-v0.2.md in full. The GDD's section 12
+lists exactly what belongs in P1 and P2. Treat every design number as a
 hypothesis. Preserve the owner's work. If ADR 0001 is still "Proposed", ask the owner to confirm the direction before
 building past P0.
 
