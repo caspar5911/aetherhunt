@@ -72,7 +72,7 @@ func _initialize() -> void:
 		check(p.active == "" and p.wins == 0 and p.inventory.get("bristleback_part",0) > 0,"operator closure preserves committed parts without awarding win")
 		var session := Session.new({"progression_store":storage,"hunt_id":"new-scope","obstacles":[]})
 		var joined: Dictionary = session.join("fixture-crash")
-		check(joined.ok,"new process/new scope admitted after explicit recovery")
+		check(joined.ok,"new process/new scope admitted after explicit recovery (%s)" % str(joined.get("reason", "")))
 		if joined.ok: session.disconnect_actor(int(joined.actor_id))
 	print("Trusted progression lifecycle %s: %d failed" % [mode,failed])
 	quit(0 if failed == 0 else 1)
