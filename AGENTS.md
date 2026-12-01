@@ -1,11 +1,33 @@
 # Aetherhunt — Shared AI engineering instructions
 
-Read MASTER_PLAN.md first. It is the proposed product and technical baseline. Product owner decisions supersede it; document changes in docs/adr/.
-- Android-first native Godot 4/GDScript stylised 3D MMORPG, MOBA-style manual combat. No runtime LLM. Free-first tooling. No paid services/assets or public deployments without explicit approval.
-- Before editing: inspect current branch, git status, existing files and docs/STATUS.md if present. Preserve unrelated changes. Use one writer per worktree/branch, small commits and reviewable feature branches. Never force-push, reset user work, rewrite history, expose secrets or edit production infrastructure.
-- Keep simulation rules independent of presentation and transport; local authority for early offline tests, authoritative server for online. Do not trust clients with rewards, inventory, damage or movement. Defer backend complexity until combat slice and network spike.
-- Prefer data-driven typed definitions, stable IDs, explicit invariants, deterministic seeded test fixtures, clean scenes and modular original assets. Track asset source/license/attribution; no copyrighted game assets or unverified downloads. Keep signing keys and secrets out of Git.
-- For each task: state goal and acceptance criteria, implement the smallest end-to-end slice, run real tests, inspect actual rendered output if tooling permits, document failures and next steps. No invented tests or benchmarks. Distinguish emulator and physical device tests.
-- Maintain docs/STATUS.md (milestone, actual results, blockers, next task), docs/BACKLOG.md (IDs, dependencies, acceptance criteria, status), docs/adr/ (architectural decisions), docs/TOOLCHAIN.md (pinned versions, setup/build/test commands), docs/ASSET_LICENSES.md.
-- Never claim a native APK, multiplayer capability, performance or release until demonstrated. Require owner approval at milestone gates before expanding scope. No paid SDK, purchases, public ports, store submission or live deployment without approval.
-- First goal: a reproducible native Android combat vertical slice, not a browser demo and not the complete MMO. See CLAUDE.md for startup sequence.
+Read MASTER_PLAN.md first (v0.2) and docs/adr/0001-direction-v0.2.md. They are the proposed product and technical
+baseline; owner decisions supersede them, and every change is recorded as a new ADR in docs/adr/.
+
+- **What we are building:** an Android-first, native Godot 4 / GDScript, stylised 3D **online co-op hunting action RPG**
+  (parties of 1–4, shared town) with MOBA-style manual touch combat, weapon kits (not classes) and Aether Evolution.
+  MMO features are later gated stages; do not build them early. No runtime generative AI. Free-first tooling. No paid
+  services or assets and no public deployments without explicit owner approval.
+- **Before editing:** check the current branch, git status, existing files and docs/STATUS.md. Preserve unrelated
+  changes. One writer per worktree or branch, small commits, reviewable feature branches. Never force-push, reset the
+  owner's work, rewrite history, expose secrets or touch production infrastructure.
+- **Architecture:** simulation rules stay pure and independent of scenes, rendering and transport, so one rule set runs
+  in client, server and tests. Local authority for P0–P2 development; from P3 progress is held by the server, co-op
+  hunts run on an authoritative headless Godot server, solo-hunt rewards pass server plausibility checks. Never trust
+  the client with rewards, inventory, HP, damage or claimed time. Reward events are idempotent; grants and consumes are
+  atomic. **When the client starts sending a new kind of action or field, update the server's validation in the same
+  change.**
+- **Data and content:** typed, data-driven definitions with stable IDs; explicit invariants; seeded deterministic test
+  fixtures; clean scenes; monster families share rigs; modular original assets. Track the source, licence and
+  attribution of every asset and AI tool in docs/ASSET_LICENSES.md. No copyrighted game assets, no unverified
+  downloads, no AI sample data that is licensed for evaluation only. Keep signing keys and secrets out of Git.
+- **Every task:** state the goal and acceptance criteria, build the smallest end-to-end slice, run real tests (unit,
+  bot playtests, integration as relevant), look at the actual rendered result where tooling allows, and record
+  failures and the next step. No invented tests or benchmarks. Separate emulator results from physical-device results.
+- **Keep current:** docs/STATUS.md (milestone, actual results, blockers, next task), docs/BACKLOG.md (IDs,
+  dependencies, acceptance criteria, status), docs/adr/ (decisions), docs/TOOLCHAIN.md (pinned versions, setup, build
+  and test commands), docs/ASSET_LICENSES.md.
+- **Claims and approvals:** never claim an APK, multiplayer, performance or a release until demonstrated. The owner
+  approves each milestone gate before scope grows. No paid SDKs, purchases, public ports, store submissions or live
+  deployments without approval. No automatic merging into main.
+- **First goal:** a reproducible native Android combat slice (Sword and Shield vs one telegraphed wolf) that is fun for
+  5 minutes; not a browser demo and not an MMO. See CLAUDE.md for the startup sequence.
