@@ -66,3 +66,12 @@ Each skill includes `LICENSE.upstream`; the first collection also includes its `
 - The installed Godot project checker ran against `game/`: 61 files checked, zero errors and zero warnings.
 - The skill-installer catalogue recognizes all 13 selected Godot skills as installed in the active Windows Codex profile.
 - Game runtime files and the published APK were not changed by this installation.
+
+## Project skills (added 2026-12-02)
+Two Aetherhunt-specific skills sit beside the 41 general ones (also installed for OpenCode in
+`~/.config/opencode/skills`, with a private machine-paths section added there only):
+- `aetherhunt`: the owner's current decisions (combat first, solo first, cartoon art, MOBA controls, loot on the
+  ground, one-tap upgrades), the code map, the rules and what never to do. These newer decisions supersede the older
+  "Project decisions" list above where they differ (e.g. co-op is parked; no essences/mastery on the home screen).
+- `aetherhunt-testing`: how to verify work: `tools/check.sh`, unit and scene checks with real touch events, bots,
+  rendered captures, Playwright browser screenshots (`scripts/web_shots.mjs`, tested), APK verification, CI.
