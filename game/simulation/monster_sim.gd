@@ -220,10 +220,15 @@ func _decide(tick: int, tgt: Dictionary, events: Array,hunters: Array) -> void:
 	var to: Vector2 = tgt.pos - pos
 	var dist := to.length()
 	var front := facing.angle_to(to) if dist > 0.01 else 0.0
+	var farthest: Vector2 = tgt.pos
+	for hunter in hunters:
+		if hunter.alive and pos.distance_squared_to(hunter.pos) > pos.distance_squared_to(farthest):
+			farthest = hunter.pos
 	var options: Array = [] # [name, weight]
 	for name in data.attacks:
 		var a: Dictionary = data.attacks[name]
-		if a.shape == &"regrow" or dist < float(a.range_min) or dist > float(a.range_max):
+		var range_to_target := pos.distance_to(farthest) if a.get("target") == &"farthest" else dist
+		if a.shape == &"regrow" or range_to_target < float(a.range_min) or range_to_target > float(a.range_max):
 			continue
 		if a.get(&"front_only", false) and absf(front) > deg_to_rad(60.0):
 			continue
@@ -254,11 +259,7 @@ func _decide(tick: int, tgt: Dictionary, events: Array,hunters: Array) -> void:
 		attack_data[&"triple"] = true
 	else:
 		charges_left = 0
-		marked_target = tgt.pos
-		if data.attacks[pick].get("target") == &"farthest":
-			for hunter in hunters:
-				if hunter.alive and pos.distance_to(hunter.pos) > pos.distance_to(marked_target):
-					marked_target = hunter.pos
+		marked_target = farthest if data.attacks[pick].get("target") == &"farthest" else tgt.pos
 		_begin(tick, pick, float(data.attacks[pick].windup), events)
 
 

@@ -1,6 +1,6 @@
 extends RefCounted
 
-const VERSION := "2"
+const VERSION := "3"
 const CONTENT_VERSION := "combat-2"
 const MAX_BYTES := 1024
 const ACTIONS := ["","attack","skill_1","skill_2","dodge","ultimate"]
@@ -36,3 +36,96 @@ static func vector(a: Array) -> Vector2:
 
 static func reject(reason: String) -> Dictionary:
 	return {"ok":false, "reason":reason}
+
+static func wire_shape(shape: Dictionary) -> Dictionary:
+	var out := shape.duplicate()
+	for key in shape:
+		if shape[key] is Vector2:
+			out[key] = pair(shape[key])
+	if shape.has("arms"):
+		out.arms = []
+		for arm in shape.arms:
+			out.arms.append(wire_shape(arm))
+	return out
+
+const MAX_SERVER_BYTES := 32768
+
+static func integer(v: Variant, minimum: int = 0) -> bool:
+	return number(v) and v >= minimum and v <= 2147483647 and v == floor(v)
+
+static func point(v: Variant) -> bool:
+	return v is Array and v.size() == 2 and number(v[0]) and number(v[1])
+
+static func text_id(v: Variant) -> bool:
+	return v is String and v.length() <= 80
+
+static func numbers(d: Dictionary, fields: Array) -> bool:
+	for field in fields:
+		if not number(d.get(field)) or d[field] < 0:
+			return false
+	return true
+
+static func valid_shape(s: Variant) -> bool:
+	if not s is Dictionary:
+		return false
+	if s.is_empty():
+		return true
+	match s.get("kind"):
+		"circle":
+			return keys_exact(s,["kind","centre","radius"]) and point(s.centre) and numbers(s,["radius"])
+		"sector":
+			return keys_exact(s,["kind","centre","facing","radius","half_angle"]) and point(s.centre) and unit(s.facing) and numbers(s,["radius","half_angle"])
+		"lane":
+			return keys_exact(s,["kind","start","facing","length","half_width"]) and point(s.start) and unit(s.facing) and numbers(s,["length","half_width"])
+		"cross":
+			if not keys_exact(s,["kind","centre","arms"]) or not point(s.centre) or not s.arms is Array or s.arms.size() != 4:
+				return false
+			for arm in s.arms:
+				if not arm is Dictionary or arm.get("kind") != "lane" or not valid_shape(arm):
+					return false
+			return true
+	return false
+
+static func valid_snapshot(s: Variant) -> bool:
+	if not s is Dictionary or not keys_exact(s,["tick","hunters","effects","result","faints","monster"]):
+		return false
+	if not integer(s.tick) or not integer(s.faints) or s.result not in ["","won","failed"]:
+		return false
+	if not s.hunters is Array or s.hunters.size() > 4 or not s.effects is Array or s.effects.size() > 128:
+		return false
+	var seen := {}
+	for h in s.hunters:
+		if not h is Dictionary or not keys_exact(h,["id","pos","facing","hp","max_hp","weapon_id","state","guard","aether","ack","revive_since","downed_until","dodges","shield","cleave_cd","charge_cd","move"]):
+			return false
+		if not integer(h.id,1) or seen.has(h.id) or not point(h.pos) or not unit(h.facing) or not h.guard is bool:
+			return false
+		if not numbers(h,["hp","max_hp","aether","shield","cleave_cd","charge_cd"]) or not integer(h.ack) or not integer(h.dodges) or not integer(h.revive_since,-1) or not integer(h.downed_until,-1):
+			return false
+		if not text_id(h.move) or not text_id(h.weapon_id) or not text_id(h.state):
+			return false
+		seen[h.id] = true
+	for fx in s.effects:
+		if not fx is Dictionary or not keys_exact(fx,["family","hunter","move","cast","pos","radius","next_tick","end_tick"]):
+			return false
+		if fx.family not in ["projectile","field","delayed"] or not integer(fx.hunter,1) or not text_id(fx.move) or not text_id(fx.cast) or not point(fx.pos) or not numbers(fx,["radius"]) or not integer(fx.next_tick) or not integer(fx.end_tick):
+			return false
+	var m: Variant = s.monster
+	if not m is Dictionary or not keys_exact(m,["max_hp","id","hp","pos","facing","state","attack","telegraph","status_meters","status_counts","status_until","regrow_at","broken","part_taken","state_until"]):
+		return false
+	if not numbers(m,["hp","max_hp"]) or not point(m.pos) or not unit(m.facing) or not text_id(m.id) or not text_id(m.state) or not text_id(m.attack) or not valid_shape(m.telegraph):
+		return false
+	if not integer(m.regrow_at,-1) or not integer(m.state_until):
+		return false
+	for key in ["status_meters","status_counts","status_until","broken","part_taken"]:
+		var values: Variant = m[key]
+		if not values is Dictionary or values.size() > 32:
+			return false
+		for id in values:
+			if not text_id(id):
+				return false
+			if key == "broken":
+				if not values[id] is bool:
+					return false
+			elif not number(values[id]) or values[id] < 0:
+				return false
+	return true

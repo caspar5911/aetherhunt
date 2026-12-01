@@ -28,16 +28,42 @@ func poll() -> void:
 		_join_sent = ws.send_text(JSON.stringify({"type":"join","ticket":_ticket,"weapon_id":_weapon_id,
 			"version":Protocol.VERSION,"content":Protocol.CONTENT_VERSION})) == OK
 	while ws.get_available_packet_count() > 0:
-		var message: Variant = JSON.parse_string(ws.get_packet().get_string_from_utf8())
-		if not message is Dictionary:
+		var packet := ws.get_packet()
+		if not ws.was_string_packet() or packet.size() > Protocol.MAX_SERVER_BYTES:
 			continue
-		match message.get("type",""):
-			"snapshot": latest_snapshot = message.state
-			"joined": actor_id = int(message.actor_id)
+		var json := JSON.new()
+		if json.parse(packet.get_string_from_utf8()) == OK:
+			receive_message(json.data)
+
+func receive_message(message: Variant) -> bool:
+	if not message is Dictionary:
+		return false
+	if message.get("ok") is bool and not message.ok:
+		var fields := ["ok","reason"]
+		if message.has("type"):
+			if message.type != "ack":
+				return false
+			fields.append("type")
+		if not Protocol.keys_exact(message,fields) or not Protocol.text_id(message.reason):
+			return false
+	else:
+		match message.get("type"):
+			"snapshot":
+				if not Protocol.keys_exact(message,["type","state"]) or not Protocol.valid_snapshot(message.state):
+					return false
+				latest_snapshot = message.state
+			"joined":
+				if not Protocol.keys_exact(message,["type","ok","actor_id"]) or not message.ok is bool or not message.ok or not Protocol.integer(message.actor_id,1):
+					return false
+				actor_id = int(message.actor_id)
 			"ack":
-				if message.ok:
-					last_ack = int(message.seq)
-		received.emit(message)
+				if not Protocol.keys_exact(message,["type","ok","seq","tick"]) or not message.ok is bool or not message.ok or not Protocol.integer(message.seq,1) or not Protocol.integer(message.tick):
+					return false
+				last_ack = int(message.seq)
+			_:
+				return false
+	received.emit(message)
+	return true
 
 func send_input(command: Dictionary) -> Error:
 	if not Protocol.valid_command(command):

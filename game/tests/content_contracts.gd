@@ -85,6 +85,7 @@ func _initialize() -> void:
 	test_surge()
 	test_authority_edges()
 	test_status_damage_and_regrowth()
+	test_review_edges()
 	print("Content contract failures ",failures)
 	quit(1 if failures else 0)
 
@@ -152,3 +153,52 @@ func test_status_damage_and_regrowth() -> void:
 	var hp: float = m.hp
 	m.step(1380,[])
 	check(m.hp == hp - 12,"burn DOT")
+
+func test_review_edges() -> void:
+	var s := Session.new({"species_id":"moss_golem","obstacles":[]})
+	var id: int = s.join("mage","aether_staff").actor_id
+	var m = s.sim.monster
+	m.paused = true
+	s.sim.hunters[id].aether = 100
+	s.submit(id,{"seq":1,"action":"ultimate","move":[0,0],"aim":[0,0],"guard":false,"attack_held":false})
+	s.step()
+	var fx: Dictionary = s.snapshot().effects[0]
+	check(Vector2(fx.pos[0],fx.pos[1]).distance_to(m.pos) < 2,"network assisted Starfall marks monster")
+	var before: float = m.hp
+	for i in 90:
+		s.step()
+	check(m.hp < before,"network assisted Starfall hits")
+	m.marked_target = Vector2(9,2)
+	m._begin(100,&"boulder_toss",1.45,[])
+	var shape: Dictionary = s.snapshot().monster.get("telegraph",{})
+	check(shape.get("centre") == [9.0,2.0],"snapshot includes locked boulder")
+	m.enraged_until = 500
+	m._begin(100,&"root_line",1.2,[])
+	shape = s.snapshot().monster.get("telegraph",{})
+	check(shape.get("arms",[]).size() == 4,"snapshot includes four root lanes")
+	var close := {id=1,pos=Vector2(1,0),alive=true}
+	var far := {id=2,pos=Vector2(12,0),alive=true}
+	m.data.attacks.hammer_fist.range_max = 0
+	m._decide(110,close,[],[close,far])
+	check(m.attack == &"boulder_toss" and m.marked_target == far.pos,"ranged attack uses its intended target for range")
+	var kit := Registry.weapon("aether_staff")
+	kit.chain[0].erase("windup")
+	check(not Registry.weapon_errors(kit).is_empty(),"reject missing chain windup")
+	var species := Registry.monster("moss_golem")
+	species.attacks.root_line.erase("half_width")
+	check(not Registry.monster_errors(species).is_empty(),"reject incomplete ray geometry")
+	var client = preload("res://network/authority_client.gd").new()
+	check(client.has_method("receive_message"),"validated inbound message handler")
+	if client.has_method("receive_message"):
+		var wire: Dictionary = JSON.parse_string(JSON.stringify(s.snapshot()))
+		check(client.receive_message({"type":"snapshot","state":wire}),"valid snapshot accepted")
+		var old: Dictionary = client.latest_snapshot.duplicate(true)
+		var invalid := wire.duplicate(true)
+		invalid.hunters[0].pos = ["x",0]
+		check(not client.receive_message({"type":"snapshot","state":invalid}) and client.latest_snapshot == old,"reject malformed inner position")
+		var oversized := wire.duplicate(true)
+		oversized.hunters.resize(5)
+		check(not client.receive_message({"type":"snapshot","state":oversized}) and client.latest_snapshot == old,"reject oversized party")
+		check(not client.receive_message({"type":"joined","ok":true,"actor_id":-4}) and client.actor_id == 0,"reject malformed join")
+		check(not client.receive_message({"type":"snapshot"}) and client.latest_snapshot == old,"reject missing snapshot")
+		check(not client.receive_message({"type":"ack","ok":true,"seq":"9","tick":1}) and client.last_ack == 0,"reject malformed ack")

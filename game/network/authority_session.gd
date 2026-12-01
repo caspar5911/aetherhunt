@@ -119,7 +119,11 @@ func step() -> Array:
 		for action in m.actions:
 			if action.action == "dodge":
 				dodge_edges[id].append(action.direction)
-			if action.action == "ultimate" and h.kit.ultimate.get("family") != &"delayed":
+			if action.action == "ultimate":
+				if h.kit.ultimate.get("family") == &"delayed":
+					if action.aim == Vector2.ZERO:
+						action.erase("aim") # A plain tap delegates mark placement to HuntSim.
+					continue
 				var leap: float = h.kit.ultimate.leap_max
 				var displacement: Vector2 = action.aim * leap
 				if displacement == Vector2.ZERO:
@@ -181,6 +185,7 @@ func snapshot() -> Dictionary:
 	return {"tick":tick,"hunters":hunters,"effects":effects,"result":String(sim.result),"faints":sim.faints,
 		"monster":{"max_hp":max_hp,"id":String(monster.data.id),"hp":monster.hp,"pos":Protocol.pair(monster.pos),
 		"facing":Protocol.pair(monster.facing),"state":String(monster.state),"attack":String(monster.attack),
+		"telegraph":Protocol.wire_shape(monster.attack_shape()) if monster.state == &"windup" else {},
 		"status_meters":monster.status_meters.duplicate(),"status_counts":monster.status_counts.duplicate(),
 		"status_until":monster.status_until.duplicate(),"regrow_at":monster.regrow_at,
 		"broken":monster.broken.duplicate(),"part_taken":monster.part_taken.duplicate(),"state_until":monster.state_until}}

@@ -1,4 +1,4 @@
-# Development authority protocol v2
+# Development authority protocol v3
 
 Start the dedicated authority with `godot --headless --path game --script res://network/authority_server.gd -- 0`. It binds IPv4 loopback and prints the selected port. An optional second argument `--trace` prints each outgoing snapshot for tests. Run the two- and four-client transport proof with `python3 tools/test_network.py --godot /path/to/godot`. Results default to `build/verification/network.json`.
 
@@ -7,7 +7,7 @@ Start the dedicated authority with `godot --headless --path game --script res://
 Each text WebSocket message contains one JSON object. Client messages are limited to 1,024 UTF-8 bytes. The first message supplies both version strings and a development ticket.
 
 ```json
-{"type":"join","version":"2","content":"combat-2","weapon_id":"sword_and_shield","ticket":"loopback-test-0"}
+{"type":"join","version":"3","content":"combat-2","weapon_id":"sword_and_shield","ticket":"loopback-test-0"}
 ```
 
 The server maps tickets `loopback-test-0` through `loopback-test-4` to five distinct local test profiles. The fifth exists to test the four-member capacity. These public fixtures authenticate no real account. At most one connection can own each profile. Successful admission returns `{"type":"joined","ok":true,"actor_id":1}`. Closing a connection removes its hunter and inputs. A new connection gets a new actor and starts its sequence at one. Unjoined sockets expire after five seconds.
@@ -37,3 +37,7 @@ The server accepts stable weapon IDs on join. Clients select a weapon with the t
 A held revive requires 180 consecutive ticks in 1.6 m. Releasing, leaving range or taking damage resets progress. Snapshots expose weapon ID, maximum HP, downed deadline and revive start tick, monster status meters, trigger counts, status deadlines and plate regrowth deadline. Effect entries carry the owner, move, cast ID, shape radius, position, next tick and expiry. Cast IDs pair actor ID and per-actor sequence. The preview can derive move labels and aim geometry from the registry and render the shared monster attack shapes, including a four-arm cross.
 
 Staff projectiles travel 14 m at 16 m/s with limited homing. Frost Field pulses for three seconds, Arc Bolt strikes each overlapping part, Blink sweeps 3.5 m and Starfall resolves its fixed mark after 90 ticks. Moss Golem regrowth attempts begin after ten seconds and have an interruptible two-second windup. Each plate pays its first-break reward once per hunt. Burn lasts six seconds, ticks for 12 HP per second and increases direct damage on its marked part by 15%. Each status starts at 100 buildup and subsequent thresholds grow by 40%. Solo ultimate bonus is 15% against an already stunned or toppled target. These are provisional tuning values. Shared camp returns consume one of three party faints. The local event stream emits one attributed supplemental damage entry per participating Surge cast.
+
+Protocol v3 snapshots include `monster.telegraph`. During windup it holds the current authoritative circle, sector, lane or cross. A boulder circle keeps its original target centre, and an enraged cross carries four lane shapes. Outside windup it is empty. Shape vectors use the normal X/Z array representation. A zero-aim Starfall uses the same assisted ground mark as a tap in the local hunt.
+
+The client checks server message envelopes and nested snapshot fields before updating observable state or emitting a message. Server text packets have a 32 KiB bound, with at most four hunters, 128 live effects and four arms in a cross. Unknown or malformed packets are dropped. Sequence and tick acknowledgments are bounded whole numbers.
