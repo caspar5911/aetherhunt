@@ -1,0 +1,50 @@
+extends SceneTree
+const Rules := preload("res://simulation/progression_rules.gd")
+var failed := 0
+func check(ok: bool, label: String) -> void:
+	if not ok:
+		failed += 1
+		printerr("FAIL "+label)
+
+func _initialize() -> void:
+	var storage := preload("res://network/trusted_progression_store.gd").new()
+	var scope := OS.get_environment("AETHERHUNT_HUNT_SCOPE")
+	var ticket := OS.get_environment("AETHERHUNT_FIXTURE_TICKET")
+	var redeemed: Dictionary = storage.request("redeem",{"ticket":ticket,"scope":scope})
+	check(redeemed.ok and redeemed.get("owner") == "fixture-alice","scoped identity redeemed over trusted channel")
+	check(not storage.request("redeem",{"ticket":ticket,"scope":scope}).ok,"ticket replay rejected")
+	if not redeemed.ok:
+		quit(1)
+		return
+	var session := preload("res://network/authority_session.gd").new({"progression_store":storage,"hunt_id":scope,"obstacles":[]})
+	var joined: Dictionary = session.join(redeemed.owner)
+	if not joined.ok: print("Join rejection: ",joined)
+	check(joined.ok,"trusted profile joined actual authority")
+	if not joined.ok:
+		quit(1)
+		return
+	var actor: int = joined.actor_id
+	# Deterministic combat fixture: real kit strikes/part breaks/death, stationary paused enemy.
+	session.sim.monster.paused = true
+	var seq := 0
+	for tick in 18000:
+		if session.sim.result != &"": break
+		session.sim.hunters[actor].pos = Vector2(0,3.0)
+		session.sim.hunters[actor].facing = Vector2(0,-1)
+		seq += 1
+		session.submit(actor,{"seq":seq,"move":[0,0],"aim":[0,0],"guard":false,"attack_held":true,"action":"skill_1" if tick % 360 == 0 else ""})
+		session.step()
+	check(session.sim.result == &"won","actual authoritative strikes defeat monster")
+	var progress: RefCounted = session.members[actor].progression
+	check(progress.error == "" and progress.profile.wins == 1 and progress.profile.inventory.get("bristleback_common",0) == 3,"hunt events committed before result view")
+	var r: Dictionary = storage.transact(progress.profile,"online-helm","craft",{"recipe":"bristleback_helm","source":""})
+	check(r.ok,"online craft with shared reducer")
+	if r.ok:
+		r = storage.transact(r.profile,"online-equip","equip",{"slot":"helm","item":"fixture-alice:online-helm"})
+		check(r.ok,"online owned equip")
+		var loaded: Dictionary = storage.load_owner("fixture-alice")
+		check(loaded.ok and Rules.resolve(loaded.profile,"sword_and_shield").hunter_hp == 162,"online reload changes derived combat")
+		var receipt: Dictionary = storage.request("commit",{"owner":"fixture-alice","op":"online-helm","type":"craft","payload":{"recipe":"bristleback_helm","source":""},"expected":0,"profile":{},"receipt":{}})
+		check(receipt.ok and receipt.receipt.operation == "online-helm","trusted exact retry returns original receipt despite stale CAS/derived")
+	print("Trusted Godot authority progression: %d failed" % failed)
+	quit(0 if failed == 0 else 1)

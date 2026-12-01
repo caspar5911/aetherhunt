@@ -1,0 +1,230 @@
+extends RefCounted
+## Pure reducer shared by development solo and trusted headless authority. No IO or scene dependencies.
+const Content := preload("res://content/progression_content.gd")
+const Registry := preload("res://content/content_registry.gd")
+const Protocol := preload("res://network/protocol.gd")
+const SCHEMA := 2
+
+static func fresh(owner: String) -> Dictionary:
+	return {"schema":SCHEMA,"owner":owner,"revision":0,"inventory":{},"items":{},"equipped":{},"essences":[],"essence":"",
+		"mastery":{},"book":{},"wins":0,"rank":1,"hunts":{},"active":"","ledger":{},"last_rewards":{},"variant":""}
+
+static func fail(reason: String) -> Dictionary:
+	return {"ok":false,"reason":reason}
+
+static func normalized(value: Variant) -> Variant:
+	if value is float and is_finite(value) and value == floor(value) and absf(value) <= 2147483647: return int(value)
+	if value is Dictionary:
+		var out := {}
+		for key in value: out[key] = normalized(value[key])
+		return out
+	if value is Array:
+		var out := []
+		for entry in value: out.append(normalized(entry))
+		return out
+	return value
+
+static func canonical(value: Variant) -> String:
+	return JSON.stringify(normalized(value),"",true)
+
+const VIEW_FIELDS := ["schema","owner","revision","inventory","items","equipped","essences","essence","mastery","book","wins","rank","last_rewards","variant"]
+static func view(p: Dictionary) -> Dictionary:
+	var result := {}
+	for field in VIEW_FIELDS: result[field] = normalized(p[field])
+	return result
+
+static func valid_view(value: Variant) -> bool:
+	if not value is Dictionary or not Protocol.keys_exact(value,VIEW_FIELDS): return false
+	var p := fresh("")
+	for field in VIEW_FIELDS: p[field] = value[field]
+	return valid(p)
+
+static func valid(p: Variant) -> bool:
+	if not p is Dictionary or not Protocol.keys_exact(p,fresh("x").keys()) or p.schema != SCHEMA or not Protocol.text_id(p.owner) or p.owner.is_empty():
+		return false
+	for key in ["revision","wins","rank"]:
+		if not Protocol.integer(p[key]): return false
+	for key in ["inventory","items","equipped","mastery","book","hunts","ledger","last_rewards"]:
+		if not p[key] is Dictionary: return false
+	for key in ["active","essence","variant"]:
+		if not p[key] is String: return false
+	if not p.essences is Array or (p.essence != "" and p.essence not in p.essences): return false
+	if p.essences.size() > Content.ESSENCES.size() or p.rank != (2 if p.wins >= 1 else 1): return false
+	for id in p.essences:
+		if not Content.ESSENCES.has(id): return false
+	for id in p.inventory:
+		if not id is String or not Protocol.integer(p.inventory[id]): return false
+		if id not in ["bristleback_common","bristleback_part","bristleback_rare","moss_golem_common","moss_golem_part","moss_golem_rare","herb","ore"]: return false
+	for id in p.last_rewards:
+		if not id is String or not Protocol.integer(p.last_rewards[id]) or (not Content.ESSENCES.has(id) and not p.inventory.has(id)): return false
+	var recipes := Content.recipes()
+	for id in p.items:
+		if not id is String or not id.begins_with(p.owner+":"): return false
+		var item: Variant = p.items[id]
+		if not item is Dictionary or not Protocol.keys_exact(item,["owner","recipe"]) or item.owner != p.owner or not recipes.has(item.recipe): return false
+	for slot in p.equipped:
+		var id: Variant = p.equipped[slot]
+		if not p.items.has(id) or recipes[p.items[id].recipe].slot != slot: return false
+	for weapon in p.mastery:
+		if Registry.weapon(weapon).is_empty() or not Protocol.integer(p.mastery[weapon]): return false
+	for id in p.book:
+		var entry: Variant = p.book[id]
+		if id not in Content.SPECIES or not entry is Dictionary or not Protocol.keys_exact(entry,["hunts","wins","parts","best_ticks","pity"]) : return false
+		for value in entry.values():
+			if not Protocol.integer(value): return false
+	for id in p.hunts:
+		if not id is String or id.is_empty(): return false
+		var h: Variant = p.hunts[id]
+		if not h is Dictionary or not Protocol.keys_exact(h,["monster","species","weapon","parts","nodes","result","carved"]) or h.species not in Content.SPECIES or Registry.weapon(h.weapon).is_empty() or not h.parts is Dictionary or not h.nodes is Dictionary or not h.carved is bool or h.result not in ["","won","failed"]: return false
+		if not h.monster is String or h.monster.is_empty(): return false
+		for part in h.parts:
+			if not h.parts[part] is bool or not Registry.monster(h.species).parts.any(func(definition): return String(definition.id) == part): return false
+		for node in h.nodes:
+			if node not in ["camp-herb","clearing-ore"] or not h.nodes[node] is bool: return false
+	if p.active != "" and (not p.hunts.has(p.active) or p.hunts[p.active].result != ""): return false
+	for id in p.ledger:
+		var entry: Variant = p.ledger[id]
+		if not entry is Dictionary or not Protocol.keys_exact(entry,["binding","receipt"]) or not entry.binding is String or not entry.receipt is Dictionary: return false
+	return true
+
+static func migrate(raw: Variant) -> Dictionary:
+	if not raw is Dictionary or not Protocol.integer(raw.get("schema"),1): return fail("corrupt_save")
+	if raw.schema > SCHEMA: return fail("newer_schema")
+	var p: Dictionary = raw.duplicate(true)
+	if p.schema == 1:
+		# v1 is this same primitive profile before skill-variant selection.
+		if p.has("variant"): return fail("migration_error")
+		p.variant = ""
+		p.schema = 2
+	if not valid(p): return fail("migration_error" if raw.schema < SCHEMA else "corrupt_save")
+	return {"ok":true,"profile":p}
+
+static func apply(profile: Dictionary, op: String, type: String, payload: Dictionary) -> Dictionary:
+	if not valid(profile) or op.is_empty() or op.length() > 100: return fail("invalid_profile_or_operation")
+	var binding := canonical({"owner":profile.owner,"type":type,"payload":payload})
+	if profile.ledger.has(op):
+		if profile.ledger[op].binding != binding: return fail("operation_conflict")
+		return {"ok":true,"profile":profile.duplicate(true),"receipt":profile.ledger[op].receipt.duplicate(true),"retry":true}
+	var p := profile.duplicate(true)
+	var reward := {}
+	var result := _mutate(p,op,type,payload,reward)
+	if not result.ok: return result
+	p.revision += 1
+	var receipt := {"type":type,"operation":op,"revision":p.revision,"rewards":reward}
+	p.ledger[op] = {"binding":binding,"receipt":receipt}
+	return {"ok":true,"profile":p,"receipt":receipt,"retry":false}
+
+static func _grant(p: Dictionary, reward: Dictionary, id: String, count: int) -> void:
+	p.inventory[id] = int(p.inventory.get(id,0)) + count
+	reward[id] = int(reward.get(id,0)) + count
+
+static func _mutate(p: Dictionary, op: String, type: String, d: Dictionary, reward: Dictionary) -> Dictionary:
+	var fields: Array = {"begin":["hunt","monster","species","weapon"],"part":["hunt","monster","part"],"gather":["hunt","node"],
+		"finish":["hunt","result","ticks","roll"],"carve":["hunt","monster"],"craft":["recipe","source"],"equip":["slot","item"],"essence":["id"],"variant":["id","weapon"]}.get(type,[])
+	if fields.is_empty() or not Protocol.keys_exact(d,fields): return fail("schema")
+	for key in d:
+		if key in ["ticks","roll"]:
+			if not Protocol.integer(d[key]): return fail("schema")
+		elif not d[key] is String or d[key].length() > 100: return fail("schema")
+	if type == "begin":
+		if p.active != "" or p.hunts.has(d.hunt) or d.hunt.is_empty() or d.monster.is_empty() or d.species not in Content.SPECIES or Registry.weapon(d.weapon).is_empty(): return fail("invalid_hunt")
+		if d.species == "moss_golem" and p.wins < 1: return fail("rank_gate")
+		p.hunts[d.hunt] = {"monster":d.monster,"species":d.species,"weapon":d.weapon,"parts":{},"nodes":{},"result":"","carved":false}
+		p.active = d.hunt
+		p.last_rewards = {}
+	elif type in ["part","gather","finish","carve"]:
+		if not p.hunts.has(d.hunt): return fail("unknown_hunt")
+		var h: Dictionary = p.hunts[d.hunt]
+		var species: String = h.species
+		if type != "carve" and (p.active != d.hunt or h.result != ""): return fail("hunt_closed")
+		if type in ["part","carve"] and h.monster != d.monster: return fail("monster_mismatch")
+		if type == "part":
+			if h.parts.has(d.part): return fail("part_already_claimed")
+			if not Registry.monster(species).parts.any(func(part): return String(part.id) == d.part and part.break_damage > 0): return fail("unknown_part")
+			h.parts[d.part] = true
+			_grant(p,reward,species+"_part",1)
+		elif type == "gather":
+			if d.node not in ["camp-herb","clearing-ore"] or h.nodes.has(d.node): return fail("node_unavailable")
+			h.nodes[d.node] = true
+			_grant(p,reward,"herb" if d.node == "camp-herb" else "ore",1)
+		elif type == "carve":
+			if h.result != "won" or h.carved: return fail("carve_unavailable")
+			h.carved = true
+			_grant(p,reward,species+"_common",1)
+		else:
+			if d.result not in ["won","failed"] or d.ticks < 1 or d.roll > 9: return fail("invalid_result")
+			h.result = d.result
+			p.active = ""
+			var b: Dictionary = p.book.get(species,{"hunts":0,"wins":0,"parts":0,"best_ticks":0,"pity":0})
+			b.hunts += 1
+			b.parts += h.parts.size()
+			if d.result == "won":
+				b.wins += 1
+				b.best_ticks = d.ticks if b.best_ticks == 0 else mini(b.best_ticks,d.ticks)
+				_grant(p,reward,species+"_common",3)
+				_grant(p,reward,species+"_part",1)
+				b.pity += 1
+				if d.roll == 0 or b.pity >= 5:
+					_grant(p,reward,species+"_rare",1)
+					b.pity = 0
+				for essence in Content.ESSENCES:
+					if Content.ESSENCES[essence].species == species and essence not in p.essences:
+						p.essences.append(essence)
+						reward[essence] = 1
+				p.wins += 1
+				p.rank = 2 if p.wins >= 1 else 1
+				p.mastery[h.weapon] = int(p.mastery.get(h.weapon,0)) + 1
+			p.book[species] = b
+		for id in reward:
+			p.last_rewards[id] = int(p.last_rewards.get(id,0)) + int(reward[id])
+	else:
+		if p.active != "": return fail("preparation_only")
+		var recipes := Content.recipes()
+		if type == "craft":
+			if not recipes.has(d.recipe): return fail("unknown_recipe")
+			var recipe: Dictionary = recipes[d.recipe]
+			if recipe.upgrade_from != "" and (not p.items.has(d.source) or p.items[d.source].recipe != recipe.upgrade_from): return fail("upgrade_ownership")
+			if recipe.upgrade_from == "" and d.source != "": return fail("unexpected_source")
+			for id in recipe.cost:
+				if p.inventory.get(id,0) < recipe.cost[id]: return fail("materials")
+			for id in recipe.cost: p.inventory[id] -= recipe.cost[id]
+			var item_id: String = p.owner+":"+op
+			p.items[item_id] = {"owner":p.owner,"recipe":d.recipe}
+			if d.source != "":
+				for slot in p.equipped:
+					if p.equipped[slot] == d.source: p.equipped[slot] = item_id
+				p.items.erase(d.source)
+		elif type == "equip":
+			if d.slot not in ["weapon","helm","body","boots"]: return fail("slot")
+			if d.item == "": p.equipped.erase(d.slot)
+			elif not p.items.has(d.item) or recipes[p.items[d.item].recipe].slot != d.slot: return fail("ownership_or_slot")
+			else: p.equipped[d.slot] = d.item
+		elif type == "essence":
+			if d.id != "" and d.id not in p.essences: return fail("essence_locked")
+			p.essence = d.id
+		elif type == "variant":
+			if Registry.weapon(d.weapon).is_empty() or (d.id != "" and (d.id != "focused" or p.mastery.get(d.weapon,0) < 3)): return fail("mastery_gate")
+			p.variant = d.id
+	return {"ok":true}
+
+static func resolve(p: Dictionary, weapon: String) -> Dictionary:
+	var kit := Registry.weapon(weapon)
+	if kit.is_empty(): return {}
+	var bonus := 0.0
+	var recipes := Content.recipes()
+	for id in p.equipped.values():
+		var recipe: Dictionary = recipes[p.items[id].recipe]
+		if recipe.slot != "weapon" or recipe.weapon == weapon:
+			kit.hunter_hp += recipe.hp
+			bonus += float(recipe.damage)
+	for move in kit.chain + [kit.cleave,kit.shield_charge,kit.ultimate]: move.damage *= 1.0+bonus
+	kit["essence"] = p.essence
+	kit["speed_scale"] = 0.92 if p.essence == "mossguard" else 1.0
+	if p.essence == "rampage":
+		kit.dodge.recharge += 0.4
+		kit.shield_charge.stagger += 18.0
+	# Mastery sidegrade: longer skill commitment for more stagger; no raw stat levels.
+	if p.variant == "focused" and p.mastery.get(weapon,0) >= 3:
+		kit.cleave.stagger *= 1.5
+		kit.cleave.recovery += 0.2
+	return kit

@@ -26,6 +26,11 @@ const MONSTER_START := Vector2(0.0, -9.0)
 @export var weapon_id := "sword_and_shield"
 @export var species_id := "bristleback"
 var ability_view: Node3D
+var progress_path := ""
+var training := false
+var progression: RefCounted
+var carve_button: Button
+var _save_retry_at := 0
 
 var hunter: Hunter
 var camera: HuntCamera
@@ -41,6 +46,17 @@ var _target_ring: MeshInstance3D
 
 func _ready() -> void:
 	var kit: Dictionary = Registry.weapon(weapon_id)
+	if not progress_path.is_empty():
+		var storage := preload("res://network/local_progression_store.gd").new(progress_path)
+		var saved: Dictionary = storage.load_profile()
+		if not saved.ok:
+			set_process(false)
+			return_to_selection.call_deferred()
+			return
+		if saved.ok:
+			progression = preload("res://network/hunt_progression.gd").new(storage,saved.profile)
+			kit = preload("res://simulation/progression_rules.gd").resolve(saved.profile,weapon_id)
+			progression.begin(Crypto.new().generate_random_bytes(12).hex_encode(),species_id,weapon_id,training)
 	var species: Dictionary = Registry.monster(species_id)
 	if kit.is_empty() or species.is_empty():
 		push_error("Unknown selected content")
@@ -122,9 +138,19 @@ func _ready() -> void:
 	touch.excluded_rects.append(Rect2(back.position,back.custom_minimum_size))
 	back.pressed.connect(return_to_selection)
 	ui.add_child(back)
+	carve_button = Button.new()
+	carve_button.text = "Carve · once"
+	carve_button.position = Vector2(148,104)
+	carve_button.custom_minimum_size = Vector2(170,48)
+	carve_button.visible = false
+	carve_button.pressed.connect(func():
+		if progression != null: progression.carve())
+	touch.excluded_rects.append(Rect2(carve_button.position,carve_button.custom_minimum_size))
+	ui.add_child(carve_button)
 
 
 func _on_sim_event(e: Dictionary) -> void:
+	if progression != null: progression.observe(e,controller.sim.tick)
 	if e.type in HUNTER_EVENTS:
 		hunter.on_sim_event(e)
 	monster_view.on_sim_event(e, controller.sim.tick)
@@ -154,10 +180,15 @@ func _readiness(action: StringName) -> float:
 
 ## A fresh hunt in place (works whether or not this is the tree's current scene).
 func restart() -> void:
+	if progression != null:
+		progression.abandon(controller.sim.tick)
+		if not progression.retry(): return
 	var fresh: Node3D = load("res://client/main.tscn").instantiate()
 	fresh.seed_value = seed_value
 	fresh.weapon_id = weapon_id
 	fresh.species_id = species_id
+	fresh.progress_path = progress_path
+	fresh.training = training
 	var parent := get_parent()
 	Controls.release_all()
 	queue_free()
@@ -165,14 +196,28 @@ func restart() -> void:
 
 
 func return_to_selection() -> void:
+	if progression != null:
+		progression.abandon(controller.sim.tick)
+		if not progression.retry(): return
 	Controls.release_all()
 	var launcher: Node = load("res://client/launcher.tscn").instantiate()
+	launcher.profile_path = progress_path
 	var parent := get_parent()
 	queue_free()
 	parent.add_child.call_deferred(launcher)
 
 
 func _process(delta: float) -> void:
+	if progression != null:
+		if Time.get_ticks_msec() >= _save_retry_at and not progression.pending.is_empty():
+			progression.retry()
+			_save_retry_at = Time.get_ticks_msec()+2000
+		var rewards := []
+		for id in progression.profile.last_rewards:
+			rewards.append(String(id).replace("_"," ").capitalize()+" ×"+str(int(progression.profile.last_rewards[id])))
+		hud.reward_text = "Training · no progression" if training else "Earned: "+", ".join(rewards)
+		if progression.error != "": hud.reward_text = "SAVE PENDING: "+progression.error+" · stay here to retry"
+		carve_button.visible = not training and controller.sim.result == &"won" and progression.error == "" and not progression.profile.hunts.get(progression.hunt,{}).get("carved",false)
 	monster_view.sync(controller.sim.tick, delta)
 	_target_ring.visible = controller.sim.monster.state != &"dead"
 	_target_ring.global_position = monster_view.global_position + Vector3(0, 0.05, 0)

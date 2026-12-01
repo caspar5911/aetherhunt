@@ -1,16 +1,16 @@
-# Development authority protocol v3
+# Development authority protocol v4
 
-Start the dedicated authority with `godot --headless --path game --script res://network/authority_server.gd -- 0`. It binds IPv4 loopback and prints the selected port. An optional second argument `--trace` prints each outgoing snapshot for tests. Run the two- and four-client transport proof with `python3 tools/test_network.py --godot /path/to/godot`. Results default to `build/verification/network.json`.
+Start the combat-only fixture authority with `godot --headless --path game --script res://network/authority_server.gd -- 0 --fixtures`. It binds IPv4 loopback and prints the selected port. `--trace` prints each outgoing snapshot for tests. Without `--fixtures`, startup requires the trusted progression service environment and a hunt scope described in [the progression contract](../services/progression/CONTRACT.md). Run the two- and four-client transport proof with `python3 tools/test_network.py --godot /path/to/godot`. Results default to `build/verification/network.json`.
 
 ## Connection and ownership
 
 Each text WebSocket message contains one JSON object. Client messages are limited to 1,024 UTF-8 bytes. The first message supplies both version strings and a development ticket.
 
 ```json
-{"type":"join","version":"3","content":"combat-2","weapon_id":"sword_and_shield","ticket":"loopback-test-0"}
+{"type":"join","version":"4","content":"combat-2+progression-1","weapon_id":"sword_and_shield","ticket":"loopback-test-0"}
 ```
 
-The server maps tickets `loopback-test-0` through `loopback-test-4` to five distinct local test profiles. The fifth exists to test the four-member capacity. These public fixtures authenticate no real account. At most one connection can own each profile. Successful admission returns `{"type":"joined","ok":true,"actor_id":1}`. Closing a connection removes its hunter and inputs. A new connection gets a new actor and starts its sequence at one. Unjoined sockets expire after five seconds.
+Only with explicit `--fixtures`, the server maps tickets `loopback-test-0` through `loopback-test-4` to five distinct ephemeral test profiles. Each successful admission consumes its ticket; `loopback-test-0-reconnect` is a separate reconnect fixture. The fifth profile tests four-member capacity. These public fixtures authenticate no real account and have no persistent economy. Otherwise the authority redeems hashed, single-use, scope-bound expiring tickets through the authenticated loopback trusted service. A client cannot claim an owner. At most one connection can own each profile. Successful fixture admission returns `{"type":"joined","ok":true,"actor_id":1}`. Online admission additionally includes `progress:view`; later committed changes emit `{type:"progress",view}` only to that owner. Both are strictly validated by the client. The view schema is in the progression contract. Closing a connection removes its hunter and inputs. A new connection gets a new actor and starts its sequence at one; reserved hunt restoration is a later task. Unjoined sockets expire after five seconds.
 
 ## Input and timing
 

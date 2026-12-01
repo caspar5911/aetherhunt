@@ -15,8 +15,12 @@ var kit: Dictionary
 var members := {}
 var next_id := 1
 var tick := 0
+var progression_store: RefCounted
+var hunt_id := ""
 
 func _init(config: Dictionary = {}) -> void:
+	progression_store = config.get("progression_store")
+	hunt_id = config.get("hunt_id","")
 	kit = config.get("kit",Registry.weapon(config.get("weapon_id","sword_and_shield")))
 	var species: Dictionary = config.get("monster",Registry.monster(config.get("species_id","bristleback")))
 	roster = config.get("roster",[]).duplicate()
@@ -40,6 +44,13 @@ func join(profile_id: String, weapon_id: String = "") -> Dictionary:
 	for m in members.values():
 		if m.profile == profile_id:
 			return Protocol.reject("already_joined")
+	var progression: RefCounted
+	if progression_store != null:
+		var loaded: Dictionary = progression_store.load_owner(profile_id)
+		if not loaded.ok: return Protocol.reject("profile_unavailable")
+		progression = preload("res://network/hunt_progression.gd").new(progression_store,loaded.profile)
+		if not progression.begin(hunt_id,String(sim.monster.data.id),String(selected.id)): return Protocol.reject("progression_begin_failed")
+		selected = preload("res://simulation/progression_rules.gd").resolve(progression.profile,String(selected.id))
 	var id := next_id
 	next_id += 1
 	var h := Combat.new(selected,id)
@@ -48,6 +59,7 @@ func join(profile_id: String, weapon_id: String = "") -> Dictionary:
 	sim.scale_party(sim.hunters.size())
 	members[id] = {"profile":profile_id, "seq":0,"input":NEUTRAL,"received":-100,"actions":[],
 		"budget":4,"dodge":Vector2.ZERO,"dodge_until":0,"knockback":Vector2.ZERO}
+	if progression != null: members[id].progression = progression
 	return {"ok":true,"actor_id":id}
 
 # Object.disconnect(signal, callable) is reserved by Godot.
@@ -136,6 +148,10 @@ func step() -> Array:
 		inputs[id] = {"pos":pos,"facing":facing,"actions":m.actions.duplicate(),"guard":m.input.guard,"revive":m.input.get("revive",false),"attack_held":m.input.attack_held}
 		m.actions.clear()
 	var events: Array = sim.step(inputs)
+	for member in members.values():
+		if member.has("progression"):
+			for event in events: member.progression.observe(event,sim.tick)
+			if tick % 120 == 0: member.progression.retry()
 	for e in events:
 		if not e.has("hunter") or not members.has(e.hunter):
 			continue

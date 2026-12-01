@@ -9,6 +9,7 @@ var hunter_id := 1
 var _last := ""
 var _result := &""
 var _restart_rect := Rect2()
+var reward_text := ""
 
 
 func _ready() -> void:
@@ -26,6 +27,7 @@ func _process(_delta: float) -> void:
 		_last = key
 		_result = sim.result
 		queue_redraw()
+	if reward_text != "": queue_redraw()
 
 
 func _input(event: InputEvent) -> void:
@@ -78,6 +80,7 @@ func _draw() -> void:
 		var broke: Array = m.broken.keys()
 		var line := "Time %d:%02d  ·  Parts broken: %s" % [secs / 60, secs % 60, ", ".join(broke.map(func(p): return String(p).capitalize())) if not broke.is_empty() else "none"]
 		_text(font, Vector2(size.x / 2.0, size.y * 0.38 + 46.0), line, 20, Color.WHITE, true)
+		_text(font, Vector2(size.x / 2.0, size.y * 0.38 + 80.0), reward_text, 17, Color(0.8,1,0.8), true)
 		_restart_rect = Rect2(size.x / 2.0 - 120.0, size.y * 0.55, 240.0, 64.0)
 		draw_rect(_restart_rect, Color(0.95, 0.75, 0.3))
 		_text(font, _restart_rect.get_center() + Vector2(0, 9), "Hunt again", 26, Color(0.15, 0.1, 0.05), true)

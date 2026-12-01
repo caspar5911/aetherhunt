@@ -34,6 +34,7 @@ var downed_until := -1
 var aether := 0.0 # (the ultimate's gauge; full at kit.ultimate.aether_max)
 var shield_hp := 0.0 # (Bulwark Slam's shield: absorbs damage first)
 var shield_until := -1
+var moss_shell := false
 var ult_target := Vector2.ZERO # (where Bulwark Slam lands; set by the hunt before the action is stepped)
 
 # what the client reports each tick
@@ -85,7 +86,7 @@ func move_scale() -> float:
 	match state:
 		&"windup", &"recover", &"flinch", &"downed", &"dash":
 			return 0.0
-	return float(kit.guard.move_scale) if guarding else 1.0
+	return (float(kit.guard.move_scale) if guarding else 1.0) * float(kit.get("speed_scale",1.0))
 
 
 ## While dashing (Shield Charge), the velocity the client applies instead of walking.
@@ -264,7 +265,11 @@ func receive_hit(hit: Dictionary, from: Vector2, tick: int) -> Dictionary:
 		return {type = &"ignored", hunter = id}
 	var perfect := ticks(float(kit.perfect_window))
 	if is_invulnerable(tick):
+		if tick - dodge_start <= perfect and kit.get("essence","") == "mossguard": moss_shell = true
 		return {type = &"perfect_dodge" if tick - dodge_start <= perfect else &"dodged", hunter = id, attack = attack.name}
+	if moss_shell:
+		moss_shell = false
+		return {type=&"shield_absorbed",hunter=id,attack=attack.name,absorbed=attack.damage}
 	if shield_hp > 0.0 and tick < shield_until:
 		var absorbed := minf(shield_hp, float(attack.damage))
 		shield_hp -= absorbed
@@ -274,6 +279,7 @@ func receive_hit(hit: Dictionary, from: Vector2, tick: int) -> Dictionary:
 	var away := (pos - from).normalized() if pos.distance_to(from) > 0.01 else -facing
 	if guarding and facing.dot(-away) >= float(kit.guard.front_dot):
 		if tick - guard_start <= perfect:
+			if kit.get("essence","") == "mossguard": moss_shell = true
 			resolve = mini(resolve + 1, int(kit.resolve_max))
 			return {type = &"perfect_guard", hunter = id, attack = attack.name, resolve = resolve}
 		var blocked := float(attack.damage) * float(kit.guard.block_ratio)
@@ -305,3 +311,4 @@ func return_to_camp() -> void:
 	downed_until = -1
 	resolve = 0
 	shield_hp = 0.0
+	moss_shell = false

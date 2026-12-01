@@ -7,20 +7,36 @@ var listener := TCPServer.new()
 var peers := []
 var tickets := {}
 var trace := false
+var trusted_store: RefCounted
+var hunt_scope := ""
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
-	for i in 5:
-		tickets["loopback-test-%d" % i] = "fixture-%d" % i
+	var fixtures := args.has("--fixtures")
+	if fixtures:
+		for i in 5: tickets["loopback-test-%d" % i] = "fixture-%d" % i
+		tickets["loopback-test-0-reconnect"] = "fixture-0"
+	else:
+		trusted_store = preload("res://network/trusted_progression_store.gd").new()
+		hunt_scope = OS.get_environment("AETHERHUNT_HUNT_SCOPE")
+		if trusted_store.port < 1 or trusted_store.token.length() < 32 or hunt_scope.is_empty():
+			printerr("Dedicated authority needs trusted service credentials and hunt scope, or explicit --fixtures")
+			quit(1)
+			return
+	var config := {}
 	var port := int(args[0]) if not args.is_empty() else 0
 	trace = args.has("--trace")
 	for arg in args:
 		if arg.begins_with("--species="):
-			session = Session.new({"species_id":arg.trim_prefix("--species=")})
-			if not session.configured:
-				printerr("Unknown species")
-				quit(1)
-				return
+			config.species_id = arg.trim_prefix("--species=")
+	if not fixtures:
+		config.progression_store = trusted_store
+		config.hunt_id = hunt_scope
+	session = Session.new(config)
+	if not session.configured:
+		printerr("Unknown species")
+		quit(1)
+		return
 	if listener.listen(port,"127.0.0.1") != OK:
 		quit(1)
 		return
@@ -64,12 +80,24 @@ func dispatch(peer: Dictionary, data: Variant) -> Dictionary:
 	if peer.actor == 0:
 		if not Protocol.keys_exact(data,["type","version","content","ticket","weapon_id"]) or data.type != "join" \
 				or data.version != Protocol.VERSION or data.content != Protocol.CONTENT_VERSION \
-				or not data.weapon_id is String or data.weapon_id.is_empty() or not data.ticket is String or not tickets.has(data.ticket):
+				or not data.weapon_id is String or data.weapon_id.is_empty() or not data.ticket is String or data.ticket.length() > 160:
 			return Protocol.reject("invalid_join")
-		var result := session.join(tickets[data.ticket],data.weapon_id)
+		var owner := ""
+		if trusted_store != null:
+			var redeemed: Dictionary = trusted_store.request("redeem",{"ticket":data.ticket,"scope":hunt_scope})
+			if not redeemed.ok: return Protocol.reject("invalid_ticket")
+			owner = redeemed.owner
+		else:
+			if not tickets.has(data.ticket): return Protocol.reject("invalid_ticket")
+			owner = tickets[data.ticket]
+		var result := session.join(owner,data.weapon_id)
 		if result.ok:
+			tickets.erase(data.ticket)
 			peer.actor = result.actor_id
 			result.type = "joined"
+			if session.members[peer.actor].has("progression"):
+				result.progress = preload("res://simulation/progression_rules.gd").view(session.members[peer.actor].progression.profile)
+				peer.progress_revision = result.progress.revision
 		return result
 	if not Protocol.keys_exact(data,["type","command"]) or data.type != "input" or not data.command is Dictionary:
 		return Protocol.reject("schema")
@@ -85,6 +113,10 @@ func _physics_process(_delta: float) -> bool:
 			print("WIRE ",packet)
 		for p in peers:
 			if p.actor and p.ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+				var member: Dictionary = session.members[p.actor]
+				if member.has("progression") and member.progression.profile.revision != p.get("progress_revision",-1):
+					var view: Dictionary = preload("res://simulation/progression_rules.gd").view(member.progression.profile)
+					if p.ws.send_text(JSON.stringify({"type":"progress","view":view})) == OK: p.progress_revision = view.revision
 				if p.ws.send_text(packet) != OK:
 					p.ws.close(1011,"snapshot backlog")
 	return false

@@ -50,7 +50,7 @@ def measure(rtt, loss, duration, project):
             procs.append((proc, path))
             return proc, path
         try:
-            server, log = launch('authority', 'res://network/authority_server.gd', 0)
+            server, log = launch('authority', 'res://network/authority_server.gd', 0, '--fixtures')
             deadline = time.monotonic() + 15
             port = None
             while port is None and time.monotonic() < deadline:

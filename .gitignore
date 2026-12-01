@@ -22,3 +22,9 @@ export_credentials.cfg
 .claude/worktrees/
 .DS_Store
 Thumbs.db
+
+# Development progression store runtime data
+__pycache__/
+*.pyc
+services/progression/*.db*
+services/progression/*.bak

@@ -1,7 +1,7 @@
 extends RefCounted
 
-const VERSION := "3"
-const CONTENT_VERSION := "combat-2"
+const VERSION := "4"
+const CONTENT_VERSION := "combat-2+progression-1"
 const MAX_BYTES := 1024
 const ACTIONS := ["","attack","skill_1","skill_2","dodge","ultimate"]
 

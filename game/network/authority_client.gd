@@ -5,6 +5,7 @@ var ws := WebSocketPeer.new()
 var latest_snapshot := {}
 var last_ack := 0
 var actor_id := 0
+var profile_view := {}
 var _weapon_id: String
 var _ticket: String
 var _join_sent := false
@@ -14,6 +15,7 @@ func open(url: String, ticket: String, weapon_id: String = "sword_and_shield") -
 	actor_id = 0
 	last_ack = 0
 	latest_snapshot = {}
+	profile_view = {}
 	_join_sent = false
 	_ticket = ticket
 	_weapon_id = weapon_id
@@ -53,9 +55,17 @@ func receive_message(message: Variant) -> bool:
 					return false
 				latest_snapshot = message.state
 			"joined":
-				if not Protocol.keys_exact(message,["type","ok","actor_id"]) or not message.ok is bool or not message.ok or not Protocol.integer(message.actor_id,1):
+				var fields := ["type","ok","actor_id"]
+				if message.has("progress"):
+					fields.append("progress")
+					if not preload("res://simulation/progression_rules.gd").valid_view(message.progress): return false
+				if not Protocol.keys_exact(message,fields) or not message.ok is bool or not message.ok or not Protocol.integer(message.actor_id,1):
 					return false
 				actor_id = int(message.actor_id)
+				if message.has("progress"): profile_view = message.progress.duplicate(true)
+			"progress":
+				if not Protocol.keys_exact(message,["type","view"]) or not preload("res://simulation/progression_rules.gd").valid_view(message.view): return false
+				profile_view = message.view.duplicate(true)
 			"ack":
 				if not Protocol.keys_exact(message,["type","ok","seq","tick"]) or not message.ok is bool or not message.ok or not Protocol.integer(message.seq,1) or not Protocol.integer(message.tick):
 					return false

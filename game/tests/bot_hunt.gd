@@ -14,6 +14,8 @@ const LIMIT_SECONDS := 300.0
 
 var _failures: Array[String] = []
 var _log: Dictionary = {}
+var progress_test_path := ""
+var progress_capture_dir := ""
 
 
 func _initialize() -> void:
@@ -50,6 +52,7 @@ func _run() -> void:
 func _hunt(controls: Node, bot: StringName, seed_value: int) -> Dictionary:
 	var main: Node = load("res://client/main.tscn").instantiate()
 	main.seed_value = seed_value
+	main.progress_path = progress_test_path
 	root.add_child(main)
 	await physics_frame
 	var sim: RefCounted = main.controller.sim
@@ -135,6 +138,11 @@ func _hunt(controls: Node, bot: StringName, seed_value: int) -> Dictionary:
 	stats.seconds = sim.tick / 60.0
 	stats.faints = sim.faints
 	stats.wall = (Time.get_ticks_msec() - started) / 1000.0
+	if main.progression != null: stats.profile = main.progression.profile.duplicate(true)
+	if not progress_capture_dir.is_empty() and sim.result == &"won":
+		await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(progress_capture_dir+"/rewards.png")
 	main.queue_free()
 	await process_frame
 	return stats

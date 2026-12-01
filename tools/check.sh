@@ -27,7 +27,7 @@ checked_godot() {
 }
 echo "== import"
 checked_godot import --headless --path game --import
-for suite in run_tests smoke p1_regressions content_contracts network_authority playable_content; do
+for suite in run_tests smoke p1_regressions content_contracts network_authority playable_content progression_loop; do
   echo "== ${suite}"
   checked_godot "$suite" --headless --fixed-fps 60 --path game -s "res://tests/${suite}.gd"
 done
@@ -35,6 +35,9 @@ echo "== bot playtest (careless must lose, skilled must win)"
 checked_godot bot_hunt --headless --fixed-fps 60 --path game -s res://tests/bot_hunt.gd -- "seeds=${BOT_SEEDS:-7}"
 echo "== separate two/four-client authority checks"
 python3 tools/test_network.py --godot "$GODOT"
+echo "== trusted progression storage and real authority integration"
+python3 -m unittest discover -s services/progression -v
+python3 tools/test_progression.py --godot "$GODOT"
 
 if [[ "${1:-}" == "--export" ]]; then
   mkdir -p build/web build/android build/logs

@@ -96,6 +96,7 @@ func run() -> void:
 	main.queue_free()
 	await frames(2)
 	var launcher: Node = load("res://client/launcher.tscn").instantiate()
+	launcher.profile_path = "/tmp/aetherhunt-playable-readonly-"+Crypto.new().generate_random_bytes(8).hex_encode()+".json"
 	root.add_child(launcher)
 	await frames(3)
 	check(root.gui_get_focus_owner() != null,"launcher focus")
