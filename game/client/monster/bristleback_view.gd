@@ -5,6 +5,11 @@ extends AnimatableBody3D
 ## the ground, filling up as the wind-up runs out. Greybox boxes for now; the real model replaces the meshes later.
 
 const Geo := preload("res://simulation/geometry.gd")
+## Real models (CC0, see docs/ASSET_LICENSES.md), fitted to the simulation's body: the hit zones and telegraphs do
+## not change. Species without a model keep the greybox boxes.
+## (A spike with a CC0 cube-style pig showed the loader works but that model was too simple to help: none chosen yet.
+## Entry form: &"species": {path = "res://assets/models/x.glb", scale = 2.3, tint = Color(...)})
+const MODELS := {}
 
 var definition: Dictionary = {}
 var plates := {}
@@ -25,6 +30,10 @@ var _tele_ticks := 1
 var _tele_attack := &""
 var _anim_paused_until := 0.0
 var _t := 0.0
+var _model: Node3D # (the real model, when this species has one)
+var _player: AnimationPlayer
+var _anims := {} # (short name -> full animation name)
+var _playing := ""
 
 
 func _ready() -> void:
@@ -40,8 +49,11 @@ func _ready() -> void:
 	add_child(shape)
 	_rig = Node3D.new()
 	add_child(_rig)
+	var model: Dictionary = MODELS.get(StringName(definition.get("id", &"bristleback")), {})
 	if definition.get("geometry") == &"colossus":
 		_build_colossus()
+	elif not model.is_empty() and ResourceLoader.exists(model.path):
+		_build_model(model)
 	else:
 		var body := _box(_rig, Vector3(2.4, 2.0, 4.0), Vector3(0, 1.3, 0), Color("7a5a44"))
 		body.name = "Body"
@@ -77,6 +89,103 @@ func _ready() -> void:
 	_telegraph_fill.top_level = true
 	_telegraph_fill.visible = false
 	add_child(_telegraph_fill)
+
+
+## The real Bristleback: an animated CC0 beast, scaled to the simulation's 4.4 m body, tinted boar-brown, with
+## tusks and eyes on its head bone (so they follow the animation, break off, and glow in rage).
+func _build_model(model: Dictionary) -> void:
+	_model = (load(model.path) as PackedScene).instantiate()
+	_model.scale = Vector3.ONE * float(model.scale)
+	_model.rotation.y = PI # (the model faces +Z; the simulation's forward is -Z)
+	_rig.add_child(_model)
+	var skeleton: Skeleton3D = null
+	for n in _all(_model):
+		if n is MeshInstance3D:
+			var mi := n as MeshInstance3D
+			for s in mi.mesh.get_surface_count():
+				var base := mi.mesh.surface_get_material(s)
+				var m: StandardMaterial3D = (base.duplicate() if base is StandardMaterial3D else StandardMaterial3D.new())
+				m.albedo_color = model.tint
+				m.roughness = 0.85
+				mi.set_surface_override_material(s, m)
+				_mats.append(m)
+		elif n is AnimationPlayer:
+			_player = n as AnimationPlayer
+		elif n is Skeleton3D:
+			skeleton = n as Skeleton3D
+	if _player != null:
+		for full in _player.get_animation_list():
+			var short := String(full).get_slice("|", String(full).get_slice_count("|") - 1)
+			_anims[short] = full
+			if short in ["Idle", "Idle_Eating", "Walk", "Run", "Jump_Loop"]:
+				_player.get_animation(full).loop_mode = Animation.LOOP_LINEAR
+	_head = Node3D.new() # (head poses come from the animations; this stays for the shared pose code)
+	_rig.add_child(_head)
+	_mane = Node3D.new()
+	_rig.add_child(_mane)
+	if skeleton == null or skeleton.find_bone("Head") < 0:
+		return
+	var head := BoneAttachment3D.new()
+	head.bone_name = "Head"
+	skeleton.add_child(head)
+	var s := 1.0 / float(model.scale) # (sizes below are in metres; the attachment is inside the scaled model)
+	for side in [-1.0, 1.0]:
+		var tusk := _box(head, Vector3(0.16, 0.16, 1.0) * s, Vector3(side * 0.42, -0.35, 0.95) * s, Color("ece3cf"))
+		tusk.rotation.x = 0.45 # (curving up and forward)
+		_tusks.append(tusk)
+		var eye := _box(head, Vector3(0.12, 0.12, 0.06) * s, Vector3(side * 0.3, 0.18, 0.55) * s, Color("1b1410"))
+		if _eyes == null:
+			_eyes = eye.material_override
+		else:
+			eye.material_override = _eyes
+	_mats.erase(_eyes)
+
+
+## The animation for what the simulation is doing (the leaning poses still come from _pose, on top).
+func _animate(tick: int) -> void:
+	if _player == null:
+		return
+	var s: StringName = sim.state
+	var want := "Idle"
+	var speed := 1.0
+	match s:
+		&"dead":
+			want = "Death"
+		&"roam", &"approach":
+			want = "Walk"
+			speed = 1.4 if s == &"approach" else 1.0
+		&"flee":
+			want = "Run"
+		&"active":
+			match sim.attack:
+				&"charge":
+					want = "Run"
+					speed = 1.8
+				&"tusk_sweep":
+					want = "Headbutt"
+				&"stomp":
+					want = "Jump_Start"
+		&"windup":
+			want = "Headbutt" if sim.attack == &"tusk_sweep" else "Idle"
+			speed = 0.6
+		&"idle":
+			want = "Idle" if sim.aware else "Idle_Eating"
+		&"resting", &"exhausted":
+			want = "Idle_Eating"
+			speed = 0.6
+	if sim.is_enraged(tick):
+		speed *= 1.2
+	_player.speed_scale = 0.0 if _t < _anim_paused_until else speed
+	if want != _playing and _anims.has(want):
+		_playing = want
+		_player.play(_anims[want], 0.15)
+
+
+static func _all(n: Node) -> Array:
+	var out: Array = [n]
+	for c in n.get_children():
+		out.append_array(_all(c))
+	return out
 
 
 func _build_colossus() -> void:
@@ -181,6 +290,7 @@ func sync(tick: int, delta: float) -> void:
 	rotation.y = atan2(-sim.facing.x, -sim.facing.y)
 	if _t >= _anim_paused_until:
 		_pose(tick)
+	_animate(tick)
 	_update_telegraph(tick)
 	for id in plates:
 		plates[id].visible = not sim.broken.has(id)
