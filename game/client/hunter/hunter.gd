@@ -29,6 +29,19 @@ var _gravity := float(ProjectSettings.get_setting("physics/3d/default_gravity", 
 var _sword: Node3D
 var _shield: Node3D
 var _body_mat: StandardMaterial3D
+## The hunter's model (CC0 Quaternius "Hooded Adventurer", see docs/ASSET_LICENSES.md): replaces the capsule; the
+## rules and every movement stay the same. Animations follow what the hunter does.
+const MODEL_PATH := "res://assets/models/hunter_hooded.glb"
+const MODEL_SCALE := 1.4 # (a little larger than life: it reads better from the high MOBA camera)
+var _model: Node3D
+var _model_player: AnimationPlayer
+var _model_anims := {}
+var _model_mats: Array[StandardMaterial3D] = []
+var _model_shield: MeshInstance3D
+var _oneshot := ""
+var _oneshot_until := 0.0
+var _model_playing := ""
+var _clock := 0.0
 var _swing: Tween
 var _swing_paused_until := 0
 var _leap_t := -1.0 # (seconds into Bulwark Slam's leap; -1 = not leaping)
@@ -44,6 +57,7 @@ func _ready() -> void:
 
 
 func configure_appearance() -> void:
+	_attach_model()
 	if combat != null and combat.kit.get("geometry") == &"staff":
 		_shield.hide()
 		var blade: MeshInstance3D = _sword.get_child(0)
@@ -67,6 +81,7 @@ func on_sim_event(e: Dictionary) -> void:
 			rotation.y = atan2(-f.x, -f.y)
 		&"move_started":
 			_play_swing(e.move, int(e.get(&"step", 0)))
+			_model_oneshot(e.move, int(e.get(&"step", 0)))
 			if e.move == &"bulwark_slam":
 				_leap_t = 0.0
 				_dodge_left = 0.0
@@ -100,6 +115,7 @@ func on_sim_event(e: Dictionary) -> void:
 
 
 func _start_dodge() -> void:
+	_model_oneshot(&"dodge", 0)
 	var dir := _stick_direction()
 	if dir.length() < 0.1:
 		dir = global_transform.basis.z # (backwards from where the hunter faces)
@@ -237,7 +253,7 @@ func _leap_arc(delta: float) -> float:
 		var k := clampf(_leap_t / float(combat.kit.ultimate.leap_time), 0.0, 1.0)
 		lift = sin(k * PI) * 2.2
 	for child in get_children():
-		if (child is MeshInstance3D or child == _sword) and child != _shield:
+		if (child is MeshInstance3D or child == _sword or child == _model) and child != _shield:
 			child.set_meta(&"base_y", child.get_meta(&"base_y", child.position.y))
 			child.position.y = float(child.get_meta(&"base_y")) + lift
 	return lift # (the shield is placed by the caller, with this lift)
@@ -270,10 +286,144 @@ func hit_stop(ms: int) -> void:
 
 
 func _flash(c: Color) -> void:
-	_body_mat.emission_enabled = true
-	_body_mat.emission = c
-	_body_mat.emission_energy_multiplier = 0.8
-	get_tree().create_timer(0.12).timeout.connect(func() -> void: _body_mat.emission_enabled = false)
+	var mats: Array = [_body_mat] + _model_mats
+	for m in mats:
+		m.emission_enabled = true
+		m.emission = c
+		m.emission_energy_multiplier = 0.8 if m == _body_mat else 0.45
+	get_tree().create_timer(0.12).timeout.connect(func() -> void:
+		for m in mats:
+			m.emission_enabled = false)
+	if c.r > 0.9 and c.g < 0.5:
+		_model_oneshot(&"hit", 0) # (a red flash is a hit: flinch)
+
+
+## Puts the model on (once): hides the capsule, head and greybox weapon; a shield on the left wrist for Sword and
+## Shield, the model's sword swapped for a staff for the Aether Staff.
+func _attach_model() -> void:
+	if _model != null or not ResourceLoader.exists(MODEL_PATH):
+		return
+	_model = (load(MODEL_PATH) as PackedScene).instantiate()
+	_model.scale = Vector3.ONE * MODEL_SCALE
+	_model.rotation.y = PI # (the model faces +Z; the hunter's forward is -Z)
+	add_child(_model)
+	for child in get_children():
+		if child is MeshInstance3D and child != _shield and (child.mesh is CapsuleMesh or child.mesh is SphereMesh):
+			child.visible = false
+	_sword.visible = false
+	_shield.visible = false
+	var staff: bool = combat != null and combat.kit.get("geometry") == &"staff"
+	var skeleton: Skeleton3D = null
+	for n in _all_nodes(_model):
+		if n is AnimationPlayer:
+			_model_player = n
+		elif n is Skeleton3D:
+			skeleton = n
+		elif n is MeshInstance3D:
+			var mi := n as MeshInstance3D
+			if mi.name == "Sword" and staff:
+				var rod := BoxMesh.new()
+				var size := mi.mesh.get_aabb().size
+				rod.size = Vector3(maxf(size.x * 0.25, 0.03), size.y * 1.5, maxf(size.z * 0.25, 0.03)) if size.y >= size.x and size.y >= size.z else (Vector3(size.x * 1.5, 0.03, 0.03) if size.x >= size.z else Vector3(0.03, 0.03, size.z * 1.5))
+				mi.mesh = rod
+				var glow := StandardMaterial3D.new()
+				glow.albedo_color = Color("80dcea")
+				glow.emission_enabled = true
+				glow.emission = Color("80dcea")
+				glow.emission_energy_multiplier = 0.6
+				mi.material_override = glow
+				continue
+			for s in mi.mesh.get_surface_count():
+				var base := mi.mesh.surface_get_material(s)
+				if base is StandardMaterial3D:
+					var m: StandardMaterial3D = base.duplicate()
+					mi.set_surface_override_material(s, m)
+					_model_mats.append(m)
+	if _model_player != null:
+		for full in _model_player.get_animation_list():
+			var short := String(full).get_slice("|", String(full).get_slice_count("|") - 1)
+			_model_anims[short] = full
+			if short in ["Idle", "Idle_Sword", "Idle_Gun", "Run", "Walk"]:
+				_model_player.get_animation(full).loop_mode = Animation.LOOP_LINEAR
+	if skeleton != null and not staff and skeleton.find_bone("Wrist.L") >= 0:
+		var wrist := BoneAttachment3D.new()
+		wrist.bone_name = "Wrist.L"
+		skeleton.add_child(wrist)
+		_model_shield = MeshInstance3D.new()
+		var disc := CylinderMesh.new()
+		disc.top_radius = 0.36 # (metres: the node's scale below cancels the skeleton's own internal scale)
+		disc.bottom_radius = 0.36
+		disc.height = 0.06
+		disc.radial_segments = 16
+		_model_shield.mesh = disc
+		var k: float = wrist.global_transform.basis.get_scale().x if wrist.is_inside_tree() else MODEL_SCALE
+		_model_shield.scale = Vector3.ONE / maxf(k, 0.0001)
+		_model_shield.rotation = Vector3(0, 0, PI / 2.0)
+		_model_shield.position = Vector3(0.08, 0.05, 0) / maxf(k, 0.0001)
+		var sm := StandardMaterial3D.new()
+		sm.albedo_color = Color("c8913a")
+		sm.metallic = 0.3
+		_model_shield.material_override = sm
+		_model_mats.append(sm)
+		wrist.add_child(_model_shield)
+
+
+## A one-off animation for a move (swing, bash, cast, roll, flinch); locomotion resumes after it.
+func _model_oneshot(move: StringName, step: int) -> void:
+	if _model_player == null:
+		return
+	var staff: bool = combat != null and combat.kit.get("geometry") == &"staff"
+	var name := "Sword_Slash"
+	match move:
+		&"hit":
+			name = "HitRecieve"
+		&"dodge":
+			name = "Roll"
+		&"shield_charge":
+			name = "Punch_Left"
+		&"chain":
+			name = "Gun_Shoot" if staff else ("Punch_Left" if step == 2 else "Sword_Slash")
+		&"cleave":
+			name = "Gun_Shoot" if staff else "Sword_Slash"
+		&"bulwark_slam":
+			name = "Sword_Slash"
+		_:
+			name = "Gun_Shoot" if staff else "Sword_Slash"
+	if not _model_anims.has(name):
+		return
+	var length: float = _model_player.get_animation(_model_anims[name]).length
+	var speed := 1.8 if name in ["Sword_Slash", "Gun_Shoot", "Punch_Left"] else 1.3
+	_oneshot = name
+	_oneshot_until = _clock + length / speed
+	_model_player.play(_model_anims[name], 0.05, speed)
+	_model_playing = name
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+	if _model_player == null or combat == null:
+		return
+	if combat.is_downed():
+		if _model_playing != "Death" and _model_anims.has("Death"):
+			_model_playing = "Death"
+			_model_player.play(_model_anims["Death"], 0.1)
+		return
+	if _oneshot != "" and _clock < _oneshot_until:
+		return
+	_oneshot = ""
+	var moving := Vector2(velocity.x, velocity.z).length() > 0.6
+	var staff: bool = combat.kit.get("geometry") == &"staff"
+	var want := "Run" if moving else ("Idle_Gun" if staff else "Idle_Sword")
+	if want != _model_playing and _model_anims.has(want):
+		_model_playing = want
+		_model_player.play(_model_anims[want], 0.12)
+
+
+static func _all_nodes(n: Node) -> Array:
+	var out: Array = [n]
+	for c in n.get_children():
+		out.append_array(_all_nodes(c))
+	return out
 
 
 func _build_body() -> void:

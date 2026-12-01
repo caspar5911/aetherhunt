@@ -7,9 +7,14 @@ extends AnimatableBody3D
 const Geo := preload("res://simulation/geometry.gd")
 ## Real models (CC0, see docs/ASSET_LICENSES.md), fitted to the simulation's body: the hit zones and telegraphs do
 ## not change. Species without a model keep the greybox boxes.
-## (A spike with a CC0 cube-style pig showed the loader works but that model was too simple to help: none chosen yet.
-## Entry form: &"species": {path = "res://assets/models/x.glb", scale = 2.3, tint = Color(...)})
-const MODELS := {}
+## The owner chose a cute cartoon style: Quaternius "Ultimate Monsters" (CC0). Each entry maps the game's actions to
+## the model's own animations. (A first spike with a cube-style pig was rejected.)
+const MONSTER_ANIMS := {graze = "Idle", idle = "Idle", walk = "Walk", run = "Run", sweep = "Weapon", stomp_up = "Jump",
+	stomp_down = "Jump_Land", throw = "Punch", stagger = "HitReact", rest = "Duck", death = "Death"}
+const MODELS := {
+	&"bristleback": {path = "res://assets/models/monster_dino.glb", scale = 1.6, anims = MONSTER_ANIMS},
+	&"moss_golem": {path = "res://assets/models/monster_orc.glb", scale = 1.9, anims = MONSTER_ANIMS},
+}
 
 var definition: Dictionary = {}
 var plates := {}
@@ -34,6 +39,8 @@ var _model: Node3D # (the real model, when this species has one)
 var _player: AnimationPlayer
 var _anims := {} # (short name -> full animation name)
 var _playing := ""
+var _anim_map := {} # (game action -> this model's animation short name)
+var _raging := false
 
 
 func _ready() -> void:
@@ -50,10 +57,10 @@ func _ready() -> void:
 	_rig = Node3D.new()
 	add_child(_rig)
 	var model: Dictionary = MODELS.get(StringName(definition.get("id", &"bristleback")), {})
-	if definition.get("geometry") == &"colossus":
-		_build_colossus()
-	elif not model.is_empty() and ResourceLoader.exists(model.path):
+	if not model.is_empty() and ResourceLoader.exists(model.path):
 		_build_model(model)
+	elif definition.get("geometry") == &"colossus":
+		_build_colossus()
 	else:
 		var body := _box(_rig, Vector3(2.4, 2.0, 4.0), Vector3(0, 1.3, 0), Color("7a5a44"))
 		body.name = "Body"
@@ -105,8 +112,8 @@ func _build_model(model: Dictionary) -> void:
 			for s in mi.mesh.get_surface_count():
 				var base := mi.mesh.surface_get_material(s)
 				var m: StandardMaterial3D = (base.duplicate() if base is StandardMaterial3D else StandardMaterial3D.new())
-				m.albedo_color = model.tint
-				m.roughness = 0.85
+				if model.has("tint"):
+					m.albedo_color = model.tint
 				mi.set_surface_override_material(s, m)
 				_mats.append(m)
 		elif n is AnimationPlayer:
@@ -117,13 +124,15 @@ func _build_model(model: Dictionary) -> void:
 		for full in _player.get_animation_list():
 			var short := String(full).get_slice("|", String(full).get_slice_count("|") - 1)
 			_anims[short] = full
-			if short in ["Idle", "Idle_Eating", "Walk", "Run", "Jump_Loop"]:
+			if short in ["Idle", "Idle_Eating", "Walk", "Run", "Run2", "Jump_Loop", "Duck", "Jump_Idle"]:
 				_player.get_animation(full).loop_mode = Animation.LOOP_LINEAR
+	_anim_map = model.get("anims", {})
 	_head = Node3D.new() # (head poses come from the animations; this stays for the shared pose code)
 	_rig.add_child(_head)
 	_mane = Node3D.new()
 	_rig.add_child(_mane)
-	if skeleton == null or skeleton.find_bone("Head") < 0:
+	_eyes = StandardMaterial3D.new() # (models have their own eyes: rage tints the whole body instead)
+	if skeleton == null or skeleton.find_bone("Head") < 0 or not model.get("tusks", false):
 		return
 	var head := BoneAttachment3D.new()
 	head.bone_name = "Head"
@@ -146,33 +155,44 @@ func _animate(tick: int) -> void:
 	if _player == null:
 		return
 	var s: StringName = sim.state
-	var want := "Idle"
+	var action := "idle"
 	var speed := 1.0
 	match s:
 		&"dead":
-			want = "Death"
+			action = "death"
 		&"roam", &"approach":
-			want = "Walk"
-			speed = 1.4 if s == &"approach" else 1.0
+			action = "walk"
+			speed = 1.3 if s == &"approach" else 0.9
 		&"flee":
-			want = "Run"
+			action = "run"
 		&"active":
 			match sim.attack:
-				&"charge":
-					want = "Run"
-					speed = 1.8
-				&"tusk_sweep":
-					want = "Headbutt"
-				&"stomp":
-					want = "Jump_Start"
+				&"charge", &"root_line":
+					action = "run"
+					speed = 1.6
+				&"stomp", &"hammer_fist":
+					action = "stomp_down"
+				&"boulder_toss":
+					action = "throw"
+				_:
+					action = "sweep"
 		&"windup":
-			want = "Headbutt" if sim.attack == &"tusk_sweep" else "Idle"
-			speed = 0.6
+			match sim.attack:
+				&"stomp", &"hammer_fist":
+					action = "stomp_up"
+				&"charge":
+					action = "idle" # (the hoof-scrape shudder comes from the pose)
+				_:
+					action = "sweep"
+					speed = 0.5 # (a slow wind-up of the same swing: it reads as the warning)
+		&"staggered":
+			action = "stagger"
 		&"idle":
-			want = "Idle" if sim.aware else "Idle_Eating"
+			action = "idle" if sim.aware else "graze"
 		&"resting", &"exhausted":
-			want = "Idle_Eating"
+			action = "rest"
 			speed = 0.6
+	var want: String = _anim_map.get(action, action.capitalize())
 	if sim.is_enraged(tick):
 		speed *= 1.2
 	_player.speed_scale = 0.0 if _t < _anim_paused_until else speed
@@ -260,6 +280,13 @@ func on_sim_event(e: Dictionary, tick: int) -> void:
 
 
 func _set_rage(on: bool) -> void:
+	_raging = on
+	if _model != null:
+		for m in _mats:
+			m.emission_enabled = on
+			m.emission = Color(1.0, 0.15, 0.05)
+			m.emission_energy_multiplier = 0.35
+		return
 	_eyes.emission_enabled = on
 	_eyes.emission = Color(1.0, 0.2, 0.1)
 	_eyes.emission_energy_multiplier = 3.0
@@ -273,7 +300,9 @@ func _flash() -> void:
 		m.emission_energy_multiplier = 0.35
 	get_tree().create_timer(0.07).timeout.connect(func() -> void:
 		for m in _mats:
-			m.emission_enabled = false)
+			m.emission_enabled = false
+		if _raging and _model != null:
+			_set_rage(true))
 
 
 ## Hit-stop: the monster's pose holds still for a moment (visual only).

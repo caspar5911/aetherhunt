@@ -32,24 +32,29 @@ func run() -> void:
 	gm.albedo_color = Color("5f8f43")
 	ground.material_override = gm
 	world.add_child(ground)
-	var data: Dictionary = Registry.monster("bristleback")
-	var sim := MonsterSim.new(data, 1, Vector2.ZERO)
-	sim.facing = Vector2(-1, 0) # (side view: facing left)
-	var view := View.new()
-	view.definition = data
-	view.sim = sim
-	world.add_child(view)
 	var cam := Camera3D.new()
 	world.add_child(cam)
-	cam.position = Vector3(0, 3.2, 9.5)
-	cam.look_at(Vector3(0, 1.4, 0))
+	cam.position = Vector3(0, 3.6, 11.0)
+	cam.look_at(Vector3(0, 2.0, 0))
 	cam.make_current()
-	for state in [["idle", true, &""], ["walk", true, &""], ["charge", true, &"charge"], ["graze", false, &""]]:
-		sim.aware = state[1]
-		sim.state = &"approach" if state[0] == "walk" else (&"active" if state[0] == "charge" else &"idle")
-		sim.attack = state[2]
-		for i in 40:
-			view.sync(0, 1.0 / 60.0)
-			await process_frame
-		await shot(state[0])
+	for species in ["bristleback", "moss_golem"]:
+		var data: Dictionary = Registry.monster(species)
+		var sim := MonsterSim.new(data, 1, Vector2.ZERO)
+		sim.facing = Vector2(-0.6, 0.8).normalized() # (three-quarter view)
+		var view := View.new()
+		view.definition = data
+		view.sim = sim
+		world.add_child(view)
+		var states := [["idle", true, &"idle", &""], ["walk", true, &"approach", &""], ["windup", true, &"windup", &"tusk_sweep"],
+			["stagger", true, &"staggered", &""]]
+		for st in states:
+			sim.aware = st[1]
+			sim.state = st[2]
+			sim.attack = st[3]
+			for i in 30:
+				view.sync(0, 1.0 / 60.0)
+				await process_frame
+			await shot(species + "-" + st[0])
+		view.queue_free()
+		await process_frame
 	quit(0)
