@@ -18,7 +18,7 @@
 - Server owns movement, collision, combat, outcomes, inventory and rewards. Clients send bounded intents, never damage or positions as authority.
 - Simulation remains 60 Hz; initial snapshots 20 Hz; input freshness timeout is explicit and tested.
 - Preserve P1 combat and tests, Claude's worktrees and published release. One writer per worktree.
-- No paid dependencies, public ports, production deployment, main merge or release publication in this implementation.
+- No paid dependencies, public ports, production hosting or main merge. The owner subsequently explicitly authorized GitHub milestone prereleases so they can try progress; publish checked playable APKs and continue working after each release.
 - User instruction “can you do everything on your own first” delegates routine decisions and execution; do not repeat design approval questions.
 - Physical phone performance and human playability remain distinct from automated software verification.
 
@@ -53,6 +53,19 @@
 - [ ] Write failing tests for two distinct kits/species, independent instance state, registry validation, definitions-only variant, burn/chill-freeze/stun/topple resistance and attack timing.
 - [ ] Run RED, then implement only supported effect families exercised by SnS and Staff (projectile, field, blink, delayed Starfall) and both monsters (Golem plates/core regrowth). Add downed/revive (15 s/3 s/30% HP), camp-return faints and Team Surge (+30% two distinct ultimate impacts within 3 s, cast-once bookkeeping); party HP/stagger scaling +70% per extra member, no damage ramp. Commands and snapshots evolve together.
 - [ ] Prove definitions-only variant without dispatcher/save/UI edits. Run content, authority, P1 and bot regressions; document provisional tuning and commit.
+
+### Task 7: Playable combat preview and first mechanics release
+
+This task executes immediately after Task 2, before Task 3, to honor the owner's request to try incremental milestones. Existing task IDs remain stable for reports and review history.
+
+**Files:** Modify `game/client/main.gd`, hunter/controller/aim/monster views and UI where required; add focused selection/effect views and `game/tests/playable_content.gd`; update export version and release evidence.
+
+**Interfaces:** Client selects validated registry weapon/species IDs and uses Task 2 combat rules. Existing P1 scene/testing interfaces remain usable. Kit ability names/geometry and monster parts come from definitions, not a new per-species dispatcher. This is a local playable combat preview; lobby/progression and full online presentation remain Tasks 3–5.
+
+- [ ] Write failing scene tests selecting Staff/Golem and SnS/Bristleback, new-hunt restart, correct kit labels/aim geometry, focus-reset/cancel and visible projectile/field/Starfall timing. Observe RED.
+- [ ] Add a small touch-friendly preparation/selection screen and readable representative greybox views/effects, using existing touch controls and fixed camera. Make both kits/species accessible in the exported app. Preserve P1 regression entry points. Run GREEN plus content/authority/P1 tests and actual rendered captures.
+- [ ] Export signed Android debug APK with a new version code/name, verify signature/hash, and document exact tested behavior and pending phone/network gates.
+- [ ] Complete independent task review/fixes, push only the reviewable feature branch and publish GitHub prerelease `v0.2.0-mf1` with APK/checksum and concise release notes. The owner explicitly authorized milestone releases. Verify remote assets/digests. Continue Task 3 after publication without waiting for feedback.
 
 ### Task 3: Durable progression and improvement loop
 
@@ -94,4 +107,4 @@
 - [ ] Run pinned engine import, units, smoke, focused/content/world/progression rules, multi-seed bots, store crash/retry and four-client process tests. Scan all Godot logs for SCRIPT ERROR/ERROR and fail meaningful failures.
 - [ ] Export Android debug APK, verify signature and SHA256, record reproducible commands and metadata. Inspect rendered output. Run available attached-device checks without pretending physical testing occurred if no device is attached.
 - [ ] Dispatch one fresh-context whole-branch reviewer with plan/spec/diff/evidence; fix important findings with reproducing RED->GREEN tests and rerun affected integration.
-- [ ] Record exactly what passes and which hardware/network/production gates remain. Keep feature branch local and reviewable; do not merge/publish. Report artifact and results to owner without asking routine implementation questions.
+- [ ] Record exactly what passes and which hardware/network/production gates remain. Keep the feature branch reviewable; do not merge into main. Publish subsequent checked playable milestone prereleases under the owner's standing authorization and report links/results without asking routine implementation questions.
