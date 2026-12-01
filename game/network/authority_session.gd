@@ -16,6 +16,7 @@ var tick := 0
 func _init(config: Dictionary = {}) -> void:
 	kit = config.get("kit",Sword.DATA)
 	sim = Hunt.new(config.get("monster",Bristleback.DATA),kit,[],config.get("seed",7),config.get("monster_start",Vector2.ZERO))
+	sim.monster.use_world_sweep = true
 	sim.monster.obstacles = config.get("obstacles",World.clearing_layout().rocks)
 	sim.monster.arena_radius = config.get("arena_radius",24.0)
 
@@ -63,6 +64,7 @@ func step() -> Array:
 	tick += 1
 	var inputs := {}
 	var dodge_edges := {}
+	var grounded := []
 	sim.monster.solid_hunters.clear()
 	for id in members:
 		var m: Dictionary = members[id]
@@ -94,7 +96,9 @@ func step() -> Array:
 		if not vault or landing:
 			pos = World.landing_contact(pos, body, Hunt.HUNTER_RADIUS, sim.monster.arena_radius,
 				sim.monster.obstacles, -h.facing)
-			sim.monster.solid_hunters.append({"centre":pos,"radius":Hunt.HUNTER_RADIUS})
+			grounded.append(id)
+			if not h.is_downed():
+				sim.monster.solid_hunters.append({"centre":pos,"radius":Hunt.HUNTER_RADIUS})
 		m.knockback = (m.knockback as Vector2).move_toward(Vector2.ZERO,0.5)
 		dodge_edges[id] = []
 		for action in m.actions:
@@ -130,6 +134,13 @@ func step() -> Array:
 				m.knockback = e.knockback
 			&"back_to_camp":
 				h.pos = e.at
+	# Monster movement and hit detection use the original grounded-body positions.
+	# Displace those bodies against its final position before broadcasting this tick.
+	var monster_body := {"centre":sim.monster.pos,"radius":sim.monster.data.body_radius}
+	for id in grounded:
+		var h = sim.hunters[id]
+		h.pos = World.landing_contact(h.pos, monster_body, Hunt.HUNTER_RADIUS,
+			sim.monster.arena_radius, sim.monster.obstacles, sim.monster.facing)
 	return events
 
 func snapshot() -> Dictionary:

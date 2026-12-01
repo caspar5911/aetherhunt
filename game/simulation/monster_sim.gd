@@ -34,6 +34,7 @@ var paused := false
 var aware := false
 var obstacles: Array = [] # [{centre: Vector2, radius: float}]
 var solid_hunters: Array = [] # Grounded bodies supplied each tick by a movement authority.
+var use_world_sweep := false
 
 
 func _init(monster_data: Dictionary, seed_value: int, start: Vector2 = Vector2.ZERO) -> void:
@@ -257,8 +258,10 @@ func _turn_towards(at: Vector2, max_turn: float) -> void:
 func _move(motion: Vector2) -> bool:
 	var r := float(data.body_radius)
 	var next := pos + motion
-	if not solid_hunters.is_empty():
-		pos = World.sweep(pos, motion, r, arena_radius, obstacles + solid_hunters)
+	if use_world_sweep:
+		# A charge ploughs through hunters. Only solid terrain ends it early.
+		var blockers := obstacles if state == &"active" and attack == &"charge" else obstacles + solid_hunters
+		pos = World.sweep(pos, motion, r, arena_radius, blockers)
 		return not pos.is_equal_approx(next)
 	var bumped := false
 	var limit := arena_radius - r

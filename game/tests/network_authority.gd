@@ -142,4 +142,38 @@ func moving_body_cases(script: Script) -> bool:
 	var before: Vector2 = d.sim.hunters[who].pos
 	d.step()
 	check(d.sim.hunters[who].pos.x > before.x, "dodge follows original edge direction")
+	for downed in [false,true]:
+		if not charge_contacts(script,downed):
+			return false
+	return true
+
+func charge_contacts(script: Script, downed: bool) -> bool:
+	var s = script.new({"obstacles":[{"centre":Vector2(11,0),"radius":1.0}]})
+	var front = s.sim.hunters[s.join("front").actor_id]
+	var rear = s.sim.hunters[s.join("rear").actor_id]
+	front.pos = Vector2(2.1,0)
+	rear.pos = Vector2(7,0)
+	if downed:
+		front.state = &"downed"
+		front.downed_until = 1000
+	var monster = s.sim.monster
+	monster.aware = true
+	monster.attack = &"charge"
+	monster.attack_data = monster.data.attacks.charge.duplicate()
+	monster.state = &"active"
+	monster.state_until = 1000
+	monster.facing = Vector2.RIGHT
+	s.step()
+	check(monster.state == &"active","front body cannot end active charge (downed=%s)" % downed)
+	var separated := true
+	for i in 50:
+		s.step()
+		for h in [front,rear]:
+			separated = separated and monster.pos.distance_to(h.pos) >= 1.94999
+		if monster.state != &"active":
+			break
+	check(separated,"charge maintains grounded separation")
+	check(rear.hp < rear.max_hp,"charge reaches teammate behind front hunter")
+	check(front.hp == front.max_hp if downed else front.hp < front.max_hp,"only living front hunter takes damage")
+	check(monster.state == &"recover" and absf(monster.pos.x - 8.5) < 0.001,"terrain ends charge")
 	return true
