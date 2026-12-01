@@ -23,6 +23,11 @@ notes (`.superpowers/sdd/…`) stay untracked by design.
     identical to before. One forest seed runs in `check.sh`.
   - **Released [v0.3.0-mf3](https://github.com/caspar5911/aetherhunt/releases/tag/v0.3.0-mf3)** (APK SHA-256
     `9ae0f18f…0185`, matching the upload).
+  - After release, review-driven checks (`2be2b5e`, no game code changed, all passed first time): the Moss Golem in
+    the forest (every path at its size; roams, flees, rests, wakes enraged; bot seed 7: careless lost, skilled won
+    in 191.7 s) and a saved forest hunt keeping its win and materials (`tests/forest_rewards.gd`, in check.sh).
+  - CI: the workflow did not run on this branch until `bf57edc` (it listed only main and Codex's branch); it does
+    now, and draft PR #4 (base `p1-bristleback`) holds the branch for review.
   - Remaining: slice 3 tracks, gathering and an interact action through the authority (protocol bump; world id in
     snapshots; `gather:<node>` in the operation-length rule), slice 4 expedition mode.
 - **Then:** Task 5 (co-op client, lobby, transport: ENet/DTLS candidate per NETWORK_SPIKE).
