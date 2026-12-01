@@ -1,6 +1,20 @@
 # Status
 Updated: 2026-12-02 | Milestone: **Playable combat preview v0.2.0-mf1 released; durable progression under review/fixes; physical Android playtest pending**
 
+## Handover to Claude (2026-12-02)
+The owner asked Claude to take over from Codex (Codex ran low on quota mid-Task 3). Claude continues on
+`claude/mechanics-foundation`, branched from Codex's last commit `38a70e1` (pushed, with `codex/mechanics-foundation`
+updated to it too). Codex's uncommitted STATUS/NETWORK_SPIKE edits were carried over verbatim (`05de18c`); its local
+notes (`.superpowers/sdd/…`) stay untracked by design.
+- **Task 3 finished:** the open Important finding (admission checked only the `:begin` operation against the
+  100-character limit, so a hunt could begin and never save its finish) is fixed with a full-scope check from the
+  content registry (`42a0834`, RED→GREEN unit tests). Deferred minor fixed: an empty loadout picker silently used the
+  last entry (GDScript wraps index -1) (`07dbe77`). Still deferred: client-side profile owner/revision pinning.
+- **Released [v0.2.1-mf2](https://github.com/caspar5911/aetherhunt/releases/tag/v0.2.1-mf2)** (hunt rewards, Forge,
+  saved gear): full `tools/check.sh --export` exit 0; 5 bot seeds (careless lost all, skilled won all, 104–135 s);
+  APK SHA-256 `d2d0b3cf…a22106`, matching the uploaded asset.
+- **Next:** Task 4 (connected open-map hunt loop), then Task 5 (transport: ENet/DTLS candidate per NETWORK_SPIKE).
+
 ## Latest owner direction: mechanics first
 The owner confirmed online co-op belongs in the core foundation and accepted 1–4-player party copies of freely explorable maps, persistent progression and authoritative co-op. A shared social town remains later. See ADR 0005 and `CORE_MECHANICS_AUDIT.md`.
 
