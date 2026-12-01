@@ -18,15 +18,17 @@ What makes it fun, in order:
 5. **Short sessions.** One hunt fits in a bus ride (6–12 minutes).
 
 ## 2. Controls and core combat rules
-- **Joystick** (left) to move. **Basic attack** (tap): a 3-hit chain that auto-continues while held; each weapon's
-  third hit is its strongest.
-- **Two skills** (aim by dragging, release to cast; tap for an assisted cast at the locked or nearest target), each with
-  a cooldown. **Ultimate**: charges by landing hits and taking risks (perfect dodges, part breaks), not by waiting.
+- **MOBA controls** (like the big mobile MOBAs; owner playtest feedback, ADR 0003). **Joystick** (left) to move.
+  **Attack** (big button): tap for a swing; hold to keep attacking (a 3-hit chain; each weapon's third hit is its
+  strongest). Pressed or held out of reach, the hunter walks in by itself; the stick always takes over.
+- **Two skills**: tap for an assisted cast at the target; press and drag to aim (the real hitbox is drawn on the ground
+  in blue), release to cast, release over the ✕ to cancel (no cooldown spent). Each has a cooldown. **Ultimate**: charges by landing hits and taking risks (perfect dodges, part breaks), not by waiting.
 - **Dodge**: two charges, 1.2 s recharge each (hypothesis); a short invulnerable window at the start. A **perfect dodge**
   (dodging inside the last 0.15 s before a hit lands) gives a flash, slows time briefly and adds ultimate charge.
 - **No stamina bar.** Cooldowns and dodge charges do that job and read better on a phone.
-- **Lock-on** button: the camera keeps the target in frame and pulls back for huge monsters; a second tap switches
-  between the monster and its parts (head, a breakable part, tail).
+- **Auto-target, fixed camera:** the hunted monster is the target automatically (no lock-on button). The camera keeps a
+  fixed angle (it never turns, so up on the stick and on a drag is always up on screen) and pulls back to frame big
+  monsters. Later, a small target switch may pick a part (head, a breakable part, tail) or another monster.
 - **Downed, not dead:** at zero HP you are downed for 15 s; an ally standing next to you for 3 s revives you at 30% HP.
   If nobody comes, you return to camp. The party shares **3 faints** per hunt; the third ends it.
 - **Damage (hypothesis):** damage = weapon power × skill multiplier × part multiplier (weak 1.3, normal 1.0, armoured
@@ -281,8 +283,8 @@ the world is told through the monster book, the Cookhouse cooks and the Lodge.
 
 ## 12. Scope for each phase (what to build, what to leave)
 - **P1:** Sword and Shield (full kit: basic chain, Cleave, Shield Charge, guard, perfect guard, dodge; the ultimate can
-  wait for P1's end), the Bristleback (Charge, Tusk Sweep, Stomp first; tusk break; rage with Triple Charge), the lock-on
-  camera, downed and revive (solo: back to camp). One clearing.
+  wait for P1's end), the Bristleback (Charge, Tusk Sweep, Stomp first; tusk break; rage with Triple Charge), auto-target and the
+  fixed MOBA camera, downed and revive (solo: back to camp). One clearing.
 - **P2:** the forest map, tracking with the Aether sprite, the Moss Golem and the Ember Drake, wildlife, statuses Stun
   and Burn and Chill, the Training Yard, Forge, Shrine, Lodge, the first three essences, the monster book.
 - **P3–P4:** co-op (revive, Team Surge, Sandcoil-style grabs later), the Aether Staff and Hunter's Bow, the full Emerald

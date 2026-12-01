@@ -10,7 +10,7 @@ device checks prove them. Design details: docs/GDD.md (section 12 lists scope pe
 | P0-03 | Input layer | keys, gamepad and touch map to the same intents; release_all on focus loss; covered by smoke test | ✅ |
 | P0-04 | Touch controls | floating joystick + MOBA button arc, multi-touch, all buttons on screen at 16:9 | ✅ (device feel: P0-09) |
 | P0-05 | Hunter movement and dodge | camera-relative move, facing, 2 dodge charges with i-frames and recharge; smoke-tested | ✅ |
-| P0-06 | Hunt camera and lock-on | follow, zoom, lock-on frames hunter and monster, toggles off; smoke-tested | ✅ |
+| P0-06 | Hunt camera and lock-on | follow, zoom, lock-on frames hunter and monster, toggles off; smoke-tested | ✅ (replaced by P1-11) |
 | P0-07 | Greybox clearing | seeded clearing, boundary holds in all directions; smoke-tested | ✅ |
 | P0-08 | Tests and CI | unit runner + smoke test pass headless; GitHub Actions runs them | ✅ |
 | P0-09 | Device check | the debug APK installs and runs on the owner's Android phone; touch feels right; FPS noted | ⏳ owner |
@@ -28,6 +28,7 @@ device checks prove them. Design details: docs/GDD.md (section 12 lists scope pe
 | P1-07 | Hunt flow | start, win (monster down) and lose screens; restart | ✅ |
 | P1-08 | Bot playtest | careless bot must lose, skilled bot must win, through the input layer only; no stuck states; fight length, faints and hits per attack logged | ✅ (5 seeds; 1 in CI) |
 | P1-09 | Ultimate: Bulwark Slam | charges from hits and perfect dodges; area stagger and shield | 💤 end of P1 |
+| P1-11 | MOBA controls (owner feedback) | auto-target (no LOCK), fixed camera, hold ATTACK walks in and keeps swinging, drag-to-aim skills with a ground indicator from the real hitbox, ✕ cancel spends nothing, thumb-sized buttons that never overlap; smoke + bots | ✅ |
 | P1-10 | Playtest gate | 3–5 testers on a physical phone want to fight again | ⏳ owner |
 
 ## P2 and later (summaries)

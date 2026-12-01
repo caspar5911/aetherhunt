@@ -4,7 +4,7 @@ Updated: 2026-12-01 | Milestone: **P1 Big-monster slice: built and bot-tested; d
 ## What exists and was actually verified
 ### P0 (foundation)
 - Godot 4.7.2-stable project; input layer (touch, keys, gamepad); floating joystick + MOBA button arc; hunter
-  movement; lock-on camera; greybox Emerald Forest clearing; Android debug APK (arm64, target SDK 36, signed and
+  movement; camera (lock-on in P0, replaced by auto-target in P1-11); greybox Emerald Forest clearing; Android debug APK (arm64, target SDK 36, signed and
   verified); web build for visual checks; CI.
 
 ### P1 (Sword and Shield vs the Bristleback)
@@ -16,14 +16,20 @@ Updated: 2026-12-01 | Milestone: **P1 Big-monster slice: built and bot-tested; d
 - **Shown:** greybox Bristleback posing per state, ground warnings that fill up during each wind-up, hit feedback
   (numbers, sparks, part-break banners, hit-stop, shake, red flash), HUD (monster bar with rage, hunter health,
   Resolve, faints, end screen with time and parts broken, Hunt again), cooldown rings on the buttons.
-- **Tests:** unit tests **17 passed**; smoke test **33 checks passed** (movement, dodges, lock-on, boundary, touch
-  layout, strikes damage the monster, cooldowns, HUD, telegraph before every hit, no stuck inputs).
-- **Bot playtests (5 seeds):** the **careless bot (never dodges) lost every time** (3 faints at 70–80 s); the **skilled
-  bot (reads telegraphs) won every time** in 130–175 s with no hits taken, breaking tusks and/or mane, 3 staggers.
-  Balance changed to get there: Bristleback HP 2400 → 3000, damage +20–25% (the careless bot first won 2 of 3).
+- **MOBA controls (owner feedback, ADR 0003):** auto-target (no LOCK button), fixed camera, hold ATTACK to keep
+  attacking (walks in when out of reach), skills tap = assisted / drag = aim with a blue ground shape from the real
+  hitbox / ✕ = cancel, thumb-sized buttons (ATTACK about 24% of the screen height), ULT dimmed until built.
+- **Tests:** unit tests **19 passed**; smoke test **56 checks passed** (movement, dodges, auto-target, boundary,
+  buttons on screen / not overlapping / big enough, strikes, cooldowns, HUD; through real touch events: a Cleave
+  dragged right strikes right, cancel spends nothing, holding ATTACK walks in 9.2 → 3.1 m and swings 7 times, the
+  camera never turns; telegraph before every hit; no stuck inputs).
+- **Bot playtests (5 seeds, with the MOBA controls):** the **careless bot (holds ATTACK, never dodges) lost every
+  time** (3 faints at 73–79 s); the **skilled bot (reads telegraphs, drag-aims Shield Charge) won every time** in
+  103–152 s with no hits taken. Balance from the first bot run: Bristleback HP 2400 → 3000, damage +20–25%.
   The bots run about 20× faster than real time; one seed runs in `tools/check.sh` and CI.
-- **Browser check** (software rendering): the fight renders; telegraph arc, lock-on ring, HUD and cooldown rings
-  seen. It showed two problems, fixed: the monster charged while the game was still loading (now the calm opening)
+- **Browser check** (software rendering): the fight renders; telegraph arc, target ring, HUD and cooldown rings
+  seen; after the MOBA change: the new button layout, the blue Cleave aim and the red ✕ cancel state seen. It showed
+  three problems, fixed (the aim shape showed while knocked out): the monster charged while the game was still loading (now the calm opening)
   and trees hid the hunter near the edge (the camera now stays inside the tree line).
 
 ## Not verified yet

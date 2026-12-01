@@ -47,7 +47,7 @@ func aim_direction(screen_dir: Vector2) -> Vector2:
 
 func _process(_delta: float) -> void:
 	var a: Dictionary = Controls.aiming
-	if a.is_empty() or hunter == null or controller == null:
+	if a.is_empty() or hunter == null or controller == null or hunter.combat == null or hunter.combat.is_downed():
 		visible = false
 		return
 	visible = true
