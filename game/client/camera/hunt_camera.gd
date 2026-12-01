@@ -11,6 +11,8 @@ signal lock_changed(target: Node3D)
 @export var min_zoom := 0.7
 @export var max_zoom := 1.4
 @export var lock_range := 30.0
+## The camera never goes further from the arena centre than this (0 = no limit): keeps the trees out of the way.
+@export var bounds_radius := 0.0
 
 var follow: Node3D = null
 var target: Node3D = null
@@ -92,5 +94,11 @@ func _place(blend: float) -> void:
 	_focus = _focus.lerp(want_focus, blend)
 	var pitch := deg_to_rad(pitch_degrees)
 	var back := Vector3(sin(_yaw), 0.0, cos(_yaw)) # (behind = opposite of the forward direction)
-	global_position = _focus + back * cos(pitch) * dist + Vector3.UP * sin(pitch) * dist
+	var p := _focus + back * cos(pitch) * dist + Vector3.UP * sin(pitch) * dist
+	# (stay inside the tree line: near the edge the camera comes in over the hunter instead of hiding behind trees)
+	var flat := Vector2(p.x, p.z)
+	if bounds_radius > 0.0 and flat.length() > bounds_radius:
+		flat = flat.normalized() * bounds_radius
+		p = Vector3(flat.x, p.y, flat.y)
+	global_position = p
 	look_at(_focus, Vector3.UP)

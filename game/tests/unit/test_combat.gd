@@ -165,6 +165,7 @@ func test_monster_attacks_a_hunter_in_reach_with_a_telegraph_first() -> void:
 func test_the_charge_does_not_home() -> void:
 	var m := MonsterSim.new(Bristleback.DATA, 5, Vector2.ZERO)
 	m.facing = Vector2(0, 1)
+	m.aware = true
 	var events: Array = []
 	m._begin(0, &"charge", 0.95, events)
 	var t := 0
@@ -176,6 +177,32 @@ func test_the_charge_does_not_home() -> void:
 		t += 1
 		m.step(t, [{id = 1, pos = Vector2(8, 12), radius = 0.45, alive = true}]) # (the hunter steps aside)
 	check(m.facing.distance_to(locked) < 0.0001, "the charge keeps its direction once it starts")
+
+
+func test_a_hunt_opens_calmly() -> void:
+	var m := MonsterSim.new(Bristleback.DATA, 9, Vector2.ZERO)
+	var far := [{id = 1, pos = Vector2(0, 16), radius = 0.45, alive = true}]
+	var acted := false
+	for t in range(1, 600):
+		for e in m.step(t, far):
+			acted = true
+	check(not acted and not m.aware, "it grazes while the hunter stays away")
+	var near := [{id = 1, pos = Vector2(0, 9), radius = 0.45, alive = true}]
+	var noticed_at := -1
+	var first_move := -1
+	for t in range(600, 900):
+		for e in m.step(t, near):
+			if e.type == &"noticed" and noticed_at < 0:
+				noticed_at = t
+			if e.type == &"telegraph" and first_move < 0:
+				first_move = t
+	check(noticed_at > 0, "it notices a hunter who comes close")
+	check(first_move - noticed_at >= 60, "and gives a moment before its first move (%d ticks)" % (first_move - noticed_at))
+	var m2 := MonsterSim.new(Bristleback.DATA, 9, Vector2.ZERO)
+	var woke := false
+	for e in m2.take_strike({hunter = 1, shape = Geo.circle(Vector2(0, 2.2), 1.0), damage = 10.0, stagger = 0.0}, 5):
+		woke = woke or e.type == &"noticed"
+	check(woke and m2.aware, "a hit wakes a grazing monster")
 
 
 func test_hunts_are_deterministic() -> void:

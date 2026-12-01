@@ -17,6 +17,8 @@ const BUTTONS := [
 	[&"lock_on", "LOCK", Vector2(-0.75, -4.6), 0.46],
 ]
 
+## Optional: returns 0..1 readiness for an action (1 = ready), drawn as a fill on the button. Set by the hunt.
+var readiness: Callable = Callable()
 var _stick_finger := -1
 var _stick_base := Vector2.ZERO
 var _stick_pos := Vector2.ZERO
@@ -99,6 +101,11 @@ func _draw() -> void:
 		var c: Vector2 = r[0]
 		var rad: float = r[1]
 		draw_circle(c, rad, Color(0.1, 0.12, 0.1, 0.55 if not held else 0.8))
+		var ready := 1.0 if not readiness.is_valid() else float(readiness.call(BUTTONS[i][0]))
+		if ready < 1.0:
+			# (cooling down: a dark cover that shrinks as it gets ready, and a progress ring)
+			draw_circle(c, rad, Color(0, 0, 0, 0.45))
+			draw_arc(c, rad - 3.0, -PI / 2.0, -PI / 2.0 + TAU * ready, 40, Color(1, 0.86, 0.45, 0.9), 4.0, true)
 		draw_arc(c, rad, 0.0, TAU, 40, Color(1, 0.86, 0.45, 0.9) if held else Color(1, 1, 1, 0.6), 3.0, true)
 		var label: String = BUTTONS[i][1]
 		var fs := int(rad * (0.5 if label.length() <= 3 else 0.34))
@@ -119,3 +126,12 @@ func _exit_tree() -> void:
 
 func _on_action_changed(_action: StringName) -> void:
 	queue_redraw()
+
+
+func _process(_delta: float) -> void:
+	# (only while something is cooling down, so the rings fill smoothly; otherwise no redraws)
+	if readiness.is_valid():
+		for b in BUTTONS:
+			if float(readiness.call(b[0])) < 1.0:
+				queue_redraw()
+				return

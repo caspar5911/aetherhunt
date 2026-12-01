@@ -1,8 +1,8 @@
 extends CharacterBody3D
-## The hunter: moves with the stick relative to the camera, turns to face where it goes (or the locked target), and
-## dodges (two charges, a short invulnerable window). Greybox body for now: a capsule with a sword and a shield.
+## The hunter's body: moves with the stick relative to the camera, turns to face where it goes (or the locked target),
+## dodges, dashes and gets knocked back. What is allowed (dodges, attacks, guard, being hit) is decided by the combat
+## simulation (`combat`); this node only moves the body and shows it. Greybox: a capsule with a sword and a shield.
 
-const DodgeCharges := preload("res://simulation/dodge_charges.gd")
 const Steering := preload("res://simulation/steering.gd")
 
 signal dodged
@@ -12,48 +12,63 @@ signal dodged
 @export var turn_speed := 14.0
 @export var dodge_distance := 4.0
 @export var dodge_time := 0.24
-@export var invulnerable_time := 0.2
 
-var dodges := DodgeCharges.new(2, 1.2)
+var combat: RefCounted = null # (simulation/hunter_combat.gd, set by the hunt controller)
+var controller: Node = null
 var lock_target: Node3D = null
+var dodges: RefCounted:
+	get:
+		return combat.dodges if combat else null
 var _dodge_left := 0.0
 var _dodge_dir := Vector3.ZERO
-var _invulnerable_left := 0.0
+var _knockback := Vector3.ZERO
 var _gravity := float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
+var _sword: Node3D
+var _shield: Node3D
+var _body_mat: StandardMaterial3D
+var _swing: Tween
+var _swing_paused_until := 0
 
 
 func _ready() -> void:
 	add_to_group(&"hunters")
 	_build_body()
-	Controls.action_pressed.connect(_on_action)
-
-
-func _exit_tree() -> void:
-	if Controls.action_pressed.is_connected(_on_action):
-		Controls.action_pressed.disconnect(_on_action)
 
 
 func is_invulnerable() -> bool:
-	return _invulnerable_left > 0.0
+	return combat != null and combat.is_invulnerable(controller.sim.tick if controller else 0)
 
 
-func _on_action(action: StringName) -> void:
-	if action == &"dodge":
-		dodge()
+## Simulation events for this hunter.
+func on_sim_event(e: Dictionary) -> void:
+	match e.type:
+		&"dodged_start":
+			_start_dodge()
+		&"face":
+			var f: Vector2 = e.facing
+			rotation.y = atan2(-f.x, -f.y)
+		&"move_started":
+			_play_swing(e.move, int(e.get(&"step", 0)))
+		&"hit", &"guarded":
+			_knockback = Vector3(e.knockback.x, 0.0, e.knockback.y)
+			_flash(Color(1.0, 0.35, 0.3) if e.type == &"hit" else Color(0.8, 0.85, 1.0))
+		&"perfect_guard", &"perfect_dodge":
+			_flash(Color(1.0, 0.95, 0.6))
+		&"downed":
+			rotation.x = -PI / 2.2
+		&"back_to_camp":
+			rotation.x = 0.0
+			global_position = Vector3(e.at.x, 0.2, e.at.y)
+			velocity = Vector3.ZERO
 
 
-## Dodges along the stick (or backwards from the facing if the stick is idle). Returns whether it happened.
-func dodge() -> bool:
-	if _dodge_left > 0.0 or not dodges.try_use():
-		return false
+func _start_dodge() -> void:
 	var dir := _stick_direction()
 	if dir.length() < 0.1:
 		dir = global_transform.basis.z # (backwards from where the hunter faces)
 	_dodge_dir = Vector3(dir.x, 0.0, dir.z).normalized()
 	_dodge_left = dodge_time
-	_invulnerable_left = invulnerable_time
 	dodged.emit()
-	return true
 
 
 func _stick_direction() -> Vector3:
@@ -63,18 +78,24 @@ func _stick_direction() -> Vector3:
 
 
 func _physics_process(delta: float) -> void:
-	dodges.tick(delta)
-	_invulnerable_left = maxf(0.0, _invulnerable_left - delta)
 	var horizontal: Vector3
+	var walk_k: float = combat.move_scale() if combat else 1.0
+	var dash: Vector2 = combat.dash_velocity() if combat else Vector2.ZERO
 	if _dodge_left > 0.0:
 		_dodge_left -= delta
 		horizontal = _dodge_dir * (dodge_distance / dodge_time)
+	elif dash != Vector2.ZERO:
+		horizontal = Vector3(dash.x, 0.0, dash.y)
 	else:
-		var wish := _stick_direction() * run_speed
+		var wish := _stick_direction() * run_speed * walk_k
 		horizontal = Vector3(velocity.x, 0.0, velocity.z).move_toward(wish, acceleration * delta)
+	horizontal += _knockback
+	_knockback = _knockback.move_toward(Vector3.ZERO, 30.0 * delta)
 	velocity = Vector3(horizontal.x, velocity.y - _gravity * delta if not is_on_floor() else 0.0, horizontal.z)
 	move_and_slide()
-	_face(delta, horizontal)
+	if combat == null or (combat.state != &"windup" and combat.state != &"dash" and not combat.is_downed()):
+		_face(delta, horizontal - _knockback)
+	_shield.position = Vector3(-0.35, 1.15, -0.45) if combat and combat.guarding else Vector3(-0.5, 1.05, -0.15)
 
 
 func _face(delta: float, horizontal: Vector3) -> void:
@@ -86,6 +107,39 @@ func _face(delta: float, horizontal: Vector3) -> void:
 		return
 	var target_yaw := atan2(-look.x, -look.z)
 	rotation.y = lerp_angle(rotation.y, target_yaw, clampf(turn_speed * delta, 0.0, 1.0))
+
+
+## A quick swing of the sword (or a bash of the shield) for a move. Visual only.
+func _play_swing(move_name: StringName, step: int) -> void:
+	if _swing:
+		_swing.kill()
+	_swing = create_tween()
+	var pivot := _sword
+	if move_name == &"shield_charge" or (move_name == &"chain" and step == 2):
+		pivot = _shield
+		_swing.tween_property(pivot, ^"position:z", -0.75, 0.1)
+		_swing.tween_property(pivot, ^"position:z", -0.15, 0.2)
+		return
+	var wide := move_name == &"cleave"
+	pivot.rotation.y = 1.1 if wide else 0.7
+	_swing.tween_property(pivot, ^"rotation:y", -1.3 if wide else -0.8, 0.16 if wide else 0.11)
+	_swing.tween_property(pivot, ^"rotation:y", 0.0, 0.2)
+
+
+## Hit-stop for the hunter's own swing: freezes the swing for a moment (visual only; the simulation keeps running).
+func hit_stop(ms: int) -> void:
+	if _swing and _swing.is_running():
+		_swing.pause()
+		get_tree().create_timer(ms / 1000.0, true, false, true).timeout.connect(func() -> void:
+			if _swing:
+				_swing.play())
+
+
+func _flash(c: Color) -> void:
+	_body_mat.emission_enabled = true
+	_body_mat.emission = c
+	_body_mat.emission_energy_multiplier = 0.8
+	get_tree().create_timer(0.12).timeout.connect(func() -> void: _body_mat.emission_enabled = false)
 
 
 func _build_body() -> void:
@@ -102,7 +156,8 @@ func _build_body() -> void:
 	mesh.height = 1.8
 	body.mesh = mesh
 	body.position.y = 0.9
-	body.material_override = _flat(Color("3b6ea8"))
+	_body_mat = _flat(Color("3b6ea8"))
+	body.material_override = _body_mat
 	add_child(body)
 	var head := MeshInstance3D.new()
 	var hm := SphereMesh.new()
@@ -112,23 +167,27 @@ func _build_body() -> void:
 	head.position = Vector3(0, 1.95, 0)
 	head.material_override = _flat(Color("f1c9a5"))
 	add_child(head)
-	var sword := MeshInstance3D.new()
+	# (the sword swings around a pivot at the hand)
+	_sword = Node3D.new()
+	_sword.position = Vector3(0.45, 1.0, -0.1)
+	add_child(_sword)
+	var blade := MeshInstance3D.new()
 	var sm := BoxMesh.new()
 	sm.size = Vector3(0.1, 0.1, 1.1)
-	sword.mesh = sm
-	sword.position = Vector3(0.55, 1.0, -0.45)
-	sword.material_override = _flat(Color("d9dde3"))
-	add_child(sword)
-	var shield := MeshInstance3D.new()
+	blade.mesh = sm
+	blade.position = Vector3(0.1, 0.0, -0.6)
+	blade.material_override = _flat(Color("d9dde3"))
+	_sword.add_child(blade)
+	_shield = MeshInstance3D.new()
 	var shm := CylinderMesh.new()
 	shm.top_radius = 0.42
 	shm.bottom_radius = 0.42
 	shm.height = 0.08
-	shield.mesh = shm
-	shield.position = Vector3(-0.5, 1.05, -0.15)
-	shield.rotation = Vector3(0.0, 0.0, PI / 2.0)
-	shield.material_override = _flat(Color("c8913a"))
-	add_child(shield)
+	(_shield as MeshInstance3D).mesh = shm
+	_shield.position = Vector3(-0.5, 1.05, -0.15)
+	_shield.rotation = Vector3(PI / 2.0, 0.0, 0.0)
+	(_shield as MeshInstance3D).material_override = _flat(Color("c8913a"))
+	add_child(_shield)
 
 
 static func _flat(c: Color) -> StandardMaterial3D:

@@ -3,6 +3,9 @@ extends Node3D
 ## sky and fog. Built in code from primitives (no external assets) in the low-poly palette of the Emerald Forest.
 
 const RADIUS := 26.0
+
+## The rocks as data ({centre: Vector2, radius}) so the monster simulation steers around them.
+var rocks: Array = []
 const PALETTE := {
 	&"grass": Color("6f9d4f"), &"grass_dark": Color("5b8743"), &"trunk": Color("6b4a2f"),
 	&"leaves": Color("3f7a3a"), &"leaves_light": Color("5a9a45"), &"rock": Color("8b8f87"), &"mud": Color("5a4330"),
@@ -21,7 +24,9 @@ func _ready() -> void:
 	for i in 7:
 		var a := rng.randf() * TAU
 		var r := rng.randf_range(8.0, RADIUS - 4.0)
-		_rock(Vector3(cos(a) * r, 0.0, sin(a) * r), rng.randf_range(0.6, 1.6))
+		var s := rng.randf_range(0.6, 1.6)
+		_rock(Vector3(cos(a) * r, 0.0, sin(a) * r), s)
+		rocks.append({centre = Vector2(cos(a) * r, sin(a) * r), radius = 0.75 * s})
 	_mud_pool(Vector3(-9.0, 0.02, -6.0))
 	_walls()
 

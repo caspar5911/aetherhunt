@@ -27,6 +27,10 @@ var approach_since := 0
 var target := -1
 var _hit_ids := {}
 var arena_radius := 24.0
+## While paused it stands still and does nothing (tests, and later the tutorial); it can still be hit.
+var paused := false
+## A hunt opens calmly: it grazes, unaware, until a hunter comes within `aware_range` or hits it.
+var aware := false
 var obstacles: Array = [] # [{centre: Vector2, radius: float}]
 
 
@@ -75,10 +79,17 @@ func attack_shape(name: StringName = attack) -> Dictionary:
 ## One tick. `hunters`: [{id, pos: Vector2, radius: float, alive: bool}]. Returns events.
 func step(tick: int, hunters: Array) -> Array:
 	var events: Array = []
-	if state == &"dead":
+	if state == &"dead" or paused:
 		return events
 	if enraged_until > 0 and tick == enraged_until:
 		events.append({type = &"calmed"})
+	if not aware:
+		for h in hunters:
+			if h.alive and (h.pos as Vector2).distance_to(pos) <= float(data.aware_range):
+				_notice(tick, events)
+				break
+		if not aware:
+			return events # (still grazing)
 	var tgt = _pick_target(hunters) # (a hunter Dictionary, or null when nobody is in range)
 	match state:
 		&"idle":
@@ -128,6 +139,14 @@ func step(tick: int, hunters: Array) -> Array:
 				events.append({type = &"recovered"})
 				_rest(tick)
 	return events
+
+
+## It notices the hunters: a roar, then a short pause before its first move (time to get ready).
+func _notice(tick: int, events: Array) -> void:
+	aware = true
+	state = &"idle"
+	state_until = tick + ticks(float(data.notice_roar))
+	events.append({type = &"noticed"})
 
 
 func _rest(tick: int) -> void:
@@ -264,6 +283,8 @@ func take_strike(strike: Dictionary, tick: int) -> Array:
 	if hit_part.is_empty():
 		events.append({type = &"miss", hunter = strike.hunter})
 		return events
+	if not aware:
+		_notice(tick, events) # (hitting a grazing monster wakes it)
 	var dmg := float(strike.damage) * float(hit_part.mult)
 	hp -= dmg
 	part_taken[hit_part.id] += dmg

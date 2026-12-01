@@ -1,0 +1,91 @@
+extends Control
+## The hunt HUD: the monster's name and health bar (with a rage mark), the hunter's health and Resolve, the faints left,
+## and the end screen (hunt complete / hunt failed) with Restart. Reads the simulation; draws only when values change.
+
+signal restart_requested
+
+var sim: RefCounted # (simulation/hunt_sim.gd)
+var hunter_id := 1
+var _last := ""
+var _result := &""
+var _restart_rect := Rect2()
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _process(_delta: float) -> void:
+	if sim == null:
+		return
+	var h = sim.hunters[hunter_id]
+	var key := "%d|%d|%d|%d|%s|%s|%s" % [int(sim.monster.hp), int(h.hp), h.resolve, sim.faints, str(sim.monster.is_enraged(sim.tick)), sim.result, str(size)]
+	if key != _last:
+		_last = key
+		_result = sim.result
+		queue_redraw()
+
+
+func _input(event: InputEvent) -> void:
+	if _result == &"":
+		return
+	var tap: bool = event is InputEventScreenTouch and event.pressed and _restart_rect.has_point(event.position)
+	var key: bool = event is InputEventKey and event.pressed and (event as InputEventKey).physical_keycode in [KEY_R, KEY_ENTER, KEY_SPACE]
+	if tap or key:
+		get_viewport().set_input_as_handled()
+		restart_requested.emit()
+
+
+func _draw() -> void:
+	if sim == null:
+		return
+	var font := ThemeDB.fallback_font
+	var m = sim.monster
+	# the monster: name and bar, top centre
+	var bw := minf(size.x * 0.5, 560.0)
+	var bx := (size.x - bw) / 2.0
+	var by := 18.0
+	var rage: bool = m.is_enraged(sim.tick)
+	_text(font, Vector2(size.x / 2.0, by + 2.0), "Bristleback" + ("  ·  ENRAGED" if rage else ""), 20, Color(1.0, 0.55, 0.45) if rage else Color.WHITE, true)
+	_bar(Rect2(bx, by + 10.0, bw, 14.0), m.hp / float(m.data.hp), Color(0.85, 0.25, 0.2) if rage else Color(0.9, 0.62, 0.25))
+	# the hunter: health, Resolve pips, faints left, top left
+	var h = sim.hunters[hunter_id]
+	_bar(Rect2(16, 46, 260, 16), h.hp / h.max_hp, Color(0.35, 0.8, 0.4))
+	_text(font, Vector2(20, 40), "Hunter  %d / %d" % [int(h.hp), int(h.max_hp)], 15, Color.WHITE, false)
+	for i in int(h.kit.resolve_max):
+		draw_circle(Vector2(290 + i * 18, 52), 6, Color(0.7, 0.9, 1.0) if i < h.resolve else Color(1, 1, 1, 0.2))
+	var left: int = sim.faints_allowed - sim.faints
+	_text(font, Vector2(20, 84), "Faints left", 15, Color(1, 0.9, 0.8), false)
+	for i in sim.faints_allowed:
+		# (drawn, not text: the fallback font has no ● glyph)
+		if i < left:
+			draw_circle(Vector2(112 + i * 18, 79), 6, Color(1.0, 0.85, 0.6))
+		else:
+			draw_arc(Vector2(112 + i * 18, 79), 6, 0.0, TAU, 16, Color(1, 1, 1, 0.4), 2.0)
+	if h.is_downed():
+		_text(font, Vector2(size.x / 2.0, size.y * 0.35), "Downed: back to camp soon…", 28, Color(1, 0.6, 0.5), true)
+	# the end screen
+	if _result != &"":
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.55))
+		var won := _result == &"won"
+		_text(font, Vector2(size.x / 2.0, size.y * 0.38), "HUNT COMPLETE" if won else "HUNT FAILED", 54, Color(1.0, 0.85, 0.35) if won else Color(1.0, 0.45, 0.4), true)
+		var secs := int(sim.tick / 60.0)
+		var broke: Array = m.broken.keys()
+		var line := "Time %d:%02d  ·  Parts broken: %s" % [secs / 60, secs % 60, ", ".join(broke.map(func(p): return String(p).capitalize())) if not broke.is_empty() else "none"]
+		_text(font, Vector2(size.x / 2.0, size.y * 0.38 + 46.0), line, 20, Color.WHITE, true)
+		_restart_rect = Rect2(size.x / 2.0 - 120.0, size.y * 0.55, 240.0, 64.0)
+		draw_rect(_restart_rect, Color(0.95, 0.75, 0.3))
+		_text(font, _restart_rect.get_center() + Vector2(0, 9), "Hunt again", 26, Color(0.15, 0.1, 0.05), true)
+
+
+func _bar(r: Rect2, k: float, colour: Color) -> void:
+	draw_rect(r.grow(2.0), Color(0, 0, 0, 0.6))
+	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(k, 0.0, 1.0), r.size.y)), colour)
+
+
+func _text(font: Font, at: Vector2, s: String, fs: int, c: Color, centred: bool) -> void:
+	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var p := at - Vector2(w / 2.0 if centred else 0.0, 0.0)
+	draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0, 0, 0, 0.8))
+	draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)

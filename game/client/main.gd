@@ -1,62 +1,140 @@
 extends Node3D
-## Boot: builds the greybox clearing, the hunter, a stand-in Bristleback, the camera, the touch controls and a small
-## debug readout. Everything is built in code for P0 so it can be reviewed as text.
+## The P1 hunt: the greybox clearing, the hunter (Sword and Shield), the Bristleback, the hunt simulation, hit effects,
+## the HUD, the camera and the touch controls. Built in code so it can be reviewed as text.
 
 const Clearing := preload("res://client/world/clearing.gd")
-const TrainingBoar := preload("res://client/world/training_boar.gd")
+const BristlebackView := preload("res://client/monster/bristleback_view.gd")
 const Hunter := preload("res://client/hunter/hunter.gd")
 const HuntCamera := preload("res://client/camera/hunt_camera.gd")
 const TouchControls := preload("res://client/ui/touch_controls.gd")
+const HuntHud := preload("res://client/ui/hunt_hud.gd")
+const HuntController := preload("res://client/hunt/hunt_controller.gd")
+const CombatFx := preload("res://client/fx/combat_fx.gd")
+const Bristleback := preload("res://content/bristleback.gd")
+const SnS := preload("res://content/sword_and_shield.gd")
+
+const HUNTER_EVENTS := [&"dodged_start", &"face", &"move_started", &"hit", &"guarded", &"perfect_guard", &"perfect_dodge",
+	&"downed", &"back_to_camp"]
+const CAMP := Vector2(0.0, 10.0)
+const MONSTER_START := Vector2(0.0, -9.0)
+
+## 0 = a new random hunt each time; tests set a fixed seed for a reproducible hunt.
+@export var seed_value := 0
 
 var hunter: Hunter
 var camera: HuntCamera
-var boar: Node3D
+var monster_view: BristlebackView
+var controller: HuntController
+var fx: CombatFx
+var hud: HuntHud
+var touch: TouchControls
 var _debug: Label
 var _lock_ring: MeshInstance3D
 
 
 func _ready() -> void:
-	add_child(Clearing.new())
-	boar = TrainingBoar.new()
-	boar.name = "TrainingBoar"
-	boar.position = Vector3(0.0, 0.0, -9.0)
-	add_child(boar)
+	var clearing := Clearing.new()
+	add_child(clearing)
 	hunter = Hunter.new()
 	hunter.name = "Hunter"
-	hunter.position = Vector3(0.0, 0.2, 6.0)
+	hunter.position = Vector3(CAMP.x, 0.2, CAMP.y - 4.0)
 	add_child(hunter)
+	monster_view = BristlebackView.new()
+	monster_view.name = "Bristleback"
+	monster_view.position = Vector3(MONSTER_START.x, 0.0, MONSTER_START.y)
+	add_child(monster_view)
+	controller = HuntController.new()
+	controller.name = "Hunt"
+	add_child(controller)
+	controller.setup(Bristleback.DATA, SnS.DATA, hunter, seed_value if seed_value != 0 else randi(), MONSTER_START,
+		clearing.rocks, Clearing.RADIUS - 2.0, CAMP)
+	monster_view.sim = controller.sim.monster
+	controller.sim_event.connect(_on_sim_event)
 	camera = HuntCamera.new()
 	camera.name = "HuntCamera"
 	camera.follow = hunter
+	camera.bounds_radius = Clearing.RADIUS - 2.0
 	add_child(camera)
 	camera.make_current()
 	camera.lock_changed.connect(_on_lock_changed)
 	_lock_ring = _make_lock_ring()
 	add_child(_lock_ring)
+	fx = CombatFx.new()
+	fx.name = "Fx"
+	fx.camera = camera
+	fx.hunter = hunter
+	fx.monster_view = monster_view
+	add_child(fx)
 	var ui := CanvasLayer.new()
 	ui.name = "UI"
 	add_child(ui)
-	var touch := TouchControls.new()
+	var flash := ColorRect.new()
+	flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flash.color = Color(1, 0, 0, 0)
+	ui.add_child(flash)
+	fx.flash_rect = flash
+	touch = TouchControls.new()
 	touch.name = "TouchControls"
+	touch.readiness = _readiness
 	ui.add_child(touch)
+	hud = HuntHud.new()
+	hud.name = "HUD"
+	hud.sim = controller.sim
+	hud.restart_requested.connect(restart)
+	ui.add_child(hud)
 	_debug = Label.new()
-	_debug.position = Vector2(12, 8)
-	_debug.add_theme_font_size_override(&"font_size", 15)
+	_debug.name = "Debug"
+	_debug.add_theme_font_size_override(&"font_size", 12)
 	_debug.add_theme_color_override(&"font_outline_color", Color.BLACK)
-	_debug.add_theme_constant_override(&"outline_size", 4)
+	_debug.add_theme_constant_override(&"outline_size", 3)
 	ui.add_child(_debug)
+
+
+func _on_sim_event(e: Dictionary) -> void:
+	if e.type in HUNTER_EVENTS:
+		hunter.on_sim_event(e)
+	monster_view.on_sim_event(e, controller.sim.tick)
+	fx.on_sim_event(e)
+	if e.type == &"monster_dead" or e.type == &"hunt_over":
+		Controls.release_all()
+
+
+## How ready each touch button is (0..1), for the cooldown rings.
+func _readiness(action: StringName) -> float:
+	var c = hunter.combat
+	if c == null:
+		return 1.0
+	match action:
+		&"skill_1":
+			return c.cleave_cd.progress()
+		&"skill_2":
+			return c.charge_cd.progress()
+		&"dodge":
+			return 1.0 if c.dodges.charges > 0 else c.dodges.refill_progress()
+	return 1.0
+
+
+## A fresh hunt in place (works whether or not this is the tree's current scene).
+func restart() -> void:
+	var fresh: Node3D = load("res://client/main.tscn").instantiate()
+	fresh.seed_value = seed_value
+	var parent := get_parent()
+	Controls.release_all()
+	queue_free()
+	parent.add_child.call_deferred(fresh)
 
 
 func _on_lock_changed(target: Node3D) -> void:
 	_lock_ring.visible = target != null
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	monster_view.sync(controller.sim.tick, delta)
 	if is_instance_valid(camera.target):
 		_lock_ring.global_position = camera.target.global_position + Vector3(0, 0.05, 0)
-	_debug.text = "Aetherhunt P0  |  %d FPS  |  dodges %d/%d  |  %s" % [
-		Engine.get_frames_per_second(), hunter.dodges.charges, hunter.dodges.max_charges,
-		("locked: " + str(camera.target.get_meta(&"display_name", "target"))) if is_instance_valid(camera.target) else "LOCK to target"]
+	_debug.position = Vector2(12, get_viewport().get_visible_rect().size.y - 22)
+	_debug.text = "P1 · %d FPS · seed %d" % [Engine.get_frames_per_second(), controller.sim.monster.rng.seed]
 
 
 func _make_lock_ring() -> MeshInstance3D:
