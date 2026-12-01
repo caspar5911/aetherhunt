@@ -312,7 +312,8 @@ func take_strike(strike: Dictionary, tick: int) -> Array:
 			rage_acc = 0.0
 			enraged_until = tick + ticks(float(data.rage_time))
 			events.append({type = &"enraged"})
-	if strike.get(&"interrupt", false) and state == &"windup" and hit_part.id == &"head":
+	var interrupts: bool = (strike.get(&"interrupt", false) and hit_part.id == &"head") or strike.get(&"interrupt_any", false)
+	if interrupts and state == &"windup":
 		state = &"recover"
 		state_until = tick + ticks(1.0)
 		charges_left = 0

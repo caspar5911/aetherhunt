@@ -93,7 +93,10 @@ func _hunt(controls: Node, bot: StringName, seed_value: int) -> Dictionary:
 			want = Geo.right_of(lane_dir) * (side if side != 0.0 else 1.0)
 			threatened = true
 		if not threatened and bot == &"careless":
-			if h.cleave_cd.ready() and sim.in_reach(me):
+			if h.aether_ready():
+				controls.press(&"ultimate") # (mashes the ULT the moment it is full)
+				controls.release(&"ultimate")
+			elif h.cleave_cd.ready() and sim.in_reach(me):
 				controls.press(&"skill_1")
 				controls.release(&"skill_1")
 		elif not threatened:
@@ -105,7 +108,10 @@ func _hunt(controls: Node, bot: StringName, seed_value: int) -> Dictionary:
 			var close := me.distance_to(m.pos) < 4.2
 			if close and m.state != &"windup" and sim.tick - last_attack >= 12:
 				var opening: bool = m.state == &"staggered" or m.state == &"exhausted" or m.state == &"recover"
-				if h.cleave_cd.ready():
+				if h.aether_ready() and opening:
+					# (saves the ULT for an opening; dragged towards the monster, half the ring)
+					controls.cast(&"ultimate", _screen(camera, m.pos - me) * 0.5)
+				elif h.cleave_cd.ready():
 					controls.press(&"skill_1")
 					controls.release(&"skill_1")
 				elif h.charge_cd.ready() and opening:

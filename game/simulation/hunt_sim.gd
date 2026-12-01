@@ -48,19 +48,35 @@ func step(inputs: Dictionary) -> Array:
 			continue
 		var actions: Array[StringName] = []
 		var aim := Vector2.ZERO
+		var aim_reach := 1.0 # (how far along the leap range an aimed ultimate lands, 0..1: the drag's length)
 		for a in inp.get(&"actions", []):
 			if a is Dictionary:
 				actions.append(StringName(a.action))
 				if a.get(&"aim") is Vector2 and (a.aim as Vector2).length() > 0.01:
 					aim = (a.aim as Vector2).normalized()
+					aim_reach = clampf((a.aim as Vector2).length(), 0.0, 1.0)
 			else:
 				actions.append(StringName(a))
 		if bool(inp.get(&"attack_held", false)) and h.state == &"idle" and not actions.has(&"attack") \
 				and in_reach(h.pos):
 			actions.append(&"attack")
-		if (actions.has(&"attack") or actions.has(&"skill_1") or actions.has(&"skill_2")) and h.state == &"idle":
-			var to: Vector2 = monster.pos - h.pos
+		if actions.has(&"ultimate"):
+			var leap := float(h.kit.ultimate.leap_max)
 			if aim != Vector2.ZERO:
+				h.ult_target = h.pos + aim * leap * aim_reach
+			else:
+				# (tap: land just short of the monster's body, within the leap range)
+				var to: Vector2 = monster.pos - h.pos
+				h.ult_target = h.pos + to.normalized() * clampf(to.length() - float(monster.data.body_radius), 0.0, leap) \
+					if to.length() > 0.01 else h.pos
+		if (actions.has(&"attack") or actions.has(&"skill_1") or actions.has(&"skill_2") or actions.has(&"ultimate")) \
+				and (h.state == &"idle" or (actions.has(&"ultimate") and h.can_ultimate())):
+			var to: Vector2 = monster.pos - h.pos
+			if actions.has(&"ultimate"):
+				if h.aether_ready() and h.ult_target.distance_to(h.pos) > 0.01:
+					h.facing = (h.ult_target - h.pos).normalized() # (it leaps the way it faces)
+					events.append({type = &"face", hunter = hid, facing = h.facing})
+			elif aim != Vector2.ZERO:
 				h.facing = aim
 				events.append({type = &"face", hunter = hid, facing = h.facing})
 			elif to.length() < ASSIST_RANGE and to.length() > 0.01:
@@ -69,7 +85,12 @@ func step(inputs: Dictionary) -> Array:
 		for e in h.step(tick, actions, bool(inp.get(&"guard", false))):
 			events.append(e)
 			if e.type == &"strike":
-				events.append_array(monster.take_strike(e, tick))
+				for r in monster.take_strike(e, tick):
+					events.append(r)
+					if r.type == &"part_hit" and e.move != &"bulwark_slam": # (the ultimate never charges itself)
+						h.gain_aether(float(r.damage) * float(h.kit.ultimate.per_damage))
+					elif r.type == &"part_broken":
+						h.gain_aether(float(h.kit.ultimate.per_break))
 	# the monster acts; its hits are resolved by each hunter (dodge, guard, hit)
 	var bodies: Array = []
 	for hid in hunters:
@@ -79,6 +100,8 @@ func step(inputs: Dictionary) -> Array:
 		if e.type == &"monster_hits":
 			var res: Dictionary = hunters[e.hunter].receive_hit(e, e.from, tick)
 			events.append(res)
+			if res.type == &"perfect_dodge" or res.type == &"perfect_guard":
+				hunters[e.hunter].gain_aether(float(hunters[e.hunter].kit.ultimate.per_perfect))
 			if res.get(&"downed", false):
 				faints += 1
 				events.append({type = &"downed", hunter = e.hunter, faints = faints, faints_allowed = faints_allowed})

@@ -20,7 +20,8 @@ func _process(_delta: float) -> void:
 	if sim == null:
 		return
 	var h = sim.hunters[hunter_id]
-	var key := "%d|%d|%d|%d|%s|%s|%s" % [int(sim.monster.hp), int(h.hp), h.resolve, sim.faints, str(sim.monster.is_enraged(sim.tick)), sim.result, str(size)]
+	var key := "%d|%d|%d|%d|%s|%s|%s|%d" % [int(sim.monster.hp), int(h.hp), h.resolve, sim.faints, str(sim.monster.is_enraged(sim.tick)), sim.result, str(size),
+		int(h.shield_hp) if sim.tick < h.shield_until else 0]
 	if key != _last:
 		_last = key
 		_result = sim.result
@@ -52,6 +53,9 @@ func _draw() -> void:
 	# the hunter: health, Resolve pips, faints left, top left
 	var h = sim.hunters[hunter_id]
 	_bar(Rect2(16, 46, 260, 16), h.hp / h.max_hp, Color(0.35, 0.8, 0.4))
+	if h.shield_hp > 0.0 and sim.tick < h.shield_until:
+		# (Bulwark Slam's shield: a blue band over the health bar, its share of max health)
+		draw_rect(Rect2(16, 42, 260.0 * clampf(h.shield_hp / h.max_hp, 0.0, 1.0), 6), Color(0.55, 0.85, 1.0, 0.95))
 	_text(font, Vector2(20, 40), "Hunter  %d / %d" % [int(h.hp), int(h.max_hp)], 15, Color.WHITE, false)
 	for i in int(h.kit.resolve_max):
 		draw_circle(Vector2(290 + i * 18, 52), 6, Color(0.7, 0.9, 1.0) if i < h.resolve else Color(1, 1, 1, 0.2))

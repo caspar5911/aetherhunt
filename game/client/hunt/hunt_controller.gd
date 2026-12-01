@@ -48,8 +48,10 @@ func _on_action(action: StringName) -> void:
 				_pending.append(&"attack")
 			else:
 				_walk_in_to_attack = true
-		&"skill_1", &"skill_2":
-			_pending.append({action = action, aim = world_aim(Controls.take_aim(action))})
+		&"skill_1", &"skill_2", &"ultimate":
+			# (the aim keeps the drag's length: the ultimate lands that far along its leap range)
+			var screen := Controls.take_aim(action)
+			_pending.append({action = action, aim = world_aim(screen) * clampf(screen.length(), 0.0, 1.0)})
 		&"dodge":
 			_walk_in_to_attack = false
 			_pending.append(&"dodge")

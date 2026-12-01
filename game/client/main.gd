@@ -15,7 +15,7 @@ const Bristleback := preload("res://content/bristleback.gd")
 const SnS := preload("res://content/sword_and_shield.gd")
 
 const HUNTER_EVENTS := [&"dodged_start", &"face", &"move_started", &"hit", &"guarded", &"perfect_guard", &"perfect_dodge",
-	&"downed", &"back_to_camp"]
+	&"downed", &"back_to_camp", &"shielded", &"shield_absorbed", &"strike"]
 const CAMP := Vector2(0.0, 10.0)
 const MONSTER_START := Vector2(0.0, -9.0)
 
@@ -123,7 +123,7 @@ func _readiness(action: StringName) -> float:
 		&"dodge":
 			return 1.0 if c.dodges.charges > 0 else c.dodges.refill_progress()
 		&"ultimate":
-			return -1.0 # (locked: Bulwark Slam comes next)
+			return c.aether / float(c.kit.ultimate.aether_max) # (the Aether gauge: full = ready)
 	return 1.0
 
 

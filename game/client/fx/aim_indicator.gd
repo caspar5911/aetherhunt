@@ -45,6 +45,21 @@ func aim_direction(screen_dir: Vector2) -> Vector2:
 	return Vector2(f.x, f.z).normalized()
 
 
+## Where Bulwark Slam would land for this aim (the same rule as the simulation: drag length × leap range; a tap lands
+## just short of the monster's body).
+func landing_spot(screen_dir: Vector2) -> Vector2:
+	var me := Vector2(hunter.global_position.x, hunter.global_position.z)
+	var leap := float(kit.ultimate.leap_max)
+	var d: Vector2 = controller.world_aim(screen_dir)
+	if d != Vector2.ZERO:
+		return me + d * leap * clampf(screen_dir.length(), 0.0, 1.0)
+	var m = controller.sim.monster
+	var to: Vector2 = m.pos - me
+	if to.length() < 0.01:
+		return me
+	return me + to.normalized() * clampf(to.length() - float(m.data.body_radius), 0.0, leap)
+
+
 func _process(_delta: float) -> void:
 	var a: Dictionary = Controls.aiming
 	if a.is_empty() or hunter == null or controller == null or hunter.combat == null or hunter.combat.is_downed():
@@ -58,6 +73,14 @@ func _process(_delta: float) -> void:
 		&"skill_1":
 			_area.mesh = BristlebackView._shape_mesh(HunterCombat.strike_shape(kit.cleave, me, dir), 1.0)
 			_path.visible = false
+		&"ultimate":
+			var u: Dictionary = kit.ultimate
+			var land := landing_spot(a.dir)
+			var path := land - me
+			_path.visible = path.length() > 0.1
+			if _path.visible:
+				_path.mesh = BristlebackView._shape_mesh(Geo.lane(me, path, path.length(), 0.3), 1.0)
+			_area.mesh = BristlebackView._shape_mesh(HunterCombat.strike_shape(u, land, dir), 1.0)
 		&"skill_2":
 			var sc: Dictionary = kit.shield_charge
 			var end := me + dir * float(sc.dash)

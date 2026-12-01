@@ -51,6 +51,18 @@ func on_sim_event(e: Dictionary) -> void:
 		&"guarded":
 			_add_shake(0.12)
 			_sparks(hunter.global_position + Vector3(0, 1.2, 0) - hunter.global_transform.basis.z * 0.6, Color(0.85, 0.9, 1.0), 7)
+		&"strike":
+			if e.move == &"bulwark_slam":
+				var c: Vector2 = e.shape.centre
+				var at := Vector3(c.x, 0.3, c.y)
+				_shockwave(at, float(e.shape.radius))
+				_sparks(at + Vector3(0, 0.6, 0), Color(1.0, 0.85, 0.45), 26)
+				_banner(at + Vector3(0, 3.0, 0), "Bulwark Slam!", Color(1.0, 0.82, 0.35))
+				_add_shake(0.6)
+				hunter.hit_stop(120)
+				monster_view.hit_stop(160)
+		&"shield_absorbed":
+			_sparks(hunter.global_position + Vector3(0, 1.2, 0), Color(0.6, 0.85, 1.0), 10)
 		&"attack_active":
 			if e.attack == &"stomp":
 				_add_shake(0.3)
@@ -65,6 +77,28 @@ func _process(delta: float) -> void:
 	elif camera:
 		camera.h_offset = 0.0
 		camera.v_offset = 0.0
+
+
+## A gold ring that sweeps out over the slam's area and fades.
+func _shockwave(at: Vector3, radius: float) -> void:
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.85
+	torus.outer_radius = 1.0
+	torus.rings = 40
+	ring.mesh = torus
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(1.0, 0.85, 0.4, 0.9)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ring.material_override = m
+	add_child(ring)
+	ring.global_position = at
+	ring.scale = Vector3.ONE * 0.3
+	var tw := ring.create_tween().set_parallel()
+	tw.tween_property(ring, ^"scale", Vector3(radius, 1.0, radius), 0.35)
+	tw.tween_property(m, ^"albedo_color:a", 0.0, 0.45)
+	tw.chain().tween_callback(ring.queue_free)
 
 
 func _add_shake(amount: float) -> void:

@@ -31,6 +31,8 @@ var _shield: Node3D
 var _body_mat: StandardMaterial3D
 var _swing: Tween
 var _swing_paused_until := 0
+var _leap_t := -1.0 # (seconds into Bulwark Slam's leap; -1 = not leaping)
+var _shield_bubble: MeshInstance3D
 
 
 func _ready() -> void:
@@ -52,6 +54,15 @@ func on_sim_event(e: Dictionary) -> void:
 			rotation.y = atan2(-f.x, -f.y)
 		&"move_started":
 			_play_swing(e.move, int(e.get(&"step", 0)))
+			if e.move == &"bulwark_slam":
+				_leap_t = 0.0
+		&"shielded":
+			_shield_bubble.visible = true
+		&"shield_absorbed":
+			_flash(Color(0.6, 0.85, 1.0))
+		&"strike":
+			if e.move == &"bulwark_slam":
+				_leap_t = -1.0
 		&"hit", &"guarded":
 			_knockback = Vector3(e.knockback.x, 0.0, e.knockback.y)
 			_flash(Color(1.0, 0.35, 0.3) if e.type == &"hit" else Color(0.8, 0.85, 1.0))
@@ -101,9 +112,19 @@ func _physics_process(delta: float) -> void:
 	_knockback = _knockback.move_toward(Vector3.ZERO, 30.0 * delta)
 	velocity = Vector3(horizontal.x, velocity.y - _gravity * delta if not is_on_floor() else 0.0, horizontal.z)
 	move_and_slide()
+	var lift := _leap_arc(delta)
+	if _shield_bubble.visible and (combat == null or combat.shield_hp <= 0.0 or controller.sim.tick >= combat.shield_until):
+		_shield_bubble.visible = false
 	if combat == null or (combat.state != &"windup" and combat.state != &"dash" and not combat.is_downed()):
 		_face(delta, horizontal - _knockback)
-	_shield.position = Vector3(-0.35, 1.15, -0.45) if combat and combat.guarding else Vector3(-0.5, 1.05, -0.15)
+	# (the shield: raised while guarding; otherwise at rest, its forward position left to the bash animation)
+	var guard_up: bool = combat != null and combat.guarding
+	_shield.position.x = -0.35 if guard_up else -0.5
+	_shield.position.y = (1.15 if guard_up else 1.05) + lift
+	if guard_up:
+		_shield.position.z = -0.45
+	elif not (_swing and _swing.is_running()):
+		_shield.position.z = -0.15
 
 
 func _face(delta: float, horizontal: Vector3) -> void:
@@ -115,6 +136,21 @@ func _face(delta: float, horizontal: Vector3) -> void:
 		return
 	var target_yaw := atan2(-look.x, -look.z)
 	rotation.y = lerp_angle(rotation.y, target_yaw, clampf(turn_speed * delta, 0.0, 1.0))
+
+
+## Bulwark Slam's leap: the body's meshes rise and fall over the leap (the collision body stays on the ground, so the
+## simulation's position is unchanged).
+func _leap_arc(delta: float) -> float:
+	var lift := 0.0
+	if _leap_t >= 0.0 and combat:
+		_leap_t += delta
+		var k := clampf(_leap_t / float(combat.kit.ultimate.leap_time), 0.0, 1.0)
+		lift = sin(k * PI) * 2.2
+	for child in get_children():
+		if (child is MeshInstance3D or child == _sword) and child != _shield:
+			child.set_meta(&"base_y", child.get_meta(&"base_y", child.position.y))
+			child.position.y = float(child.get_meta(&"base_y")) + lift
+	return lift # (the shield is placed by the caller, with this lift)
 
 
 ## A quick swing of the sword (or a bash of the shield) for a move. Visual only.
@@ -196,6 +232,19 @@ func _build_body() -> void:
 	_shield.rotation = Vector3(PI / 2.0, 0.0, 0.0)
 	(_shield as MeshInstance3D).material_override = _flat(Color("c8913a"))
 	add_child(_shield)
+	_shield_bubble = MeshInstance3D.new()
+	var bub := SphereMesh.new()
+	bub.radius = 1.05
+	bub.height = 2.1
+	_shield_bubble.mesh = bub
+	_shield_bubble.position.y = 1.0
+	var bm := StandardMaterial3D.new()
+	bm.albedo_color = Color(0.5, 0.8, 1.0, 0.22)
+	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_shield_bubble.material_override = bm
+	_shield_bubble.visible = false
+	add_child(_shield_bubble)
 
 
 static func _flat(c: Color) -> StandardMaterial3D:

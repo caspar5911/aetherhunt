@@ -272,3 +272,62 @@ func test_holding_attack_swings_only_within_reach() -> void:
 		for e in hunt.step({1: {pos = near, facing = Vector2(0, -1), attack_held = false}}):
 			strikes += 1 if e.type == &"strike" else 0
 	check(strikes - after <= 1, "letting go stops the swings (at most the swing already started lands)")
+
+
+## Bulwark Slam: no mana; the Aether gauge fills by fighting (damage, perfects, breaks), the slam leaps where it is
+## aimed (untouchable in the air), lands a big stagger, interrupts a wind-up and shields the hunter.
+func test_bulwark_slam_and_aether() -> void:
+	var hunt := HuntSim.new(Bristleback.DATA, SnS.DATA, [1], 3, Vector2(0, -6))
+	hunt.monster.paused = true
+	var h = hunt.hunters[1]
+	var near := Vector2(0, -1.5)
+	var refused := false
+	for e in hunt.step({1: {pos = near, facing = Vector2(0, -1), actions = [&"ultimate"]}}):
+		refused = refused or (e.type == &"refused" and e.action == &"ultimate")
+	check(refused and h.aether == 0.0, "an empty gauge refuses the ultimate")
+	for t in 240:
+		hunt.step({1: {pos = near, facing = Vector2(0, -1), attack_held = true}})
+	check(h.aether > 0.0 and h.aether < float(SnS.DATA.ultimate.aether_max),
+		"landing hits fills the gauge, not all at once (%.0f after 4 s of attacking)" % h.aether)
+	var g0: float = h.aether
+	h.gain_aether(1000.0)
+	check(h.aether_ready() and h.aether == float(SnS.DATA.ultimate.aether_max), "the gauge stops at full")
+	# aimed: dragged straight left at half length → lands 3 m to the left
+	var from := Vector2(0, 4.0)
+	var ev: Array = []
+	for t in 60:
+		var acts: Array = [{action = &"ultimate", aim = Vector2(-0.5, 0)}] if t == 0 else []
+		for e in hunt.step({1: {pos = from, facing = Vector2(0, -1), actions = acts}}):
+			ev.append(e)
+		if t == 2:
+			check(h.is_invulnerable(hunt.tick), "untouchable during the leap")
+			check(h.dash_velocity().normalized().dot(Vector2(-1, 0)) > 0.99, "it leaps the way it was aimed")
+			check(is_equal_approx(h.dash_velocity().length() * float(SnS.DATA.ultimate.leap_time), 3.0),
+				"half a drag = half the 6 m range (%.2f m)" % (h.dash_velocity().length() * float(SnS.DATA.ultimate.leap_time)))
+	check(h.aether == 0.0, "the slam empties the gauge")
+	check(ev.any(func(e): return e.type == &"strike" and e.move == &"bulwark_slam"), "it slams on landing")
+	check(ev.any(func(e): return e.type == &"shielded"), "and shields the hunter")
+	# the shield takes the next hit first
+	var before: float = h.hp
+	var res: Dictionary = h.receive_hit({attack = &"stomp", damage = 30.0, knockback = 1.0}, Vector2(0, -6), hunt.tick + 1)
+	check(res.type == &"shield_absorbed" and h.hp == before, "the shield absorbs a 30 damage hit")
+	# tapped near the monster, during a wind-up: big stagger damage and an interrupt
+	var m = hunt.monster
+	m.paused = false
+	m.aware = true
+	h.shield_hp = 0.0
+	h.gain_aether(1000.0)
+	h.state = &"idle"
+	var wound_up := false
+	var interrupted := false
+	for t in 400:
+		var acts: Array = []
+		if m.state == &"windup" and not wound_up:
+			wound_up = true
+			acts = [&"ultimate"]
+		var me: Vector2 = m.pos + Vector2(3.5, 0)
+		for e in hunt.step({1: {pos = me, facing = Vector2(-1, 0), actions = acts}}):
+			interrupted = interrupted or e.type == &"interrupted"
+		if interrupted:
+			break
+	check(wound_up and interrupted, "a slam during the monster's wind-up interrupts it")

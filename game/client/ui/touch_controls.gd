@@ -77,10 +77,11 @@ func _ready_of(action: StringName) -> float:
 	return 1.0 if not readiness.is_valid() else float(readiness.call(action))
 
 
-## The current aim as a screen direction (zero while still within the tap dead zone).
+## The current aim as a screen vector: direction, and length 0..1 = how far across the aim ring (the ultimate lands
+## that far along its leap range). Zero while still within the tap dead zone.
 func _aim_dir() -> Vector2:
 	var v := _aim_pos - _aim_centre
-	return Vector2.ZERO if v.length() < DRAG_DEADZONE else v.normalized()
+	return Vector2.ZERO if v.length() < DRAG_DEADZONE else (v / (_unit() * 1.1)).limit_length(1.0)
 
 
 func _over_cancel(p: Vector2) -> bool:
@@ -192,6 +193,10 @@ func _draw() -> void:
 			draw_arc(c, rad - 4.0, -PI / 2.0, -PI / 2.0 + TAU * ready, 48, Color(1, 0.86, 0.45, 0.95), 6.0, true)
 		var rim := Color(1, 0.86, 0.45, 0.95) if held else Color(1, 1, 1, 0.25 if locked else 0.65)
 		draw_arc(c, rad, 0.0, TAU, 48, rim, 3.5 if action == &"attack" else 3.0, true)
+		if action == &"ultimate" and ready >= 1.0:
+			# (ready: a pulsing gold glow, so a full gauge is noticed mid-fight)
+			var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 160.0)
+			draw_arc(c, rad + 5.0 + pulse * 4.0, 0.0, TAU, 48, Color(1, 0.82, 0.3, 0.5 + 0.4 * pulse), 5.0, true)
 		var label: String = BUTTONS[i][1]
 		var fs := int(rad * (0.42 if label.length() <= 3 else 0.3))
 		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
@@ -241,6 +246,6 @@ func _process(_delta: float) -> void:
 	if readiness.is_valid():
 		for b in BUTTONS:
 			var r := float(readiness.call(b[0]))
-			if r >= 0.0 and r < 1.0:
+			if (r >= 0.0 and r < 1.0) or (b[0] == &"ultimate" and r >= 1.0): # (charging rings, and the ready glow pulses)
 				queue_redraw()
 				return
