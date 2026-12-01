@@ -92,7 +92,9 @@ func _ready() -> void:
 	var play := button(left,"Start hunt · earn materials",start_hunt)
 	button(left,"Training · no rewards",func(): start_hunt(true))
 	essence_picker = picker(left)
-	button(left,"Equip selected essence",func(): mutate("essence",{"id":essence_ids[essence_picker.selected]}))
+	button(left,"Equip selected essence",func():
+		var i := picked(essence_picker,essence_ids)
+		if i >= 0: mutate("essence",{"id":essence_ids[i]}))
 	button(left,"Mastery: toggle Focused skill variant",func(): mutate("variant",{"id":"focused" if profile.get("variant","") == "" else "","weapon":weapon_id}))
 	label(left,"Focused unlocks after 3 weapon wins: +50% skill stagger, +0.2s recovery. Moss Golem unlocks after your first victory.",16)
 	label(right,"Forge · account-bound equipment",24)
@@ -109,6 +111,16 @@ func _ready() -> void:
 	if not loaded.ok: status.text = "Save refused: "+loaded.reason+". Your files have been preserved."
 	refresh()
 	play.grab_focus()
+
+## The picker's selected index, or -1 (with a message) when nothing valid is selected: after a refused save a list
+## can be empty, and indexing it with -1 would crash.
+func picked(p: OptionButton, ids: Array) -> int:
+	var i := p.selected
+	if i < 0 or i >= ids.size():
+		status.text = "Nothing selected."
+		return -1
+	return i
+
 
 func op_id() -> String:
 	return Crypto.new().generate_random_bytes(12).hex_encode()
@@ -152,7 +164,9 @@ func counts(values: Dictionary) -> String:
 
 func craft() -> void:
 	if profile.is_empty(): return
-	var recipe: String = recipe_ids[recipe_picker.selected]
+	var r := picked(recipe_picker,recipe_ids)
+	if r < 0: return
+	var recipe: String = recipe_ids[r]
 	var source := ""
 	var required: String = Content.recipes()[recipe].upgrade_from
 	for id in profile.items:
@@ -165,7 +179,9 @@ func equip() -> void:
 	if item_ids.is_empty():
 		status.text = "Craft an item first."
 		return
-	var item: String = item_ids[item_picker.selected]
+	var n := picked(item_picker,item_ids)
+	if n < 0: return
+	var item: String = item_ids[n]
 	mutate("equip",{"slot":Content.recipes()[profile.items[item].recipe].slot,"item":item})
 
 func recover() -> void:

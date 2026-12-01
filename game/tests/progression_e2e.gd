@@ -29,6 +29,16 @@ func _run() -> void:
 		launcher.equip()
 		check(launcher.profile.equipped.has("helm"),"Forge crafts and equips owned helm")
 		launcher.mutate("essence",{"id":"rampage"})
+		# (after a refused save a picker can be empty: its buttons must say so, not crash on index -1)
+		var before_rev: int = launcher.profile.revision
+		for picker_node in [launcher.essence_picker, launcher.recipe_picker, launcher.item_picker]:
+			picker_node.clear()
+		check(launcher.picked(launcher.essence_picker, launcher.essence_ids) == -1, "an empty essence list selects nothing")
+		launcher.craft()
+		launcher.equip()
+		check(launcher.profile.revision == before_rev and launcher.status.text == "Nothing selected.",
+			"empty pickers save nothing and say so (no crash)")
+		launcher.refresh()
 		if not DisplayServer.get_name() == "headless":
 			await process_frame
 			await RenderingServer.frame_post_draw
