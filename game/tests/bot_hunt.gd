@@ -93,7 +93,7 @@ func _hunt(controls: Node, bot: StringName, seed_value: int) -> Dictionary:
 			want = Geo.right_of(lane_dir) * (side if side != 0.0 else 1.0)
 			threatened = true
 		if not threatened and bot == &"careless":
-			if h.cleave_cd.ready() and me.distance_to(m.pos) < 4.5:
+			if h.cleave_cd.ready() and sim.in_reach(me):
 				controls.press(&"skill_1")
 				controls.release(&"skill_1")
 		elif not threatened:

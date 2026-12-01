@@ -50,6 +50,8 @@ func _run() -> void:
 	if controls == null:
 		quit(1)
 		return
+	root.size = Vector2i(1280, 720) # (a phone-shaped landscape screen: headless starts square)
+	await process_frame
 	var main: Node = load("res://client/main.tscn").instantiate()
 	main.seed_value = 12345
 	root.add_child(main)

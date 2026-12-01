@@ -20,11 +20,11 @@ Updated: 2026-12-01 | Milestone: **P1 Big-monster slice: built and bot-tested; d
   attacking (walks in when out of reach), skills tap = assisted / drag = aim with a blue ground shape from the real
   hitbox / ✕ = cancel, thumb-sized buttons (ATTACK about 24% of the screen height), ULT dimmed until built.
 - **Tests:** unit tests **19 passed**; smoke test **56 checks passed** (movement, dodges, auto-target, boundary,
-  buttons on screen / not overlapping / big enough, strikes, cooldowns, HUD; through real touch events: a Cleave
+  buttons on screen / not overlapping / big enough on a 1280×720 screen, strikes, cooldowns, HUD; through real touch events: a Cleave
   dragged right strikes right, cancel spends nothing, holding ATTACK walks in 9.2 → 3.1 m and swings 7 times, the
   camera never turns; telegraph before every hit; no stuck inputs).
 - **Bot playtests (5 seeds, with the MOBA controls):** the **careless bot (holds ATTACK, never dodges) lost every
-  time** (3 faints at 73–79 s); the **skilled bot (reads telegraphs, drag-aims Shield Charge) won every time** in
+  time** (3 faints at 78–79 s, Cleave 9 times a fight); the **skilled bot (reads telegraphs, drag-aims Shield Charge) won every time** in
   103–152 s with no hits taken. Balance from the first bot run: Bristleback HP 2400 → 3000, damage +20–25%.
   The bots run about 20× faster than real time; one seed runs in `tools/check.sh` and CI.
 - **Browser check** (software rendering): the fight renders; telegraph arc, target ring, HUD and cooldown rings
