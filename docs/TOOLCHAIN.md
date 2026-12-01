@@ -1,0 +1,55 @@
+# Toolchain (pinned) and commands
+Verified on 2026-12-01 on Ubuntu 26.04 (x86_64). All tools are installed in the user's home folder (no sudo, no
+system packages). Nothing here is paid.
+
+| Tool | Version | Source | Verification |
+|---|---|---|---|
+| Godot editor | **4.7.2-stable** (official, standard build) | github.com/godotengine/godot releases | SHA512-SUMS.txt |
+| Godot export templates | 4.7.2-stable | same release (`Godot_v4.7.2-stable_export_templates.tpz`) | SHA512-SUMS.txt |
+| OpenJDK | **17.0.21.1+2** (Eclipse Temurin) | api.adoptium.net | SHA-256 from Adoptium |
+| Android command-line tools | 23.0 (`commandlinetools-linux-16111833_latest.zip`) | dl.google.com repository2-3.xml | SHA-1 from Google's repository XML |
+| Android SDK packages | platform-tools, build-tools 35.0.1, platforms;android-35 | `sdkmanager` | sdkmanager |
+
+## Install (Linux, user space)
+```bash
+# Godot 4.7.2 (editor + export templates), verified
+mkdir -p ~/.local/share/godot/4.7.2 && cd ~/.local/share/godot/4.7.2
+gh release download 4.7.2-stable -R godotengine/godot -p 'Godot_v4.7.2-stable_linux.x86_64.zip' \
+  -p 'Godot_v4.7.2-stable_export_templates.tpz' -p 'SHA512-SUMS.txt'
+grep -E 'linux.x86_64.zip$|_export_templates.tpz$' SHA512-SUMS.txt | grep -v mono | sha512sum -c -
+python3 -c "import zipfile; zipfile.ZipFile('Godot_v4.7.2-stable_linux.x86_64.zip').extractall('.')"
+chmod +x Godot_v4.7.2-stable_linux.x86_64 && ln -sf "$PWD/Godot_v4.7.2-stable_linux.x86_64" ~/.local/bin/godot
+# export templates go to ~/.local/share/godot/export_templates/4.7.2.stable/ (the 'templates/' folder of the .tpz)
+
+# OpenJDK 17 (Temurin) and the Android SDK, in ~/.local/share/aether-tools
+#   JDK:  download the Linux x64 JDK 17 tarball from api.adoptium.net, check its SHA-256, untar to .../jdk17
+#   SDK:  download commandlinetools-linux-*_latest.zip (checksum from repository2-3.xml),
+#         unpack to .../android-sdk/cmdline-tools/latest, then:
+export JAVA_HOME=~/.local/share/aether-tools/jdk17
+SDK=~/.local/share/aether-tools/android-sdk
+yes | $SDK/cmdline-tools/latest/bin/sdkmanager --sdk_root=$SDK --licenses
+$SDK/cmdline-tools/latest/bin/sdkmanager --sdk_root=$SDK "platform-tools" "build-tools;35.0.1" "platforms;android-35"
+
+# Debug keystore (development only; never committed)
+$JAVA_HOME/bin/keytool -genkeypair -keystore ~/.local/share/aether-tools/debug.keystore -storepass android \
+  -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+```
+Then set, in Godot's editor settings (`~/.config/godot/editor_settings-4.7.tres`), `export/android/java_sdk_path`,
+`export/android/android_sdk_path`, `export/android/debug_keystore`, `..._user` (androiddebugkey) and `..._pass`
+(android). Alternatively the keystore can come from `GODOT_ANDROID_KEYSTORE_DEBUG_PATH/_USER/_PASSWORD`.
+
+## Everyday commands (from the repository root)
+```bash
+tools/check.sh             # import + unit tests + smoke test (what CI runs)
+tools/check.sh --export    # ... + web build (build/web) + Android debug APK (build/android/aetherhunt-debug.apk)
+godot --headless --path game -s res://tests/run_tests.gd   # unit tests only
+godot --headless --path game -s res://tests/smoke.gd       # smoke test only
+godot --path game                                          # run the game (needs a display)
+```
+Install the APK on a phone with USB debugging on: `~/.local/share/aether-tools/android-sdk/platform-tools/adb install -r
+build/android/aetherhunt-debug.apk`, or copy the file to the phone and open it (allow installing from that source).
+
+## Visual check without a display
+Serve `build/web` (e.g. `python3 -m http.server 8150 --bind 127.0.0.1` inside it) and screenshot it in headless Chrome
+with `--use-angle=swiftshader --enable-unsafe-swiftshader`. This uses the Compatibility renderer and software
+rendering: good for layout and readability, not for performance or Mobile-renderer looks.
