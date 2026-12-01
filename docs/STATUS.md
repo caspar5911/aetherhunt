@@ -28,6 +28,10 @@ notes (`.superpowers/sdd/…`) stay untracked by design.
     in 191.7 s) and a saved forest hunt keeping its win and materials (`tests/forest_rewards.gd`, in check.sh).
   - CI: the workflow did not run on this branch until `bf57edc` (it listed only main and Codex's branch); it does
     now, and draft PR #4 (base `p1-bristleback`) holds the branch for review.
+  - **CI is flaky** in Codex's trusted-progression real-process tests (`tools/test_progression.py`): the same commit
+    passes on one run and fails on another, a different check each time (admission after recovery, events committed
+    before the result view, online craft, one 180 s timeout); Codex's `38a70e1` failed in CI too; locally 6/6 pass.
+    Combat, forest and bot checks have not failed in CI. Next task before slice 3: find and fix that race.
   - Remaining: slice 3 tracks, gathering and an interact action through the authority (protocol bump; world id in
     snapshots; `gather:<node>` in the operation-length rule), slice 4 expedition mode.
 - **Then:** Task 5 (co-op client, lobby, transport: ENet/DTLS candidate per NETWORK_SPIKE).
