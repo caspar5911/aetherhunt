@@ -2,6 +2,8 @@
 
 Date: 2026-12-01. Source inspected: `fc81c98` on `codex/p1-completion`.
 
+**Later implementation:** this table is the historical P1 audit, not the current branch inventory. Through `609779d`, reviewed dedicated authority, mixed kits/species, statuses/party rules and selectable local combat presentation are implemented and tested. See `STATUS.md`, `NETWORK_PROTOCOL.md` and `TEST_REPORT_MF1.md` for actual evidence. Durable progression, open-map loop and the full online client remain pending; the initial WebSocket latency criterion failed under actual impairment.
+
 Owner priority: settle the core mechanics before investing in graphics, detailed world design and more content. The owner confirmed online co-op is included and accepted 1–4-player party copies of freely explorable maps, persistent progression and authoritative co-op; a shared social town is later. This is an inventory of current implementation and gaps, not a claim that those gaps are implemented or that the physical-phone gate has passed.
 
 ## Current implementation

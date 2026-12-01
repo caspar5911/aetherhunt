@@ -48,6 +48,8 @@ godot --headless --path game -s res://tests/smoke.gd       # smoke test only
 godot --headless --fixed-fps 60 --path game -s res://tests/p1_regressions.gd
 godot --path game                                          # run the game (needs a display)
 ```
+
+The mechanics branch check also runs content, authoritative input/collision and playable selection/effect regressions, plus separate two- and four-client Godot process checks. Every Godot invocation has a bounded timeout and its log is scanned for runtime errors even if the process exits zero. The mechanics feature branch is included in CI push checks. See `TEST_REPORT_MF1.md` for the 0.2.0 preview artifact and `NETWORK_SPIKE.md` for the explicitly failed early impaired-WebSocket criterion.
 Install the APK on a phone with USB debugging on: `~/.local/share/aether-tools/android-sdk/platform-tools/adb install -r
 build/android/aetherhunt-debug.apk`, or copy the file to the phone and open it (allow installing from that source).
 

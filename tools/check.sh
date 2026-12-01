@@ -9,23 +9,43 @@ cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
 "$GODOT" --version | grep -q '^4\.7\.2\.stable' || { echo "Expected Godot 4.7.2-stable, got: $("$GODOT" --version)"; exit 2; }
 
+mkdir -p build/logs
+# Godot can exit zero after a runtime script error. Keep each log and fail diagnostics too.
+checked_godot() {
+  local label="$1"
+  shift
+  local log="build/logs/${label}.log"
+  if ! timeout 180 "$GODOT" "$@" >"$log" 2>&1; then
+    cat "$log"
+    return 1
+  fi
+  if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL ' "$log"; then
+    cat "$log"
+    return 1
+  fi
+  tail -n 2 "$log"
+}
 echo "== import"
-"$GODOT" --headless --path game --import >/dev/null 2>&1
-echo "== unit tests"
-"$GODOT" --headless --path game -s res://tests/run_tests.gd
-echo "== smoke test"
-"$GODOT" --headless --path game -s res://tests/smoke.gd
-echo "== P1 mobile and ultimate regressions"
-"$GODOT" --headless --fixed-fps 60 --path game -s res://tests/p1_regressions.gd
+checked_godot import --headless --path game --import
+for suite in run_tests smoke p1_regressions content_contracts network_authority playable_content; do
+  echo "== ${suite}"
+  checked_godot "$suite" --headless --fixed-fps 60 --path game -s "res://tests/${suite}.gd"
+done
 echo "== bot playtest (careless must lose, skilled must win)"
-"$GODOT" --headless --fixed-fps 60 --path game -s res://tests/bot_hunt.gd -- "seeds=${BOT_SEEDS:-7}"
+checked_godot bot_hunt --headless --fixed-fps 60 --path game -s res://tests/bot_hunt.gd -- "seeds=${BOT_SEEDS:-7}"
+echo "== separate two/four-client authority checks"
+python3 tools/test_network.py --godot "$GODOT"
 
 if [[ "${1:-}" == "--export" ]]; then
   mkdir -p build/web build/android build/logs
   # Preserve diagnostics when an exporter fails; suppressed logs previously made failures opaque.
   export_build() {
     local preset="$1" output="$2" log="$3"
-    if ! "$GODOT" --headless --path game --export-debug "$preset" "$output" >"$log" 2>&1; then
+    if ! timeout 180 "$GODOT" --headless --path game --export-debug "$preset" "$output" >"$log" 2>&1; then
+      cat "$log"
+      return 1
+    fi
+    if grep -Eq 'SCRIPT ERROR|^ERROR:' "$log"; then
       cat "$log"
       return 1
     fi
