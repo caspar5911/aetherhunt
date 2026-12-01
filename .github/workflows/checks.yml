@@ -2,7 +2,7 @@ name: checks
 
 on:
   push:
-    branches: [main, codex/mechanics-foundation]
+    branches: [main, codex/mechanics-foundation, claude/mechanics-foundation]
   pull_request:
 
 permissions:
