@@ -1,8 +1,8 @@
 # Claude Code — Start here
 
 You are the lead game designer and technical architect for Aetherhunt: an Android-first, stylised 3D **online co-op
-hunting action RPG** with MOBA-style manual touch combat, weapon kits, crafted gear and Aether Evolution, built so that
-MMO features can be added later in gated stages.
+big-monster hunting game** (huge monsters, large open maps, breakable parts, gear crafted from monsters) with MOBA-style
+manual touch combat, weapon kits and Aether Evolution, built so that MMO features can be added later in gated stages.
 
 Read AGENTS.md, MASTER_PLAN.md (v0.2) and docs/adr/0001-direction-v0.2.md in full. Treat every design number as a
 hypothesis. Preserve the owner's work. If ADR 0001 is still "Proposed", ask the owner to confirm the direction before
@@ -24,21 +24,23 @@ building past P0.
 4. **Minimal Godot project** under game/ (GDScript, landscape, renderer chosen from real device evidence), a sensible
    .gitignore, the folder layout in MASTER_PLAN section 13, and a small test harness (headless). Simple primitives in a
    consistent low-poly style; no external assets without verified licences.
-5. **Greybox:** boot scene, a forest clearing, the angled camera, a controllable hunter, and an input layer (touch
+5. **Greybox:** boot scene, a forest clearing, the angled camera with a lock-on mode, a controllable hunter, and an input layer (touch
    joystick plus desktop keys and gamepad) built so skills, aiming and cancel can plug in. Run the headless
    import/parse and a real scene smoke test. Attempt a debug Android export only if the toolchain is ready. Save the
    exact commands and actual logs; never fabricate screenshots or results.
 6. **Only if P0 passes**, start the smallest P1 slice: the Sword and Shield kit (movement, basic attack, one aimed
-   skill, dodge) against one wolf with a telegraphed attack; kill, drop, respawn; hit-stop, spark and sound. Keep the
-   combat rules in pure simulation code with tests. Do not build networking, accounts, Nakama/PostgreSQL, the town,
-   trading, more weapons or more monsters yet.
+   skill, dodge, guard) against **one big monster, the Bristleback** (a greybox giant boar is fine): 2–3 telegraphed
+   attacks first (charge, tusk sweep, stomp), hit zones with one breakable part (tusks), then stagger and rage later
+   in P1; hit-stop, spark and sound. Keep the combat rules (hit zones, part breaks, stagger) in pure simulation code
+   with tests. Do not build networking, accounts, Nakama/PostgreSQL, the town, the open map, trading, more weapons or
+   more monsters yet.
 7. **End** with: the changes, tests passed / failed / not run, the APK path if one was actually built, blockers, and the
    next recommended task. Stop for owner approval before the next milestone. Work on a feature branch, commit
    reviewable changes, push only if authorised, never merge automatically.
 
 ## Quality bar
 Touch responsiveness, readable skills and telegraphs, hit feedback, animation timing and camera comfort come before
-feature count. Keep combat data reusable for the future server. The first playable must be a 5-minute hunt worth
+feature count. Keep combat data reusable for the future server. The first playable must be a big-monster fight worth
 repeating. Never use generative AI at runtime, for combat or for drops.
 
 ## Suggested launch prompt

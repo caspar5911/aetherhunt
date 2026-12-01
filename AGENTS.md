@@ -3,8 +3,9 @@
 Read MASTER_PLAN.md first (v0.2) and docs/adr/0001-direction-v0.2.md. They are the proposed product and technical
 baseline; owner decisions supersede them, and every change is recorded as a new ADR in docs/adr/.
 
-- **What we are building:** an Android-first, native Godot 4 / GDScript, stylised 3D **online co-op hunting action RPG**
-  (parties of 1–4, shared town) with MOBA-style manual touch combat, weapon kits (not classes) and Aether Evolution.
+- **What we are building:** an Android-first, native Godot 4 / GDScript, stylised 3D **online co-op big-monster hunting game**
+  (parties of 1–4, large open hunting maps, shared town) with MOBA-style manual touch combat, breakable monster parts,
+  gear crafted from monsters, weapon kits (not classes) and Aether Evolution.
   MMO features are later gated stages; do not build them early. No runtime generative AI. Free-first tooling. No paid
   services or assets and no public deployments without explicit owner approval.
 - **Before editing:** check the current branch, git status, existing files and docs/STATUS.md. Preserve unrelated
@@ -29,5 +30,5 @@ baseline; owner decisions supersede them, and every change is recorded as a new 
 - **Claims and approvals:** never claim an APK, multiplayer, performance or a release until demonstrated. The owner
   approves each milestone gate before scope grows. No paid SDKs, purchases, public ports, store submissions or live
   deployments without approval. No automatic merging into main.
-- **First goal:** a reproducible native Android combat slice (Sword and Shield vs one telegraphed wolf) that is fun for
-  5 minutes; not a browser demo and not an MMO. See CLAUDE.md for the startup sequence.
+- **First goal:** a reproducible native Android slice (Sword and Shield vs one big monster, the Bristleback, with
+  telegraphed attacks and a breakable part) that testers want to fight again; not a browser demo and not an MMO. See CLAUDE.md for the startup sequence.
