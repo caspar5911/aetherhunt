@@ -2,7 +2,8 @@ extends Node3D
 ## The greybox forest clearing: ground, a ring of low-poly trees, rocks, a mud pool, invisible boundary walls, sun,
 ## sky and fog. Built in code from primitives (no external assets) in the low-poly palette of the Emerald Forest.
 
-const RADIUS := 26.0
+const World := preload("res://simulation/world_rules.gd")
+const RADIUS := World.CLEARING_RADIUS
 
 ## The rocks as data ({centre: Vector2, radius}) so the monster simulation steers around them.
 var rocks: Array = []
@@ -15,18 +16,12 @@ const PALETTE := {
 func _ready() -> void:
 	_environment()
 	_ground()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7 # (the same clearing every time: reproducible greybox)
-	for i in 34:
-		var a := TAU * float(i) / 34.0 + rng.randf_range(-0.05, 0.05)
-		var r := RADIUS + rng.randf_range(-1.5, 3.0)
-		_tree(Vector3(cos(a) * r, 0.0, sin(a) * r), rng.randf_range(0.8, 1.35))
-	for i in 7:
-		var a := rng.randf() * TAU
-		var r := rng.randf_range(8.0, RADIUS - 4.0)
-		var s := rng.randf_range(0.6, 1.6)
-		_rock(Vector3(cos(a) * r, 0.0, sin(a) * r), s)
-		rocks.append({centre = Vector2(cos(a) * r, sin(a) * r), radius = 0.75 * s})
+	var layout := World.clearing_layout()
+	for tree in layout.trees:
+		_tree(Vector3(tree.centre.x, 0, tree.centre.y), tree.scale)
+	rocks = layout.rocks
+	for rock in rocks:
+		_rock(Vector3(rock.centre.x, 0, rock.centre.y), rock.scale)
 	_mud_pool(Vector3(-9.0, 0.02, -6.0))
 	_walls()
 

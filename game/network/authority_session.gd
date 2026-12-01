@@ -1,0 +1,130 @@
+extends RefCounted
+const Protocol := preload("res://network/protocol.gd")
+const World := preload("res://simulation/world_rules.gd")
+const Hunt := preload("res://simulation/hunt_sim.gd")
+const Combat := preload("res://simulation/hunter_combat.gd")
+const Bristleback := preload("res://content/bristleback.gd")
+const Sword := preload("res://content/sword_and_shield.gd")
+const NEUTRAL := {"move":[0,0],"aim":[0,0],"guard":false,"attack_held":false,"action":""}
+
+var sim: RefCounted
+var kit: Dictionary
+var members := {}
+var next_id := 1
+var tick := 0
+
+func _init(config: Dictionary = {}) -> void:
+	kit = config.get("kit",Sword.DATA)
+	sim = Hunt.new(config.get("monster",Bristleback.DATA),kit,[],config.get("seed",7),config.get("monster_start",Vector2.ZERO))
+	sim.monster.obstacles = config.get("obstacles",World.clearing_layout().rocks)
+	sim.monster.arena_radius = config.get("arena_radius",24.0)
+
+func join(profile_id: String) -> Dictionary:
+	if profile_id.is_empty() or members.size() >= 4:
+		return Protocol.reject("capacity_or_profile")
+	for m in members.values():
+		if m.profile == profile_id:
+			return Protocol.reject("already_joined")
+	var id := next_id
+	next_id += 1
+	var h := Combat.new(kit,id)
+	h.pos = sim.camp
+	sim.hunters[id] = h
+	members[id] = {"profile":profile_id, "seq":0,"input":NEUTRAL,"received":-100,"actions":[],
+		"budget":4,"dodge":Vector2.ZERO,"dodge_until":0,"knockback":Vector2.ZERO}
+	return {"ok":true,"actor_id":id}
+
+# Object.disconnect(signal, callable) is reserved by Godot.
+func disconnect_actor(id: int) -> void:
+	members.erase(id)
+	sim.hunters.erase(id)
+
+func submit(actor_id: int, command: Dictionary) -> Dictionary:
+	if not members.has(actor_id) or not Protocol.valid_command(command):
+		return Protocol.reject("invalid_command")
+	var m: Dictionary = members[actor_id]
+	if command.seq <= m.seq:
+		return Protocol.reject("old_sequence")
+	if m.budget <= 0:
+		return Protocol.reject("rate")
+	m.budget -= 1
+	m.seq = int(command.seq)
+	m.input = command.duplicate(true)
+	m.received = tick
+	if command.action != "":
+		m.actions.append({"action":command.action,"aim":Protocol.vector(command.aim)})
+	return {"ok":true,"seq":m.seq,"tick":tick}
+
+func step() -> Array:
+	tick += 1
+	var inputs := {}
+	for id in members:
+		var m: Dictionary = members[id]
+		m.budget = mini(4, m.budget + 1)
+		var h = sim.hunters[id]
+		if tick - m.received > 15:
+			m.input = NEUTRAL
+			m.actions.clear()
+			h.queued = &""
+		var stick := Protocol.vector(m.input.move)
+		var velocity: Vector2 = stick * 5.5 * h.move_scale()
+		var facing: Vector2 = h.facing
+		if stick != Vector2.ZERO and h.move_scale() > 0.0:
+			facing = stick.normalized()
+		if tick <= m.dodge_until:
+			velocity = m.dodge
+		elif h.state == &"dash":
+			velocity = h.dash_velocity()
+		if h.is_downed() or sim.result != &"":
+			velocity = Vector2.ZERO
+			m.knockback = Vector2.ZERO
+		var blockers: Array = sim.monster.obstacles.duplicate()
+		var body := {"centre":sim.monster.pos,"radius":sim.monster.data.body_radius}
+		var vault: bool = h.state == &"dash" and h.move.get("name") == &"bulwark_slam"
+		if not vault:
+			blockers.append(body)
+		var pos := World.sweep(h.pos,(velocity + m.knockback)/60.0,Hunt.HUNTER_RADIUS,sim.monster.arena_radius,blockers)
+		m.knockback = (m.knockback as Vector2).move_toward(Vector2.ZERO,0.5)
+		for action in m.actions:
+			if action.action == "ultimate":
+				var leap: float = h.kit.ultimate.leap_max
+				var displacement: Vector2 = action.aim * leap
+				if displacement == Vector2.ZERO:
+					var to: Vector2 = sim.monster.pos - pos
+					displacement = to.normalized() * clampf(to.length() - float(body.radius),0,leap)
+				var land := World.sweep(pos,displacement,Hunt.HUNTER_RADIUS,sim.monster.arena_radius,sim.monster.obstacles)
+				if land.distance_to(body.centre) < body.radius + Hunt.HUNTER_RADIUS:
+					land = World.sweep(pos,land-pos,Hunt.HUNTER_RADIUS,sim.monster.arena_radius,blockers)
+				action.aim = (land-pos)/leap
+		inputs[id] = {"pos":pos,"facing":facing,"actions":m.actions.duplicate(),"guard":m.input.guard,"attack_held":m.input.attack_held}
+		m.actions.clear()
+	var events: Array = sim.step(inputs)
+	for e in events:
+		if not e.has("hunter") or not members.has(e.hunter):
+			continue
+		var m: Dictionary = members[e.hunter]
+		var h = sim.hunters[e.hunter]
+		match e.type:
+			&"dodged_start":
+				var dir := Protocol.vector(m.input.move)
+				m.dodge = (dir.normalized() if dir != Vector2.ZERO else -h.facing) * (4.0 * 60.0 / 14.0)
+				m.dodge_until = tick + 14
+			&"hit", &"guarded":
+				m.knockback = e.knockback
+			&"back_to_camp":
+				h.pos = e.at
+	return events
+
+func snapshot() -> Dictionary:
+	var hunters := []
+	for id in members:
+		var h = sim.hunters[id]
+		hunters.append({"id":id,"pos":Protocol.pair(h.pos),"facing":Protocol.pair(h.facing),"hp":h.hp,
+			"state":String(h.state),"guard":h.guarding,"aether":h.aether,"ack":members[id].seq,
+			"dodges":h.dodges.charges,"shield":h.shield_hp,"cleave_cd":h.cleave_cd.remaining,
+			"charge_cd":h.charge_cd.remaining,"move":String(h.move.get("name",""))})
+	var monster = sim.monster
+	return {"tick":tick,"hunters":hunters,"result":String(sim.result),"faints":sim.faints,
+		"monster":{"id":String(monster.data.id),"hp":monster.hp,"pos":Protocol.pair(monster.pos),
+		"facing":Protocol.pair(monster.facing),"state":String(monster.state),"attack":String(monster.attack),
+		"broken":monster.broken.duplicate(),"part_taken":monster.part_taken.duplicate(),"state_until":monster.state_until}}
