@@ -5,6 +5,7 @@ extends RefCounted
 ## States: &"idle", &"approach", &"windup", &"active", &"recover", &"staggered", &"exhausted", &"dead".
 
 const Geo := preload("res://simulation/geometry.gd")
+const World := preload("res://simulation/world_rules.gd")
 const TICK := 1.0 / 60.0
 
 var data: Dictionary
@@ -32,6 +33,7 @@ var paused := false
 ## A hunt opens calmly: it grazes, unaware, until a hunter comes within `aware_range` or hits it.
 var aware := false
 var obstacles: Array = [] # [{centre: Vector2, radius: float}]
+var solid_hunters: Array = [] # Grounded bodies supplied each tick by a movement authority.
 
 
 func _init(monster_data: Dictionary, seed_value: int, start: Vector2 = Vector2.ZERO) -> void:
@@ -255,6 +257,9 @@ func _turn_towards(at: Vector2, max_turn: float) -> void:
 func _move(motion: Vector2) -> bool:
 	var r := float(data.body_radius)
 	var next := pos + motion
+	if not solid_hunters.is_empty():
+		pos = World.sweep(pos, motion, r, arena_radius, obstacles + solid_hunters)
+		return not pos.is_equal_approx(next)
 	var bumped := false
 	var limit := arena_radius - r
 	if next.length() > limit:

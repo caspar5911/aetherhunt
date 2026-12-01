@@ -40,3 +40,22 @@ static func sweep(start: Vector2, delta: Vector2, radius: float, arena_radius: f
 			var hit := -approach - sqrt(discriminant)
 			distance = minf(distance, maxf(0, hit - 0.0001))
 	return start + direction * distance
+
+## A vault passes through the monster in flight. On impact find a legal contact point
+## against its current body, testing scenery and the boundary along the correction.
+static func landing_contact(pos: Vector2, body: Dictionary, radius: float, arena: float,
+		obstacles: Array, fallback: Vector2) -> Vector2:
+	var offset: Vector2 = pos - body.centre
+	var separation := radius + float(body.radius)
+	if offset.length_squared() >= separation * separation:
+		return pos
+	var radial := offset.normalized() if offset.length_squared() > 0.000001 else fallback.normalized()
+	if radial == Vector2.ZERO:
+		radial = Vector2.RIGHT
+	for i in 64:
+		var rotation_step := ceili(i / 2.0) * (1 if i % 2 else -1)
+		var target: Vector2 = body.centre + radial.rotated(rotation_step * TAU / 64.0) * (separation + 0.0001)
+		var candidate := sweep(pos, target - pos, radius, arena, obstacles)
+		if candidate.distance_squared_to(body.centre) >= separation * separation:
+			return candidate
+	return pos

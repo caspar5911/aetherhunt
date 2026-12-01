@@ -52,12 +52,18 @@ func submit(actor_id: int, command: Dictionary) -> Dictionary:
 	m.input = command.duplicate(true)
 	m.received = tick
 	if command.action != "":
-		m.actions.append({"action":command.action,"aim":Protocol.vector(command.aim)})
+		var edge := {"action":command.action,"aim":Protocol.vector(command.aim)}
+		if command.action == "dodge":
+			var stick := Protocol.vector(command.move)
+			edge.direction = stick.normalized() if stick != Vector2.ZERO else -sim.hunters[actor_id].facing
+		m.actions.append(edge)
 	return {"ok":true,"seq":m.seq,"tick":tick}
 
 func step() -> Array:
 	tick += 1
 	var inputs := {}
+	var dodge_edges := {}
+	sim.monster.solid_hunters.clear()
 	for id in members:
 		var m: Dictionary = members[id]
 		m.budget = mini(4, m.budget + 1)
@@ -84,8 +90,16 @@ func step() -> Array:
 		if not vault:
 			blockers.append(body)
 		var pos := World.sweep(h.pos,(velocity + m.knockback)/60.0,Hunt.HUNTER_RADIUS,sim.monster.arena_radius,blockers)
+		var landing: bool = vault and sim.tick + 1 >= h.state_until
+		if not vault or landing:
+			pos = World.landing_contact(pos, body, Hunt.HUNTER_RADIUS, sim.monster.arena_radius,
+				sim.monster.obstacles, -h.facing)
+			sim.monster.solid_hunters.append({"centre":pos,"radius":Hunt.HUNTER_RADIUS})
 		m.knockback = (m.knockback as Vector2).move_toward(Vector2.ZERO,0.5)
+		dodge_edges[id] = []
 		for action in m.actions:
+			if action.action == "dodge":
+				dodge_edges[id].append(action.direction)
 			if action.action == "ultimate":
 				var leap: float = h.kit.ultimate.leap_max
 				var displacement: Vector2 = action.aim * leap
@@ -106,9 +120,12 @@ func step() -> Array:
 		var h = sim.hunters[e.hunter]
 		match e.type:
 			&"dodged_start":
-				var dir := Protocol.vector(m.input.move)
-				m.dodge = (dir.normalized() if dir != Vector2.ZERO else -h.facing) * (4.0 * 60.0 / 14.0)
+				var dir: Vector2 = dodge_edges[e.hunter].pop_front()
+				m.dodge = dir * (4.0 * 60.0 / 14.0)
 				m.dodge_until = tick + 14
+			&"refused":
+				if e.action == &"dodge":
+					dodge_edges[e.hunter].pop_front()
 			&"hit", &"guarded":
 				m.knockback = e.knockback
 			&"back_to_camp":
