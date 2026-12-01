@@ -70,7 +70,7 @@ func move_scale() -> float:
 func dash_velocity() -> Vector2:
 	if state != &"dash":
 		return Vector2.ZERO
-	return facing * (float(kit.shield_charge.dash) / float(kit.shield_charge.dash_time))
+	return (move.facing as Vector2) * (float(kit.shield_charge.dash) / float(kit.shield_charge.dash_time))
 
 
 ## One tick. `actions`: what was pressed this tick (&"attack", &"skill_1", &"skill_2", &"dodge"); `guard_held`:
@@ -119,11 +119,13 @@ func step(tick: int, actions: Array, guard_held: bool) -> Array:
 
 func _start(action: StringName, tick: int, events: Array) -> void:
 	guarding = false
+	var aim := facing # (a move keeps the direction it started with: an aimed skill lands where it was aimed)
 	if action == &"attack":
 		if tick - chain_last > ticks(float(kit.chain_reset)) or chain_step >= kit.chain.size():
 			chain_step = 0
 		move = (kit.chain[chain_step] as Dictionary).duplicate()
 		move[&"name"] = &"chain"
+		move[&"facing"] = aim
 		move[&"step"] = chain_step
 		chain_step += 1
 		chain_last = tick
@@ -135,6 +137,7 @@ func _start(action: StringName, tick: int, events: Array) -> void:
 			return
 		move = (kit.cleave as Dictionary).duplicate()
 		move[&"name"] = &"cleave"
+		move[&"facing"] = aim
 		_spend_resolve()
 		state = &"windup"
 		state_until = tick + ticks(float(move.windup))
@@ -144,6 +147,7 @@ func _start(action: StringName, tick: int, events: Array) -> void:
 			return
 		move = (kit.shield_charge as Dictionary).duplicate()
 		move[&"name"] = &"shield_charge"
+		move[&"facing"] = aim
 		_spend_resolve()
 		state = &"dash"
 		state_until = tick + ticks(float(move.dash_time))
@@ -158,14 +162,18 @@ func _spend_resolve() -> void:
 
 func _strike(tick: int) -> Dictionary:
 	var bonus := 1.0 + float(kit.resolve_bonus) * float(move.get(&"resolve", 0))
-	var shape: Dictionary
-	if move.name == &"shield_charge":
-		shape = Geo.circle(pos + facing * 0.9, float(move.radius))
-	else:
-		shape = Geo.sector(pos, facing, float(move.radius), deg_to_rad(float(move.half_angle_deg)))
+	var shape := strike_shape(move, pos, move.facing)
 	return {type = &"strike", hunter = id, move = move.name, shape = shape, tick = tick,
 		damage = float(move.damage) * bonus, stagger = float(move.stagger) * bonus,
 		interrupt = move.name == &"shield_charge" and bool(move.get(&"full_resolve", false))}
+
+
+## The ground a move strikes, from where the hunter stands and the direction it faces. The aim indicator draws exactly
+## this, so what the player sees is the hitbox.
+static func strike_shape(m: Dictionary, at: Vector2, dir: Vector2) -> Dictionary:
+	if m.has(&"dash"):
+		return Geo.circle(at + dir * 0.9, float(m.radius)) # (Shield Charge: at the end of the dash, `at` is where it ends)
+	return Geo.sector(at, dir, float(m.radius), deg_to_rad(float(m.half_angle_deg)))
 
 
 func _try_dodge(tick: int, events: Array) -> void:

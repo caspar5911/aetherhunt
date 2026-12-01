@@ -1,14 +1,18 @@
 extends RefCounted
 ## One hunt: a monster and its hunters, stepped together on the fixed tick. The client (and later the server) feeds
 ## each hunter's input every tick and gets back events to show. Same seed + same inputs = same hunt.
-## Input per hunter: {pos: Vector2, facing: Vector2, actions: Array[StringName] pressed this tick, guard: bool}.
+## Input per hunter: {pos: Vector2, facing: Vector2, actions: Array, guard: bool, attack_held: bool}.
+## Each action is a StringName (&"attack", &"skill_1", &"skill_2", &"dodge") or {action, aim}: aim is a world direction
+## (Vector2) for a skill dragged to aim, or absent/zero for a tap (assisted: it turns to the monster if close).
+## attack_held: the attack button is held: when the hunter is free and the monster within reach, the next swing starts.
 
 const MonsterSim := preload("res://simulation/monster_sim.gd")
 const HunterCombat := preload("res://simulation/hunter_combat.gd")
 const Geo := preload("res://simulation/geometry.gd")
 
 const HUNTER_RADIUS := 0.45
-const ASSIST_RANGE := 7.0 # (an attack started this close turns the hunter to face the monster: tap = assisted aim)
+const ASSIST_RANGE := 8.0 # (a tapped attack or skill this close turns the hunter to face the monster: assisted aim)
+const REACH := 1.7 # (within this of the monster's nearest part, a basic swing connects: "in reach")
 
 var tick := 0
 var monster: RefCounted
@@ -42,10 +46,24 @@ func step(inputs: Dictionary) -> Array:
 				h.return_to_camp()
 				events.append({type = &"back_to_camp", hunter = hid, at = camp})
 			continue
-		var actions: Array = inp.get(&"actions", [])
+		var actions: Array[StringName] = []
+		var aim := Vector2.ZERO
+		for a in inp.get(&"actions", []):
+			if a is Dictionary:
+				actions.append(StringName(a.action))
+				if a.get(&"aim") is Vector2 and (a.aim as Vector2).length() > 0.01:
+					aim = (a.aim as Vector2).normalized()
+			else:
+				actions.append(StringName(a))
+		if bool(inp.get(&"attack_held", false)) and h.state == &"idle" and not actions.has(&"attack") \
+				and in_reach(h.pos):
+			actions.append(&"attack")
 		if (actions.has(&"attack") or actions.has(&"skill_1") or actions.has(&"skill_2")) and h.state == &"idle":
 			var to: Vector2 = monster.pos - h.pos
-			if to.length() < ASSIST_RANGE and to.length() > 0.01:
+			if aim != Vector2.ZERO:
+				h.facing = aim
+				events.append({type = &"face", hunter = hid, facing = h.facing})
+			elif to.length() < ASSIST_RANGE and to.length() > 0.01:
 				h.facing = to.normalized()
 				events.append({type = &"face", hunter = hid, facing = h.facing})
 		for e in h.step(tick, actions, bool(inp.get(&"guard", false))):
@@ -74,3 +92,8 @@ func step(inputs: Dictionary) -> Array:
 	if result != &"":
 		events.append({type = &"hunt_over", result = result, tick = tick})
 	return events
+
+
+## Is a hunter standing here close enough for a basic swing to connect?
+func in_reach(p: Vector2) -> bool:
+	return monster.state != &"dead" and monster.reach_gap(p) <= REACH

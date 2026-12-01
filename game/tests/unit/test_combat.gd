@@ -222,3 +222,53 @@ func _scripted_hunt(seed_value: int) -> String:
 		for e in hunt.step({1: {pos = Vector2(0, 2) + Vector2(sin(t * 0.01) * 3.0, 0), facing = Vector2(0, -1), actions = acts, guard = false}}):
 			log.append("%d:%s" % [hunt.tick, e.type])
 	return ",".join(log)
+
+
+## MOBA controls: a skill dragged to aim lands where it was aimed, a tap turns to the monster, and holding attack
+## swings only within reach (the client walks the hunter in; a swing at thin air never starts).
+func test_aimed_skills_and_assisted_taps() -> void:
+	var hunt := HuntSim.new(Bristleback.DATA, SnS.DATA, [1], 3, Vector2(0, -6))
+	hunt.monster.paused = true
+	var me := Vector2(0, -1.0) # (in front of its head)
+	var aim := Vector2(1, 0) # (dragged to the right, away from the monster)
+	var cleave: Dictionary = {}
+	for t in 40:
+		var acts: Array = [{action = &"skill_1", aim = aim}] if t == 0 else []
+		for e in hunt.step({1: {pos = me, facing = Vector2(0, 1), actions = acts}}):
+			if e.type == &"strike":
+				cleave = e
+	check(not cleave.is_empty() and (cleave.shape.facing as Vector2).dot(aim) > 0.99,
+		"an aimed Cleave strikes along the aim, not the body's facing")
+	var tap: Dictionary = {}
+	for t in 40:
+		var acts: Array = [&"attack"] if t == 0 else []
+		for e in hunt.step({1: {pos = me, facing = Vector2(1, 0), actions = acts}}):
+			if e.type == &"strike":
+				tap = e
+	var to_monster: Vector2 = (hunt.monster.pos - me).normalized()
+	check(not tap.is_empty() and (tap.shape.facing as Vector2).dot(to_monster) > 0.99, "a tapped attack turns to the monster")
+
+
+func test_holding_attack_swings_only_within_reach() -> void:
+	var hunt := HuntSim.new(Bristleback.DATA, SnS.DATA, [1], 3, Vector2(0, -6))
+	hunt.monster.paused = true
+	var far := Vector2(0, 6)
+	check(not hunt.in_reach(far), "12 m away is out of reach")
+	var strikes := 0
+	for t in 120:
+		for e in hunt.step({1: {pos = far, facing = Vector2(0, -1), attack_held = true}}):
+			strikes += 1 if e.type == &"strike" else 0
+	check_eq(strikes, 0, "holding attack out of reach swings at nothing")
+	var near := Vector2(0, -1.5)
+	check(hunt.in_reach(near), "beside its head is within reach")
+	var hp0: float = hunt.monster.hp
+	for t in 120:
+		for e in hunt.step({1: {pos = near, facing = Vector2(0, -1), attack_held = true}}):
+			strikes += 1 if e.type == &"strike" else 0
+	check(strikes >= 4, "holding attack within reach keeps swinging (%d strikes in 2 s)" % strikes)
+	check(hunt.monster.hp < hp0, "and the swings land")
+	var after := strikes
+	for t in 60:
+		for e in hunt.step({1: {pos = near, facing = Vector2(0, -1), attack_held = false}}):
+			strikes += 1 if e.type == &"strike" else 0
+	check(strikes - after <= 1, "letting go stops the swings (at most the swing already started lands)")

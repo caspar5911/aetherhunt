@@ -15,6 +15,11 @@ func _init() -> void:
 	var failed: Array[String] = []
 	for f in files:
 		var script: GDScript = load("res://tests/unit/" + f)
+		if script == null or not script.can_instantiate():
+			# (a script that does not parse: fail at once instead of hanging the run)
+			printerr("FAIL %s does not load (see the parse error above)" % f)
+			quit(1)
+			return
 		var case: Object = script.new()
 		for m in case.get_method_list():
 			var name: String = m["name"]

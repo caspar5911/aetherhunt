@@ -61,6 +61,14 @@ func part_centre(part: Dictionary) -> Vector2:
 	return Geo.to_world(pos, facing, part.local)
 
 
+## How far a point is from the monster's nearest part (its edge; negative = inside). Used for "within reach".
+func reach_gap(p: Vector2) -> float:
+	var best := INF
+	for part in data.parts:
+		best = minf(best, p.distance_to(part_centre(part)) - float(part.radius))
+	return best
+
+
 ## The shape of the current (or a given) attack, from the monster's pose now.
 func attack_shape(name: StringName = attack) -> Dictionary:
 	var a: Dictionary = data.attacks[name]
