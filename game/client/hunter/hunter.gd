@@ -76,12 +76,16 @@ func on_sim_event(e: Dictionary) -> void:
 	match e.type:
 		&"dodged_start":
 			_start_dodge()
+			if controller != null and controller.get("sound") != null:
+				controller.sound.play("dodge")
 		&"face":
 			var f: Vector2 = e.facing
 			rotation.y = atan2(-f.x, -f.y)
 		&"move_started":
 			_play_swing(e.move, int(e.get(&"step", 0)))
 			_model_oneshot(e.move, int(e.get(&"step", 0)))
+			if controller != null and controller.get("sound") != null and e.move != &"bulwark_slam":
+				controller.sound.play("swing")
 			if e.move == &"bulwark_slam":
 				_leap_t = 0.0
 				_dodge_left = 0.0

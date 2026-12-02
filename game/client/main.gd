@@ -43,6 +43,7 @@ var camera: HuntCamera
 var monster_view: BristlebackView
 var controller: HuntController
 var fx: CombatFx
+var sound: Node # (client/fx/sound.gd: the sound bank; every sound goes through it)
 var hud: HuntHud
 var touch: TouchControls
 var _debug: Label
@@ -113,6 +114,10 @@ func _ready() -> void:
 	fx.hunter = hunter
 	fx.monster_view = monster_view
 	add_child(fx)
+	sound = preload("res://client/fx/sound.gd").new()
+	sound.name = "Sound"
+	add_child(sound)
+	fx.sound = sound
 	var ui := CanvasLayer.new()
 	ui.name = "UI"
 	add_child(ui)
@@ -177,6 +182,8 @@ func _on_sim_event(e: Dictionary) -> void:
 		ability_view.on_sim_event(e)
 	if e.type == &"monster_dead" or e.type == &"hunt_over":
 		Controls.release_all()
+	if e.type == &"hunt_over" and sound != null:
+		sound.play("won" if e.get("result", &"") == &"won" else "lost", 0.0)
 
 
 ## Loot on the ground (only in hunts that earn rewards): a shard where a part first breaks, and the fallen monster's
@@ -202,6 +209,8 @@ func _drop_loot(e: Dictionary) -> void:
 func _on_loot_collected(items: Dictionary, carcass: bool) -> void:
 	if carcass and progression != null:
 		progression.carve() # (the once-per-hunt bonus that the Carve button used to claim)
+	if sound != null:
+		sound.play("rare" if items.keys().any(func(id): return String(id).ends_with("_rare")) else "pickup")
 	var y := 2.8
 	for id in items:
 		var rare: bool = id.ends_with("_rare")

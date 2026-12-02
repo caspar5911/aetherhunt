@@ -9,7 +9,13 @@ var camera: Camera3D
 var hunter: Node3D
 var monster_view: Node3D
 var flash_rect: ColorRect
+var sound: Node # (client/fx/sound.gd, set by the hunt scene: play(name) fires one of the bank's sounds)
 var _shake := 0.0
+
+
+func _sfx(name: String) -> void:
+	if sound != null:
+		sound.play(name)
 
 
 func on_sim_event(e: Dictionary) -> void:
@@ -21,6 +27,7 @@ func on_sim_event(e: Dictionary) -> void:
 			hunter.hit_stop(45)
 			monster_view.hit_stop(60)
 			_add_shake(0.05)
+			_sfx("hit")
 		&"part_broken":
 			var at := Vector3(e.at.x, 1.8, e.at.y)
 			_sparks(at, Color(1.0, 0.95, 0.8), 22)
@@ -28,9 +35,11 @@ func on_sim_event(e: Dictionary) -> void:
 			hunter.hit_stop(100)
 			monster_view.hit_stop(110)
 			_add_shake(0.25)
+			_sfx("break")
 		&"noticed":
 			_banner(monster_view.global_position + Vector3(0, 4.4, 0), "It noticed you!", Color(1.0, 0.7, 0.4))
 			_add_shake(0.3)
+			_sfx("roar")
 		&"fleeing":
 			_banner(monster_view.global_position + Vector3(0, 4.4, 0), "It's fleeing to its nest!", Color(1.0, 0.9, 0.5))
 		&"resting":
@@ -50,16 +59,19 @@ func on_sim_event(e: Dictionary) -> void:
 			_banner(monster_view.global_position + Vector3(0, 4.0, 0), "Interrupted!", Color(0.6, 0.9, 1.0))
 		&"perfect_dodge", &"perfect_guard":
 			_banner(hunter.global_position + Vector3(0, 2.6, 0), "Perfect!", Color(1.0, 0.95, 0.6))
+			_sfx("perfect")
 			if e.type == &"perfect_guard":
 				_sparks(hunter.global_position + Vector3(0, 1.2, 0) - hunter.global_transform.basis.z * 0.6, Color(0.8, 0.95, 1.0), 12)
 				monster_view.hit_stop(90)
 		&"hit":
 			_add_shake(0.35)
 			_edge_flash(Color(1.0, 0.1, 0.05, 0.35))
+			_sfx("hurt")
 		&"guarded":
 			_add_shake(0.12)
 			_number(hunter.global_position + Vector3(0, 1.4, 0), int(round(e.damage)), Color(0.78, 0.8, 0.85), false) # (a small grey number: blocked)
 			_sparks(hunter.global_position + Vector3(0, 1.2, 0) - hunter.global_transform.basis.z * 0.6, Color(0.85, 0.9, 1.0), 7)
+			_sfx("guard")
 		&"strike":
 			if e.move == &"bulwark_slam":
 				var c: Vector2 = e.shape.centre
@@ -70,6 +82,7 @@ func on_sim_event(e: Dictionary) -> void:
 				_add_shake(0.6)
 				hunter.hit_stop(110)
 				monster_view.hit_stop(130)
+				_sfx("ult")
 		&"shield_absorbed":
 			_sparks(hunter.global_position + Vector3(0, 1.2, 0), Color(0.6, 0.85, 1.0), 10)
 		&"attack_active":
