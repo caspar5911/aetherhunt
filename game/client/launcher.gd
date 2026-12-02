@@ -51,6 +51,9 @@ var bag: HFlowContainer
 var recover_button: Button
 var abandon_button: Button
 var advanced: Control
+## The menu backdrop's orbiting camera (see _build_diorama).
+var _diorama_cam: Camera3D
+var _diorama_time := 0.0
 
 
 func label(parent: Node, text: String, size: int = 18) -> Label:
@@ -94,8 +97,9 @@ func _ready() -> void:
 	if loaded.ok: profile = loaded.profile
 	theme = ThemeKit.make()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_build_diorama() # (the live world behind the menu, below every control)
 	var bg := ColorRect.new()
-	bg.color = ThemeKit.BG
+	bg.color = Color(ThemeKit.BG, 0.18) # (a whisper of a veil; the world should feel present behind the menu)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
@@ -104,6 +108,35 @@ func _ready() -> void:
 	if not loaded.ok: status.text = "Your save could not be read (" + loaded.reason + "). Your files are kept safe."
 	refresh()
 	hunt_button.grab_focus()
+
+
+## The main menu's backdrop: the actual hunting clearing rendered live in a SubViewport, the camera
+## slowly orbiting it. The first thing a player sees is the world they are about to hunt in.
+func _build_diorama() -> void:
+	var container := SubViewportContainer.new()
+	container.stretch = true
+	container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(container)
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1280, 720)
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	container.add_child(viewport)
+	var world: Node3D = preload("res://client/world/clearing.gd").new()
+	viewport.add_child(world)
+	var cam := Camera3D.new()
+	viewport.add_child(cam)
+	cam.position = Vector3(0, 15.0, 9.0)
+	cam.rotation_degrees = Vector3(-62, 0, 0)
+	_diorama_cam = cam
+
+
+func _process(delta: float) -> void:
+	if _diorama_cam != null:
+		_diorama_time += delta * 0.05 # (one slow lap every ~2 minutes)
+		var a := _diorama_time * TAU
+		_diorama_cam.position = Vector3(sin(a) * 9.0, 15.0, cos(a) * 9.0)
+		_diorama_cam.rotation = Vector3(-1.08, a + PI, 0)
 
 
 func _build_home() -> void:
