@@ -15,8 +15,8 @@ const Trials := preload("res://content/trials.gd")
 const Quests := preload("res://content/quests.gd")
 const Plan := preload("res://client/ui/upgrade_plan.gd")
 
-const WEAPONS := ["sword_and_shield", "aether_staff", "marksman"]
-const WEAPON_BLURB := {"sword_and_shield": "Close up · block and bash", "aether_staff": "Keep distance · spells", "marksman": "Longest range · heavy shots, fragile"}
+const WEAPONS := ["sword_and_shield", "aether_staff", "marksman", "crusher"]
+const WEAPON_BLURB := {"sword_and_shield": "Close up · block and bash", "aether_staff": "Keep distance · spells", "marksman": "Longest range · heavy shots, fragile", "crusher": "Slow swings · shatters stamina"}
 const MONSTERS := ["bristleback", "moss_golem", "bogfrog", "gloomling", "emberwing", "sporeling"]
 const MONSTER_BLURB := {"bristleback": "Giant boar · charges", "moss_golem": "Stone giant · armour plates", "bogfrog": "Bog toad · tongue and hops", "gloomling": "Blue imp · lunges and rakes", "emberwing": "Flying wyvern · dives and fire", "sporeling": "Fungal tyrant · spore clouds"}
 const MONSTER_GATES := {"moss_golem": 1, "bogfrog": 2, "gloomling": 3, "emberwing": 4, "sporeling": 5} # (wins needed; matches progression_content.RANK_GATES)

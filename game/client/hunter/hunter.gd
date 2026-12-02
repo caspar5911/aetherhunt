@@ -324,6 +324,7 @@ func _attach_model() -> void:
 	_sword.visible = false
 	_shield.visible = false
 	var staff: bool = combat != null and combat.kit.get("geometry") == &"staff"
+	var hammer: bool = combat != null and combat.kit.get("geometry") == &"hammer"
 	var skeleton: Skeleton3D = null
 	for n in _all_nodes(_model):
 		if n is AnimationPlayer:
@@ -332,6 +333,30 @@ func _attach_model() -> void:
 			skeleton = n
 		elif n is MeshInstance3D:
 			var mi := n as MeshInstance3D
+			if mi.name == "Sword" and hammer:
+				# (the Crusher's hammer: the model's sword becomes a haft with a massive head —
+				# original geometry, no asset needed)
+				var size := mi.mesh.get_aabb().size
+				var long_axis := size.y >= size.x and size.y >= size.z
+				var haft := BoxMesh.new()
+				haft.size = Vector3(size.x * 0.25, size.y * 1.3, size.z * 0.25) if long_axis else Vector3(size.x * 1.3, 0.06, size.z * 0.25)
+				mi.mesh = haft
+				var wood := StandardMaterial3D.new()
+				wood.albedo_color = Color("6b4a2f")
+				wood.roughness = 0.9
+				mi.material_override = wood
+				var head := MeshInstance3D.new()
+				var block := BoxMesh.new()
+				block.size = Vector3(0.34, 0.3, 0.5) if long_axis else Vector3(0.5, 0.3, 0.34)
+				head.mesh = block
+				var steel := StandardMaterial3D.new()
+				steel.albedo_color = Color("8b8f98")
+				steel.metallic = 0.55
+				steel.roughness = 0.4
+				head.material_override = steel
+				head.position = Vector3(0, size.y * 0.55, 0) if long_axis else Vector3(size.x * 0.55, 0, 0)
+				mi.add_child(head)
+				continue
 			if mi.name == "Sword" and staff:
 				var rod := BoxMesh.new()
 				var size := mi.mesh.get_aabb().size

@@ -85,6 +85,27 @@ func on_sim_event(e: Dictionary) -> void:
 				hunter.hit_stop(110)
 				monster_view.hit_stop(130)
 				_sfx("ult")
+			elif e.move == &"quake_slam":
+				# (the Crusher's Quake Slam: the ground breaks — ring, dust, and the screen shakes)
+				var c: Vector2 = e.shape.centre
+				var at := Vector3(c.x, 0.25, c.y)
+				_shockwave(at, float(e.shape.radius))
+				_dust(at, float(e.shape.radius))
+				_add_shake(0.55)
+				hunter.hit_stop(95)
+				monster_view.hit_stop(115)
+				_sfx("ult")
+			elif e.move == &"meteor_drop":
+				# (the mark: the meteor falls while the delay ticks — it lands with a blast)
+				var c: Vector2 = e.shape.centre
+				_meteor(Vector3(c.x, 0.25, c.y), float(e.definition.delay_ticks) / 60.0, float(e.definition.radius))
+			elif e.move == &"hammer_vault":
+				# (the vault lands: a puff of dust where the hammer hits)
+				_dust(Vector3(e.shape.centre.x, 0.2, e.shape.centre.y), 1.8)
+				_add_shake(0.3)
+			elif e.move == &"chain" and int(e.definition.get("step", 0)) == 2:
+				# (Sunder, the chain finisher: enough weight to kick dust)
+				_dust(Vector3(e.shape.centre.x, 0.2, e.shape.centre.y), 1.4)
 		&"shield_absorbed":
 			_sparks(hunter.global_position + Vector3(0, 1.2, 0), Color(0.6, 0.85, 1.0), 10)
 		&"attack_active":
@@ -184,6 +205,71 @@ func _sparks(at: Vector3, colour: Color, count: int) -> void:
 		tw.tween_property(s, ^"global_position", at + dir, 0.25).set_ease(Tween.EASE_OUT)
 		tw.tween_property(s, ^"scale", Vector3.ONE * 0.1, 0.25)
 		tw.chain().tween_callback(s.queue_free)
+
+
+func _dust(at: Vector3, radius: float) -> void:
+	# (ground dust kicked up by a heavy impact: puffs that linger, drift up and fade slowly —
+	# heavier than sparks, so the blow reads as weight)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.72, 0.64, 0.52, 0.55)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.28
+	mesh.height = 0.56
+	for i in 10:
+		var puff := MeshInstance3D.new()
+		puff.mesh = mesh
+		puff.material_override = m
+		add_child(puff)
+		var spread := Vector3(randf_range(-1, 1), 0.0, randf_range(-1, 1)).normalized() * radius * randf_range(0.15, 0.8)
+		puff.global_position = at + spread + Vector3(0, 0.25, 0)
+		var grow := randf_range(1.6, 2.6)
+		var tw := puff.create_tween().set_parallel()
+		tw.tween_property(puff, ^"global_position", puff.global_position + Vector3(spread.x * 0.4, randf_range(0.7, 1.4), spread.z * 0.4), 0.9).set_ease(Tween.EASE_OUT)
+		tw.tween_property(puff, ^"scale", Vector3.ONE * grow, 0.9).set_ease(Tween.EASE_OUT)
+		tw.tween_property(m, ^"albedo_color:a", 0.0, 0.9).set_ease(Tween.EASE_IN)
+		tw.chain().tween_callback(puff.queue_free)
+
+
+func _meteor(at: Vector3, delay: float, radius: float) -> void:
+	# (Meteor Drop: a burning core falls from the sky for exactly the delay the sim granted,
+	# then bursts — embers, dust, ring — so the blast lands when the damage does)
+	var core := MeshInstance3D.new()
+	var ball := SphereMesh.new()
+	ball.radius = 0.45
+	ball.height = 0.9
+	core.mesh = ball
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(1.0, 0.55, 0.15)
+	m.emission_enabled = true
+	m.emission = Color(1.0, 0.5, 0.1)
+	m.emission_energy_multiplier = 2.4
+	core.material_override = m
+	add_child(core)
+	var tail := MeshInstance3D.new()
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.38
+	cone.bottom_radius = 0.05
+	cone.height = 2.2
+	tail.mesh = cone
+	var tm := StandardMaterial3D.new()
+	tm.albedo_color = Color(1.0, 0.65, 0.2, 0.45)
+	tm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	tm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	tail.material_override = tm
+	tail.position = Vector3(0, 1.35, 0) # (the trail streams behind, up toward the sky)
+	core.add_child(tail)
+	core.global_position = at + Vector3(0.8, 9.0, -0.6) # (comes in on a slight angle: falling, not dropped)
+	var tw := core.create_tween()
+	tw.tween_property(core, ^"global_position", at, delay).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_callback(func() -> void:
+		core.queue_free()
+		_sparks(at + Vector3(0, 0.8, 0), Color(1.0, 0.6, 0.2), 30)
+		_dust(at, radius)
+		_shockwave(at, radius)
+		_add_shake(0.7)
+		_sfx("ult"))
 
 
 func _edge_flash(c: Color) -> void:

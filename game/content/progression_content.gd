@@ -8,9 +8,9 @@ const RANK_GATES := {"moss_golem":1,"bogfrog":2,"gloomling":3,"emberwing":4,"spo
 static func recipes() -> Dictionary:
 	var out := {}
 	for species in SPECIES:
-		for slot in ["helm","body","boots","sword_and_shield","aether_staff","marksman"]:
+		for slot in ["helm","body","boots","sword_and_shield","aether_staff","marksman","crusher"]:
 			var id: String = species + "_" + slot
-			var weapon: bool = slot in ["sword_and_shield","aether_staff","marksman"]
+			var weapon: bool = slot in ["sword_and_shield","aether_staff","marksman","crusher"]
 			out[id] = {"id":id,"species":species,"slot":"weapon" if weapon else slot,"weapon":slot if weapon else "",
 				"cost":{species+"_common":2,species+"_part":1},"hp":0 if weapon else 12,"damage":0.15 if weapon else 0.0,"upgrade_from":""}
 			if weapon:

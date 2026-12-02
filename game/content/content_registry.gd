@@ -3,6 +3,7 @@ extends RefCounted
 const Sword := preload("res://content/sword_and_shield.gd")
 const Staff := preload("res://content/aether_staff.gd")
 const Rifle := preload("res://content/marksman.gd")
+const Hammer := preload("res://content/crusher.gd")
 const Beast := preload("res://content/bristleback.gd")
 const Golem := preload("res://content/moss_golem.gd")
 const Frog := preload("res://content/bogfrog.gd")
@@ -14,13 +15,14 @@ const Tiers := preload("res://content/monster_tiers.gd")
 const SPECIES := ["bristleback", "moss_golem", "bogfrog", "gloomling", "emberwing", "sporeling"]
 ## Wins needed before a tier may be hunted ("" = always open).
 const TIER_GATES := {"": 0, "alpha": 1, "elder": 5}
-const WEAPON_IDS := ["sword_and_shield", "aether_staff", "marksman"]
+const WEAPON_IDS := ["sword_and_shield", "aether_staff", "marksman", "crusher"]
 
 static func weapon(id: String) -> Dictionary:
 	match id:
 		"sword_and_shield": return Sword.DATA.duplicate(true)
 		"aether_staff": return Staff.definition()
 		"marksman": return Rifle.definition()
+		"crusher": return Hammer.definition()
 	return {}
 
 static func monster(id: String, tier: String = "") -> Dictionary:
