@@ -32,6 +32,7 @@ var _body_mat: StandardMaterial3D
 ## The hunter's model (CC0 Quaternius "Hooded Adventurer", see docs/ASSET_LICENSES.md): replaces the capsule; the
 ## rules and every movement stay the same. Animations follow what the hunter does.
 const MODEL_PATH := "res://assets/models/hunter_hooded.glb"
+const VIEW := preload("res://client/monster/bristleback_view.gd") # (for the shared ink-outline pass)
 ## The Marksman carries her own model (CC0 Quaternius "Animated Woman"): the rifle hero.
 const MODEL_PATHS := {"hunter_hooded.glb": ["sword_and_shield", "aether_staff"], "hunter_marksman.glb": ["marksman"]}
 const MODEL_SCALE := 1.4 # (a little larger than life: it reads better from the high MOBA camera)
@@ -347,10 +348,12 @@ func _attach_model() -> void:
 				var base := mi.mesh.surface_get_material(s)
 				if base is StandardMaterial3D:
 					var m: StandardMaterial3D = base.duplicate()
-					# (style pass: the same rim light the monster gets, so both fighters pop)
+					# (style pass: the same rim light the monster gets, so both fighters pop,
+					# plus the shared ink outline)
 					m.rim_enabled = true
 					m.rim = 0.7
 					m.rim_tint = 0.55
+					m.next_pass = VIEW._ink_pass()
 					mi.set_surface_override_material(s, m)
 					_model_mats.append(m)
 	if _model_player != null:

@@ -137,6 +137,9 @@ func _build_model(model: Dictionary) -> void:
 				m.rim_enabled = true
 				m.rim = 0.7
 				m.rim_tint = 0.55
+				# (ink outline: the same mesh drawn again slightly grown along its normals,
+				# back faces only — the standard cartoon look; original shader-free technique)
+				m.next_pass = _ink_pass()
 				mi.set_surface_override_material(s, m)
 				_mats.append(m)
 		elif n is AnimationPlayer:
@@ -231,6 +234,20 @@ func _animate(tick: int) -> void:
 	if want != _playing and _anims.has(want):
 		_playing = want
 		_player.play(_anims[want], 0.15)
+
+
+## The shared ink-outline pass: the mesh re-drawn slightly grown along its normals, back faces only,
+## flat dark ink, unshaded. Cheap (one extra primitive per surface), the standard cartoon-ink look.
+## (StandardMaterial3D.grow renders on the Mobile/Vulkan renderer the game ships on; it draws nothing
+## under desktop Compatibility/llvmpipe, so captures must use --rendering-method mobile --rendering-driver vulkan.)
+static func _ink_pass() -> StandardMaterial3D:
+	var ink := StandardMaterial3D.new()
+	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ink.albedo_color = Color(0.08, 0.07, 0.09)
+	ink.cull_mode = BaseMaterial3D.CULL_FRONT
+	ink.grow_enabled = true
+	ink.grow_amount = 0.06
+	return ink
 
 
 static func _all(n: Node) -> Array:
