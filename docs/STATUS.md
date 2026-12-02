@@ -17,6 +17,12 @@ check, scene checks, seed-7 bots clearing+forest); five-seed bots: careless lost
 97–132 s, no faints; captures `build/verification/02-ultimate-aim.png` and `04-ultimate-slam-shield.png`
 inspected (bigger ✕, damage-number pop, shockwave intact). No phone test happened (no device attached).
 
+**Released [v0.6.0-mf7](https://github.com/caspar5911/aetherhunt/releases/tag/v0.6.0-mf7)** (pre-release, tag on
+`ec2c7ac`): full `tools/check.sh --export` exit 0; APK 29,729,761 bytes, arm64-v8a, debug-signed (v2/v3 verified),
+SHA-256 `64235974361eaaab325464143c3b7751bf79f116406bb830b055875459d156c5` — the downloaded GitHub asset matches.
+Copy left at `Desktop/Aetherhunt-v0.6.0-mf7-debug.apk`. Owner rule from now on: publish a checked pre-release at
+every finished milestone.
+
 
 ## Owner direction (2026-12-02): combat first
 "This game is about killing and collecting loot and upgrading and repeating; the fun part is the combat; only take
