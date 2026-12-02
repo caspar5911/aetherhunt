@@ -1,6 +1,15 @@
 # Status
 Updated: 2026-12-02 | Milestone: **Playable combat preview v0.2.0-mf1 released; durable progression under review/fixes; physical Android playtest pending**
 
+## Bogfrog milestone (2026-12-02, branch `claude/feel-study`)
+Third species: the **Bogfrog** (`content/bogfrog.gd`: Tongue Lash with breakable throat, Hop Slam, Hop Lunge
+lane that chains ×3 in rage; breakable eyes), CC0 Quaternius Frog model (`poly.pizza/m/37wofOCOzG`, same rig as
+the shipped models, checksum-verified against the previous asset run; model tint now replaces the texture).
+Recipes, bogfrog loot ids, the `bounce` essence and `RANK_GATES` (Bogfrog after 2 wins, generic launcher
+message). Bots: careless lost 98.0/96.2 s, skilled won 101.6/105.9 s (seeds 7/42). 43 unit tests (4 new).
+**Released [v0.8.0-mf10](https://github.com/caspar5911/aetherhunt/releases/tag/v0.8.0-mf10)**: full
+`tools/check.sh --export` exit 0, APK SHA-256 `29f9150c…4ae5` matches the downloaded asset.
+
 ## Alpha loot milestone (2026-12-02, branch `claude/feel-study`)
 Won Alpha hunts now pay double commons and a guaranteed rare (`progression_rules.gd`: begin carries an optional
 `tier`, old payloads and old saves default to standard, unknown tiers refused at begin; content version
