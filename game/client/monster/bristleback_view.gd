@@ -114,6 +114,11 @@ func _build_model(model: Dictionary) -> void:
 				var m: StandardMaterial3D = (base.duplicate() if base is StandardMaterial3D else StandardMaterial3D.new())
 				if model.has("tint"):
 					m.albedo_color = model.tint
+				if definition.has("tint"): # (a tier variant, e.g. the Alpha: tinted so it reads at a glance)
+					m.albedo_color = (m.albedo_color as Color).lerp(definition.tint, 0.8)
+					m.emission_enabled = true
+					m.emission = (definition.tint as Color) * 0.55
+					m.emission_energy_multiplier = 0.7
 				mi.set_surface_override_material(s, m)
 				_mats.append(m)
 		elif n is AnimationPlayer:
@@ -285,7 +290,7 @@ func _set_rage(on: bool) -> void:
 		for m in _mats:
 			m.emission_enabled = on
 			m.emission = Color(1.0, 0.15, 0.05)
-			m.emission_energy_multiplier = 0.35
+			m.emission_energy_multiplier = 0.75
 		return
 	_eyes.emission_enabled = on
 	_eyes.emission = Color(1.0, 0.2, 0.1)
@@ -297,7 +302,7 @@ func _flash() -> void:
 	for m in _mats:
 		m.emission_enabled = true
 		m.emission = Color(1, 1, 1)
-		m.emission_energy_multiplier = 0.35
+		m.emission_energy_multiplier = 0.75
 	get_tree().create_timer(0.07).timeout.connect(func() -> void:
 		for m in _mats:
 			m.emission_enabled = false

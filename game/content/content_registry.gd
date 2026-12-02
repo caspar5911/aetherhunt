@@ -4,6 +4,9 @@ const Sword := preload("res://content/sword_and_shield.gd")
 const Staff := preload("res://content/aether_staff.gd")
 const Beast := preload("res://content/bristleback.gd")
 const Golem := preload("res://content/moss_golem.gd")
+const Tiers := preload("res://content/monster_tiers.gd")
+
+const SPECIES := ["bristleback", "moss_golem"]
 
 static func weapon(id: String) -> Dictionary:
 	match id:
@@ -11,18 +14,22 @@ static func weapon(id: String) -> Dictionary:
 		"aether_staff": return Staff.definition()
 	return {}
 
-static func monster(id: String) -> Dictionary:
+static func monster(id: String, tier: String = "") -> Dictionary:
+	var base: Dictionary = {}
 	match id:
-		"bristleback": return Beast.DATA.duplicate(true)
-		"moss_golem": return Golem.definition()
-	return {}
+		"bristleback": base = Beast.DATA.duplicate(true)
+		"moss_golem": base = Golem.definition()
+	return Tiers.apply(base, tier)
 
 static func validate() -> Array:
-	var issues := Beast.problems()
+	var issues: Array = Beast.problems()
 	for id in ["sword_and_shield","aether_staff"]:
 		issues.append_array(weapon_errors(weapon(id)))
-	for id in ["bristleback","moss_golem"]:
-		issues.append_array(monster_errors(monster(id)))
+	for id in SPECIES:
+		for tier in Tiers.TIERS:
+			var d: Dictionary = monster(id, tier)
+			issues.append_array(monster_errors(d))
+			issues.append_array(Tiers.errors(d))
 	return issues
 
 static func weapon_errors(d: Dictionary) -> Array[String]:
@@ -69,6 +76,9 @@ static func weapon_errors(d: Dictionary) -> Array[String]:
 		if entry.has("status") and (not _id(entry.status) or not preload("res://content/status_rules.gd").DATA.has(entry.status) or not _positive(entry.get("buildup"))):
 			errors.append("invalid status reference")
 	return errors
+
+static func tier_errors(d: Dictionary) -> Array[String]:
+	return Tiers.errors(d)
 
 static func monster_errors(d: Dictionary) -> Array[String]:
 	var errors: Array[String] = []

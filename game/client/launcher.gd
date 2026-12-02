@@ -20,6 +20,7 @@ const MONSTER_BLURB := {"bristleback": "Giant boar · charges", "moss_golem": "S
 
 var weapon_id := "sword_and_shield"
 var species_id := "bristleback"
+var tier_id := "" # ("" = standard, "alpha" = the harder Alpha variant, unlocked with a win)
 var world_id := "emerald_forest" # (HUNT goes to the open forest; Practice uses the training clearing)
 var profile_path := ""
 var store: RefCounted
@@ -42,6 +43,7 @@ var rank_label: Label
 var stats_label: Label
 var weapon_cards := {}
 var monster_cards := {}
+var tier_cards := {}
 var weapon_row := {}
 var armor_row := {}
 var bag: HFlowContainer
@@ -145,6 +147,12 @@ func _build_home() -> void:
 	loadout.add_child(mrow)
 	for id in MONSTERS:
 		monster_cards[id] = _card(mrow, Registry.monster(id).name, MONSTER_BLURB[id], func() -> void: _choose_monster(id))
+	var tier_head := _heading(loadout, "Difficulty")
+	var trow := HBoxContainer.new()
+	trow.add_theme_constant_override("separation", 12)
+	loadout.add_child(trow)
+	tier_cards = {"": _card(trow, "Standard", "The hunt as written", func() -> void: _choose_tier("")),
+		"alpha": _card(trow, "Alpha", "Fiercer and tougher · unlock: win once", func() -> void: _choose_tier("alpha"))}
 	var tips_head := _heading(loadout, "How to hunt")
 	tips_head.add_theme_constant_override("line_spacing", 0)
 	var tips := Label.new()
@@ -328,6 +336,15 @@ func _choose_monster(id: String) -> void:
 	refresh()
 
 
+func _choose_tier(id: String) -> void:
+	if id == "alpha" and not profile.is_empty() and profile.wins < 1:
+		status.text = "Defeat the Bristleback once to face the Alpha."
+		refresh()
+		return
+	tier_id = id
+	refresh()
+
+
 ## One tap: craft the next weapon or armor piece the plan names, then wear the best gear.
 func upgrade(track: String) -> void:
 	if profile.is_empty():
@@ -398,6 +415,12 @@ func refresh() -> void:
 		monster_cards[id].disabled = locked
 		monster_cards[id].text = Registry.monster(id).name + "\n" + ("Win once to unlock" if locked else MONSTER_BLURB[id])
 		monster_cards[id].set_pressed_no_signal(id == species_id)
+	var alpha_locked: bool = profile.wins < 1
+	tier_cards[""].set_pressed_no_signal(tier_id == "")
+	tier_cards["alpha"].disabled = alpha_locked
+	tier_cards["alpha"].set_pressed_no_signal(tier_id == "alpha" and not alpha_locked)
+	if tier_id == "alpha" and alpha_locked:
+		tier_id = "" # (a save rolled back below the unlock: fall back to the standard hunt)
 	_fill_row(weapon_row, Plan.next_weapon(profile, weapon_id), Plan.weapon_level(profile, weapon_id), Plan.weapon_max())
 	_fill_row(armor_row, Plan.next_armor(profile), Plan.armor_level(profile), Plan.armor_max())
 	for c in bag.get_children():
@@ -507,9 +530,13 @@ func start_hunt(training: bool = false, world_override: String = "") -> void:
 	if not training and species_id == "moss_golem" and profile.wins < 1:
 		status.text = "Defeat the Bristleback once to unlock the Moss Golem. Practice is always open."
 		return
+	if tier_id == "alpha" and profile.wins < 1:
+		status.text = "Defeat the Bristleback once to face the Alpha. Practice is always open."
+		return
 	var hunt_scene: Node = load("res://client/main.tscn").instantiate()
 	hunt_scene.weapon_id = weapon_id
 	hunt_scene.species_id = species_id
+	hunt_scene.tier_id = tier_id
 	hunt_scene.world_id = world_override if world_override != "" else world_id
 	hunt_scene.progress_path = profile_path
 	hunt_scene.training = training

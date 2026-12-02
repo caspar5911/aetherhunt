@@ -25,6 +25,7 @@ const HUNTER_EVENTS := [&"dodged_start", &"face", &"move_started", &"hit", &"gua
 @export var seed_value := 0
 @export var weapon_id := "sword_and_shield"
 @export var species_id := "bristleback"
+@export var tier_id := "" # ("" = standard, "alpha" = the Alpha variant: content/monster_tiers.gd)
 ## The hunting ground: "clearing" (the round training ground; the default for tests and balance bots) or
 ## "emerald_forest" (the open map).
 @export var world_id := "clearing"
@@ -62,7 +63,7 @@ func _ready() -> void:
 			progression = preload("res://network/hunt_progression.gd").new(storage,saved.profile)
 			kit = preload("res://simulation/progression_rules.gd").resolve(saved.profile,weapon_id)
 			progression.begin(Crypto.new().generate_random_bytes(12).hex_encode(),species_id,weapon_id,training)
-	var species: Dictionary = Registry.monster(species_id)
+	var species: Dictionary = Registry.monster(species_id, tier_id)
 	if kit.is_empty() or species.is_empty():
 		push_error("Unknown selected content")
 		return
