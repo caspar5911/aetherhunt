@@ -11,6 +11,10 @@ const Geo := preload("res://simulation/geometry.gd")
 ## the model's own animations. (A first spike with a cube-style pig was rejected.)
 const MONSTER_ANIMS := {graze = "Idle", idle = "Idle", walk = "Walk", run = "Run", sweep = "Weapon", stomp_up = "Jump",
 	stomp_down = "Jump_Land", throw = "Punch", stagger = "HitReact", rest = "Duck", death = "Death"}
+## The Emberwing flies: it hovers instead of standing and beats its wings instead of walking.
+const WYVERN_ANIMS := {graze = "Flying_Idle", idle = "Flying_Idle", walk = "Fast_Flying", run = "Fast_Flying",
+	sweep = "Headbutt", stomp_up = "Headbutt", stomp_down = "Headbutt", throw = "Punch",
+	stagger = "HitReact", rest = "Flying_Idle", death = "Death"}
 const MODELS := {
 	&"bristleback": {path = "res://assets/models/monster_dino.glb", scale = 1.6, anims = MONSTER_ANIMS},
 	&"moss_golem": {path = "res://assets/models/monster_orc.glb", scale = 1.9, anims = MONSTER_ANIMS},
@@ -18,6 +22,8 @@ const MODELS := {
 		tint = Color(0.62, 0.78, 0.5)},
 	&"gloomling": {path = "res://assets/models/monster_gloomling.glb", scale = 2.1, anims = MONSTER_ANIMS, horns = true,
 		tint = Color(0.52, 0.62, 0.9)},
+	&"emberwing": {path = "res://assets/models/monster_emberwing.glb", scale = 2.5, anims = WYVERN_ANIMS,
+		tint = Color(0.85, 0.45, 0.3), hover = 2.2},
 }
 
 var definition: Dictionary = {}
@@ -361,6 +367,9 @@ func _pose(tick: int) -> void:
 	var bob := 0.0
 	var head_pitch := 0.0
 	var k := float(tick - _tele_start) / float(maxi(1, _tele_ticks))
+	var hover := float(definition.get("hover", 0.0)) # (a flyer rides this high above the ground)
+	if sim.state == &"dead":
+		hover = 0.0 # (a fallen wyvern is on the ground)
 	if not sim.aware:
 		# (grazing: head down, rooting about)
 		head_pitch = 0.55 + sin(_t * 2.5) * 0.12
@@ -408,7 +417,7 @@ func _pose(tick: int) -> void:
 		_head.rotation.y = lerpf(_head.rotation.y, 0.0, 0.2)
 	_rig.rotation.x = lerpf(_rig.rotation.x, -pitch, 0.25)
 	_rig.rotation.z = roll if s == &"dead" else lerpf(_rig.rotation.z, roll, 0.4)
-	_rig.position.y = bob
+	_rig.position.y = bob + hover
 	_head.rotation.x = lerpf(_head.rotation.x, head_pitch, 0.25)
 
 
