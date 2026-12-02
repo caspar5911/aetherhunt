@@ -1,6 +1,16 @@
 # Status
 Updated: 2026-12-02 | Milestone: **Playable combat preview v0.2.0-mf1 released; durable progression under review/fixes; physical Android playtest pending**
 
+## Today's Trial milestone (2026-12-02, branch `claude/feel-study`)
+Daily comeback hook (`content/trials.gd`): three date-seeded modifiers — Swift (speed ×1.2,
++2 commons), Armored (HP ×1.15, stagger ×1.5, +1 rare), Wary (notice ×1.6, +1 part);
+`for_date()` deterministic. Reducer: begin carries optional `trial` (migration fills `""`,
+old payloads work, unknown refused), win pays the bonus, hunt records validated.
+Launcher: gold TODAY'S TRIAL card starting the trial hunt; practice plain. Bot harness `trial=`.
+Skilled bot won under armored (134.6 s) and swift (104.6 s). 65 unit tests (5 new). **Released
+[v0.14.0-mf23](https://github.com/caspar5911/aetherhunt/releases/tag/v0.14.0-mf23)** (check.sh
+--export exit 0, APK SHA-256 `bc0b7c12…c29a` verified against the downloaded asset).
+
 ## Menu diorama milestone (2026-12-02, branch `claude/feel-study`)
 Living title screen (`launcher.gd _build_diorama`): the real clearing renders in a SubViewport
 behind the menu UI, camera slowly orbiting (9 m radius, 15 m up, −62°, one lap ≈2 min) under a
