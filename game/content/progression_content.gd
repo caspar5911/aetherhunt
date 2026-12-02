@@ -1,9 +1,9 @@
 extends RefCounted
 const VERSION := "progression-1"
-const SPECIES := ["bristleback","moss_golem","bogfrog"]
-const ESSENCES := {"rampage":{"species":"bristleback","text":"Charge gains stagger; dodge recharge +0.4s"},"mossguard":{"species":"moss_golem","text":"Perfect defence grants a one-hit shell; move speed -8%"},"bounce":{"species":"bogfrog","text":"Dodge recharges 0.2 s faster"}}
+const SPECIES := ["bristleback","moss_golem","bogfrog","gloomling"]
+const ESSENCES := {"rampage":{"species":"bristleback","text":"Charge gains stagger; dodge recharge +0.4s"},"mossguard":{"species":"moss_golem","text":"Perfect defence grants a one-hit shell; move speed -8%"},"bounce":{"species":"bogfrog","text":"Dodge recharges 0.2 s faster"},"spite":{"species":"gloomling","text":"Perfect dodges charge the ultimate 50% faster"}}
 ## Wins needed before a species may be hunted (absent = open from the start).
-const RANK_GATES := {"moss_golem":1,"bogfrog":2}
+const RANK_GATES := {"moss_golem":1,"bogfrog":2,"gloomling":3}
 
 static func recipes() -> Dictionary:
 	var out := {}

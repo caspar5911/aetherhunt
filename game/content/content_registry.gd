@@ -5,9 +5,10 @@ const Staff := preload("res://content/aether_staff.gd")
 const Beast := preload("res://content/bristleback.gd")
 const Golem := preload("res://content/moss_golem.gd")
 const Frog := preload("res://content/bogfrog.gd")
+const Imp := preload("res://content/gloomling.gd")
 const Tiers := preload("res://content/monster_tiers.gd")
 
-const SPECIES := ["bristleback", "moss_golem", "bogfrog"]
+const SPECIES := ["bristleback", "moss_golem", "bogfrog", "gloomling"]
 ## Wins needed before a tier may be hunted ("" = always open).
 const TIER_GATES := {"": 0, "alpha": 1, "elder": 5}
 
@@ -23,11 +24,13 @@ static func monster(id: String, tier: String = "") -> Dictionary:
 		"bristleback": base = Beast.DATA.duplicate(true)
 		"moss_golem": base = Golem.definition()
 		"bogfrog": base = Frog.DATA.duplicate(true)
+		"gloomling": base = Imp.DATA.duplicate(true)
 	return Tiers.apply(base, tier)
 
 static func validate() -> Array:
 	var issues: Array = Beast.problems()
 	issues.append_array(Frog.problems())
+	issues.append_array(Imp.problems())
 	for id in ["sword_and_shield","aether_staff"]:
 		issues.append_array(weapon_errors(weapon(id)))
 	for id in SPECIES:

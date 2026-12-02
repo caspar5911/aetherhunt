@@ -15,9 +15,9 @@ const Plan := preload("res://client/ui/upgrade_plan.gd")
 
 const WEAPONS := ["sword_and_shield", "aether_staff"]
 const WEAPON_BLURB := {"sword_and_shield": "Close up · block and bash", "aether_staff": "Keep distance · spells"}
-const MONSTERS := ["bristleback", "moss_golem", "bogfrog"]
-const MONSTER_BLURB := {"bristleback": "Giant boar · charges", "moss_golem": "Stone giant · armour plates", "bogfrog": "Bog toad · tongue and hops"}
-const MONSTER_GATES := {"moss_golem": 1, "bogfrog": 2} # (wins needed to unlock; matches progression_content.RANK_GATES)
+const MONSTERS := ["bristleback", "moss_golem", "bogfrog", "gloomling"]
+const MONSTER_BLURB := {"bristleback": "Giant boar · charges", "moss_golem": "Stone giant · armour plates", "bogfrog": "Bog toad · tongue and hops", "gloomling": "Blue imp · lunges and rakes"}
+const MONSTER_GATES := {"moss_golem": 1, "bogfrog": 2, "gloomling": 3} # (wins needed to unlock; matches progression_content.RANK_GATES)
 
 var weapon_id := "sword_and_shield"
 var species_id := "bristleback"

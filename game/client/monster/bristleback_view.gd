@@ -16,6 +16,8 @@ const MODELS := {
 	&"moss_golem": {path = "res://assets/models/monster_orc.glb", scale = 1.9, anims = MONSTER_ANIMS},
 	&"bogfrog": {path = "res://assets/models/monster_frog.glb", scale = 2.3, anims = MONSTER_ANIMS, eyes = true,
 		tint = Color(0.62, 0.78, 0.5)},
+	&"gloomling": {path = "res://assets/models/monster_gloomling.glb", scale = 2.1, anims = MONSTER_ANIMS, horns = true,
+		tint = Color(0.52, 0.62, 0.9)},
 }
 
 var definition: Dictionary = {}
@@ -26,6 +28,7 @@ var _rig: Node3D # (everything that poses: pitched, rolled, bobbed)
 var _head: Node3D
 var _tusks: Array[Node3D] = []
 var _frog_eyes: Array[Node3D] = []
+var _horns: Array[Node3D] = []
 var _mane: Node3D
 var _mats: Array[StandardMaterial3D] = []
 var _eyes: StandardMaterial3D
@@ -141,19 +144,28 @@ func _build_model(model: Dictionary) -> void:
 	_mane = Node3D.new()
 	_rig.add_child(_mane)
 	_eyes = StandardMaterial3D.new() # (models have their own eyes: rage tints the whole body instead)
-	if skeleton == null or skeleton.find_bone("Head") < 0 or not model.get("eyes", false):
+	if skeleton == null or skeleton.find_bone("Head") < 0:
 		return
 	var head := BoneAttachment3D.new()
 	head.bone_name = "Head"
 	skeleton.add_child(head)
 	var s := 1.0 / float(model.scale) # (sizes below are in metres; the attachment is inside the scaled model)
-	for side in [-1.0, 1.0]:
-		# (the Bogfrog's eyes: the breakable part is these two, sitting on the head bone)
-		var eye := _box(head, Vector3(0.26, 0.26, 0.12) * s, Vector3(side * 0.34, 0.32, 0.55) * s, Color("f5e6a3"))
-		(eye.material_override as StandardMaterial3D).roughness = 0.6
-		_frog_eyes.append(eye)
-	for e in _frog_eyes: # (part visuals keep their own materials: no hit flash or rage glow on them)
-		_mats.erase(e.material_override)
+	if model.get("eyes", false):
+		for side in [-1.0, 1.0]:
+			# (the Bogfrog's eyes: the breakable part is these two, sitting on the head bone)
+			var eye := _box(head, Vector3(0.26, 0.26, 0.12) * s, Vector3(side * 0.34, 0.32, 0.55) * s, Color("f5e6a3"))
+			(eye.material_override as StandardMaterial3D).roughness = 0.6
+			_frog_eyes.append(eye)
+		for e in _frog_eyes: # (part visuals keep their own materials: no hit flash or rage glow on them)
+			_mats.erase(e.material_override)
+	if model.get("horns", false):
+		for side in [-1.0, 1.0]:
+			# (the Gloomling's horns: the breakable part, curving up from the head bone)
+			var horn := _box(head, Vector3(0.14, 0.5, 0.14) * s, Vector3(side * 0.3, 0.42, 0.05) * s, Color("d8d4e8"))
+			horn.rotation.z = -0.5 * side
+			_horns.append(horn)
+		for h in _horns: # (part visuals keep their own materials)
+			_mats.erase(h.material_override)
 
 
 ## The animation for what the simulation is doing (the leaning poses still come from _pose, on top).
@@ -283,6 +295,9 @@ func on_sim_event(e: Dictionary, tick: int) -> void:
 			elif e.part == &"eyes":
 				for eye in _frog_eyes:
 					eye.visible = false # (the Bogfrog's eyes pop: the part is broken)
+			elif e.part == &"horns":
+				for horn in _horns:
+					horn.scale = Vector3(0.4, 0.2, 0.4) # (snapped to stumps)
 		&"enraged":
 			_set_rage(true)
 		&"calmed":
