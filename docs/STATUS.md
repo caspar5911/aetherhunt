@@ -1,6 +1,14 @@
 # Status
 Updated: 2026-12-02 | Milestone: **Playable combat preview v0.2.0-mf1 released; durable progression under review/fixes; physical Android playtest pending**
 
+## Menu diorama milestone (2026-12-02, branch `claude/feel-study`)
+Living title screen (`launcher.gd _build_diorama`): the real clearing renders in a SubViewport
+behind the menu UI, camera slowly orbiting (9 m radius, 15 m up, −62°, one lap ≈2 min) under a
+0.18-alpha veil. Framing tuned by capture under Forward Mobile (started inside the treeline).
+60 unit tests green; check.sh exit 0. **Released
+[v0.13.3-mf22](https://github.com/caspar5911/aetherhunt/releases/tag/v0.13.3-mf22)** (check.sh
+--export exit 0, APK SHA-256 `2fde705c…3ff6` verified against the downloaded asset).
+
 ## Ability VFX milestone (2026-12-02, branch `claude/feel-study`)
 ML-style ability flash (`fx/ability_view.gd`): projectiles are white-hot **HDR cores**
 (albedo 2.6,1.6,0.6) that the environment's glow pass blooms, with a soft outer shell node;
