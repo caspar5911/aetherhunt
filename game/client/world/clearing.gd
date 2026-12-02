@@ -5,6 +5,28 @@ extends Node3D
 const World := preload("res://simulation/world_rules.gd")
 const RADIUS := World.CLEARING_RADIUS
 
+## Real stylised models (Quaternius Ultimate Nature Pack, CC0) replace the old cone-and-sphere
+## greybox: three tree shapes, three rocks, bushes with berries, plants and flowers.
+const TREE_SCENES: Array[PackedScene] = [
+	preload("res://assets/nature/CommonTree_1.fbx"),
+	preload("res://assets/nature/CommonTree_2.fbx"),
+	preload("res://assets/nature/CommonTree_3.fbx"),
+]
+const ROCK_SCENES: Array[PackedScene] = [
+	preload("res://assets/nature/Rock_1.fbx"),
+	preload("res://assets/nature/Rock_2.fbx"),
+	preload("res://assets/nature/Rock_Moss_1.fbx"),
+]
+const BUSH_SCENES: Array[PackedScene] = [
+	preload("res://assets/nature/Bush_1.fbx"),
+	preload("res://assets/nature/Bush_2.fbx"),
+	preload("res://assets/nature/BushBerries_1.fbx"),
+]
+const PLANT_SCENE: PackedScene = preload("res://assets/nature/Plant_1.fbx")
+const FLOWER_SCENE: PackedScene = preload("res://assets/nature/Flowers.fbx")
+## As loaded the trees are 2.5-3.5 m; the forest wall wants 5-6 m.
+const TREE_SCALE := 1.9
+
 ## The rocks as data ({centre: Vector2, radius}) so the monster simulation steers around them.
 var rocks: Array = []
 const PALETTE := {
@@ -24,6 +46,7 @@ func _ready() -> void:
 		_rock(Vector3(rock.centre.x, 0, rock.centre.y), rock.scale)
 	_mud_pool(Vector3(-9.0, 0.02, -6.0))
 	_grass_patches()
+	_bush_ring()
 	_decor()
 	_walls()
 
@@ -103,30 +126,11 @@ func _ground() -> void:
 
 
 func _tree(at: Vector3, s: float) -> void:
-	var tree := Node3D.new()
+	# (a real tree model, variant chosen deterministically from the position; the old cone tree is gone)
+	var tree: Node3D = TREE_SCENES[absi(int(at.x * 13.0 + at.z * 7.0)) % TREE_SCENES.size()].instantiate()
 	tree.position = at
-	tree.scale = Vector3.ONE * s
-	var trunk := MeshInstance3D.new()
-	var tm := CylinderMesh.new()
-	tm.top_radius = 0.25
-	tm.bottom_radius = 0.35
-	tm.height = 2.0
-	tm.radial_segments = 6
-	trunk.mesh = tm
-	trunk.position.y = 1.0
-	trunk.material_override = _flat(PALETTE[&"trunk"])
-	tree.add_child(trunk)
-	for k in 2:
-		var cone := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.0
-		cm.bottom_radius = 1.6 - k * 0.45
-		cm.height = 2.4 - k * 0.5
-		cm.radial_segments = 7
-		cone.mesh = cm
-		cone.position.y = 2.6 + k * 1.2
-		cone.material_override = _flat(PALETTE[&"leaves"] if k == 0 else PALETTE[&"leaves_light"])
-		tree.add_child(cone)
+	tree.rotation.y = absi(int(at.x)) * 1.7 + absi(int(at.z)) * 2.3
+	tree.scale = Vector3.ONE * s * TREE_SCALE
 	add_child(tree)
 
 
@@ -139,17 +143,27 @@ func _rock(at: Vector3, s: float) -> void:
 	shape.shape = sphere
 	shape.position.y = 0.3 * s
 	body.add_child(shape)
-	var mesh := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.8 * s
-	sm.height = 1.1 * s
-	sm.radial_segments = 7
-	sm.rings = 3
-	mesh.mesh = sm
-	mesh.position.y = 0.3 * s
-	mesh.material_override = _flat(PALETTE[&"rock"])
-	body.add_child(mesh)
+	# (a real rock model, scaled to match the collision sphere)
+	var model: Node3D = ROCK_SCENES[absi(int(at.x * 11.0 + at.z * 5.0)) % ROCK_SCENES.size()].instantiate()
+	model.rotation.y = absi(int(at.x)) * 2.1
+	model.scale = Vector3.ONE * s * 1.6
+	body.add_child(model)
 	add_child(body)
+
+
+## A ring of bushes and berry bushes just inside the tree line: the arena edge reads as a thicket
+## instead of a flat circle ending at cones. (Decor only — no collision, the walls below bound play.)
+func _bush_ring() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 23
+	for i in 26:
+		var a := TAU * float(i) / 26.0 + rng.randf_range(-0.1, 0.1)
+		var d := RADIUS - rng.randf_range(0.5, 3.5)
+		var bush: Node3D = BUSH_SCENES[rng.randi() % BUSH_SCENES.size()].instantiate()
+		bush.position = Vector3(cos(a) * d, 0, sin(a) * d)
+		bush.rotation.y = rng.randf() * TAU
+		bush.scale = Vector3.ONE * rng.randf_range(0.9, 1.7)
+		add_child(bush)
 
 
 ## Big soft patches of lighter and darker grass over the clearing (one MultiMesh, seeded): the ground reads as
@@ -210,6 +224,22 @@ func _decor() -> void:
 			flower_spots.append(spots[i])
 	_tuft_ring(spots, rng, 0.16, PALETTE[&"grass_dark"], PALETTE[&"leaves_light"])
 	_tuft_ring(flower_spots, rng, 0.07, Color("f2ead0"), Color("f7d94c"))
+	# (real plants and flowers among the tufts: the meadow has recognizable life in it)
+	for i in spots.size():
+		if i % 5 == 0:
+			var plant: Node3D = PLANT_SCENE.instantiate()
+			var p: Vector2 = spots[i]
+			plant.position = Vector3(p.x, 0, p.y)
+			plant.rotation.y = rng.randf() * TAU
+			plant.scale = Vector3.ONE * rng.randf_range(0.5, 0.9)
+			add_child(plant)
+		elif i % 5 == 2:
+			var flower: Node3D = FLOWER_SCENE.instantiate()
+			var p: Vector2 = spots[i]
+			flower.position = Vector3(p.x, 0, p.y)
+			flower.rotation.y = rng.randf() * TAU
+			flower.scale = Vector3.ONE * rng.randf_range(0.5, 0.8)
+			add_child(flower)
 
 ## One MultiMesh of tiny grass cones at the given points (and flowers as pale dots among them).
 func _tuft_ring(spots: Array, rng: RandomNumberGenerator, size: float, a: Color, b: Color) -> void:
