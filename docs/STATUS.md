@@ -1,6 +1,25 @@
 # Status
 Updated: 2026-12-02 | Milestone: **Playable combat preview v0.2.0-mf1 released; durable progression under review/fixes; physical Android playtest pending**
 
+## Marksman milestone (2026-12-02, branch `claude/feel-study`)
+Third weapon kit: the **Marksman** (`content/marksman.gd`) — the owner's Layla-style request, built
+clean-room (original CC0 assets only; the owner asked to copy Mobile Legends' Layla and was declined).
+Rifle chain at 14 m (longest reach; tuned down from 16 m after the careless bot **won** by kiting seed 7),
+Implosive Round (burn field), Piercing Round, Longshot Cannon (delayed ultimate), no guard, 130 HP,
+Roll dodge. Model: Quaternius Animated Woman + Sniper Rifle (CC0, licensed with checksums; the rifle asset
+has an internal ×100 node — 7.24 m as loaded, scaled to ~1.1 m on Wrist.R). Geometry `gun` shares the
+staff's gun-animation handling. `WEAPON_IDS`, marksman gear recipes per species, bot harness `weapon=` arg.
+Balance: careless lost / skilled won on Bristleback (seeds 7/42) and Gloomling (seed 7). 60 unit tests
+(6 new). **Released [v0.13.0-mf19](https://github.com/caspar5911/aetherhunt/releases/tag/v0.13.0-mf19)**
+(check.sh --export exit 0, APK SHA-256 `62acbeeb…3984` verified against the downloaded asset).
+
+## Menu scroll fix (2026-12-02, owner report from a real phone)
+The owner's phone cut off the bottom of the menu (HUNT unreachable): the loadout column's minimum height
+(822 px) outgrew the 720 px design viewport once 5 species were listed. Fix: the home page is wrapped in a
+ScrollContainer (vertical only), tier-card blurbs shortened, cards 96→84 px. Verified at 744×340: the scroll
+bar appears and the page scrolls; capture `build/verification/menu-phone.png` inspected. Shipped in
+v0.13.0-mf19.
+
 ## Style pass milestone (2026-12-02, branch `claude/feel-study`)
 MOBA-grade presentation, studied from official Mobile Legends screenshots (observation only; all assets
 original — clean-room). Rim light (`rim 0.7, rim_tint 0.55`) on every monster material
