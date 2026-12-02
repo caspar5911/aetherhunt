@@ -1,6 +1,16 @@
 # Status
 Updated: 2026-12-02 | Milestone: **Playable combat preview v0.2.0-mf1 released; durable progression under review/fixes; physical Android playtest pending**
 
+## World beauty pass milestone (2026-12-02, branch `claude/feel-study`)
+The greybox forest (cone trees, sphere rocks) replaced with 11 Quaternius Ultimate Nature Pack
+models (CC0, pack zip SHA-256 `92daf8b5…ee09` recorded in ASSET_LICENSES): three tree variants
+scaled ×1.9 to a 5–6 m forest wall, three rock variants on the existing collision spheres, a
+26-bush thicket ring inside the tree line, real plants and flowers scattered among the tufts
+(`clearing.gd`). The menu diorama shares the scene and inherits it. Capture inspected. 81 unit
+tests; **Released
+[v0.16.1-mf30](https://github.com/caspar5911/aetherhunt/releases/tag/v0.16.1-mf30)** (check.sh
+--export exit 0, APK SHA-256 `2a1d3d60…c37b` verified against the downloaded asset).
+
 ## Crusher milestone (2026-12-02, branch `claude/feel-study`)
 Fourth weapon kit (`content/crusher.gd`): the heavy archetype — slowest swings (0.34–0.50 s wind-ups),
 biggest stagger (chain 52 / Quake Slam 90 / Meteor Drop 220), most HP (180), no guard. Meteor Drop
