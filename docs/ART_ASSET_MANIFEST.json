@@ -1,0 +1,56 @@
+{
+  "date": "2026-12-03",
+  "direction": "Aether forest: jade woodland, ivory/gold armor and cyan aether crystal",
+  "tool": "Blender 5.0.1, Godot 4.7.2; original scripted geometry and in-engine rendered portraits",
+  "entries": [
+    {
+      "path": "game/assets/models/aether/bristleback.glb",
+      "sha256": "44fd7679d71fc07a8d0c530a6972c54f4c94a03bdc7b40ce80e4dc8d2ccdfd5a",
+      "source": "tools/art/build_characters.py",
+      "provenance": "Original Aetherhunt additions over existing CC0 Quaternius animation rigs/base models; no new third-party asset downloads. Original additions remain project-owned; no new blanket licence granted.",
+      "status": "Imported and rendered; see GRAPHICS_REDESIGN_REPORT.md for checks."
+    },
+    {
+      "path": "game/assets/models/aether/hunter.glb",
+      "sha256": "8de50a3f164f072db77302be9e095e0c78863eb40a530e02dbf25a377dd31e0e",
+      "source": "tools/art/build_characters.py",
+      "provenance": "Original Aetherhunt additions over existing CC0 Quaternius animation rigs/base models; no new third-party asset downloads. Original additions remain project-owned; no new blanket licence granted.",
+      "status": "Imported and rendered; see GRAPHICS_REDESIGN_REPORT.md for checks."
+    },
+    {
+      "path": "game/assets/models/aether/moss_golem.glb",
+      "sha256": "d11415900af57cb147dcb9a59dcb605a873a501f7cf29520e6abede4ce122d3d",
+      "source": "tools/art/build_characters.py",
+      "provenance": "Original Aetherhunt additions over existing CC0 Quaternius animation rigs/base models; no new third-party asset downloads. Original additions remain project-owned; no new blanket licence granted.",
+      "status": "Imported and rendered; see GRAPHICS_REDESIGN_REPORT.md for checks."
+    },
+    {
+      "path": "game/assets/ui/portraits/bristleback.png",
+      "sha256": "ab74fd3a382357f012bae889d965a6269c0aff355aaf0ceeb5bbf613f0167508",
+      "source": "game/tests/capture_art_portraits.gd",
+      "provenance": "Original Aetherhunt additions over existing CC0 Quaternius animation rigs/base models; no new third-party asset downloads. Original additions remain project-owned; no new blanket licence granted.",
+      "status": "Imported and rendered; see GRAPHICS_REDESIGN_REPORT.md for checks."
+    },
+    {
+      "path": "game/assets/ui/portraits/hunter.png",
+      "sha256": "c65afb62e6562f83dc2d22a93f1a585b563b513c557bf8adbc4f4e6e6ace0251",
+      "source": "game/tests/capture_art_portraits.gd",
+      "provenance": "Original Aetherhunt additions over existing CC0 Quaternius animation rigs/base models; no new third-party asset downloads. Original additions remain project-owned; no new blanket licence granted.",
+      "status": "Imported and rendered; see GRAPHICS_REDESIGN_REPORT.md for checks."
+    },
+    {
+      "path": "game/assets/ui/portraits/moss_golem.png",
+      "sha256": "62e0a53306c604bf4197d7083e89e05e019389a6ccab7814eba989516b9db4ee",
+      "source": "game/tests/capture_art_portraits.gd",
+      "provenance": "Original Aetherhunt additions over existing CC0 Quaternius animation rigs/base models; no new third-party asset downloads. Original additions remain project-owned; no new blanket licence granted.",
+      "status": "Imported and rendered; see GRAPHICS_REDESIGN_REPORT.md for checks."
+    },
+    {
+      "path": "game/assets/ui/portraits/staff.png",
+      "sha256": "7993670455232fd9387a42a8639c5a154ac1b5f31103d0ff724811dbfa6d2b63",
+      "source": "game/tests/capture_art_portraits.gd",
+      "provenance": "Original Aetherhunt additions over existing CC0 Quaternius animation rigs/base models; no new third-party asset downloads. Original additions remain project-owned; no new blanket licence granted.",
+      "status": "Imported and rendered; see GRAPHICS_REDESIGN_REPORT.md for checks."
+    }
+  ]
+}

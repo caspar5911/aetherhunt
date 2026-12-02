@@ -54,16 +54,18 @@ func _draw() -> void:
 		return
 	var font := ThemeDB.fallback_font
 	var m = sim.monster
+	draw_style_box(preload("res://client/ui/theme_kit.gd").box(Color(0.025,0.07,0.1,0.88), 12, Color("567b7e"), 1), Rect2(10,18,328,80))
+	draw_style_box(preload("res://client/ui/theme_kit.gd").box(Color(0.025,0.07,0.1,0.84), 10, Color("a28b61"), 1), Rect2(size.x*.5-294,8,588,46))
 	# the monster: name and bar, top centre
 	var bw := minf(size.x * 0.5, 560.0)
 	var bx := (size.x - bw) / 2.0
 	var by := 18.0
 	var rage: bool = m.is_enraged(sim.tick)
 	_text(font, Vector2(size.x / 2.0, by + 2.0), String(m.data.name) + ("  ·  ENRAGED" if rage else ""), 20, Color(1.0, 0.55, 0.45) if rage else Color.WHITE, true)
-	_bar(Rect2(bx, by + 10.0, bw, 14.0), m.hp / float(m.data.hp), Color(0.85, 0.25, 0.2) if rage else Color(0.9, 0.62, 0.25))
+	_bar(Rect2(bx, by + 10.0, bw, 14.0), m.hp / float(m.data.hp), Color(0.85, 0.25, 0.2) if rage else Color("d9b477"))
 	# the hunter: health, Resolve pips, faints left, top left
 	var h = sim.hunters[hunter_id]
-	_bar(Rect2(16, 46, 260, 16), h.hp / h.max_hp, Color(0.35, 0.8, 0.4))
+	_bar(Rect2(16, 46, 260, 16), h.hp / h.max_hp, Color("6dc4b8"))
 	if h.shield_hp > 0.0 and sim.tick < h.shield_until:
 		# (Bulwark Slam's shield: a blue band over the health bar, its share of max health)
 		draw_rect(Rect2(16, 42, 260.0 * clampf(h.shield_hp / h.max_hp, 0.0, 1.0), 6), Color(0.55, 0.85, 1.0, 0.95))
@@ -91,12 +93,12 @@ func _draw() -> void:
 		_text(font, Vector2(size.x / 2.0, size.y * 0.38 + 46.0), line, 20, Color.WHITE, true)
 		_text(font, Vector2(size.x / 2.0, size.y * 0.38 + 80.0), reward_text, 17, Color(0.8,1,0.8), true)
 		_restart_rect = Rect2(size.x / 2.0 - 120.0, size.y * 0.55, 240.0, 64.0)
-		draw_rect(_restart_rect, Color(0.95, 0.75, 0.3))
+		draw_style_box(preload("res://client/ui/theme_kit.gd").box(Color("dfbb77"), 12, Color("f5dfb7"), 2), _restart_rect)
 		_text(font, _restart_rect.get_center() + Vector2(0, 9), "Hunt again", 26, Color(0.15, 0.1, 0.05), true)
 
 
 func _bar(r: Rect2, k: float, colour: Color) -> void:
-	draw_rect(r.grow(2.0), Color(0, 0, 0, 0.6))
+	draw_style_box(preload("res://client/ui/theme_kit.gd").box(Color("091722"), 3, Color("51717b"), 1, 0), r.grow(2.0))
 	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(k, 0.0, 1.0), r.size.y)), colour)
 
 

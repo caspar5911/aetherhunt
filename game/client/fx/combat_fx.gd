@@ -60,6 +60,8 @@ func on_sim_event(e: Dictionary) -> void:
 			_add_shake(0.12)
 			_sparks(hunter.global_position + Vector3(0, 1.2, 0) - hunter.global_transform.basis.z * 0.6, Color(0.85, 0.9, 1.0), 7)
 		&"strike":
+			if e.move in [&"chain", &"cleave"]:
+				_slash(hunter.global_position + Vector3(0, 1.0, 0), hunter.rotation.y)
 			if e.move == &"bulwark_slam":
 				var c: Vector2 = e.shape.centre
 				var at := Vector3(c.x, 0.3, c.y)
@@ -96,7 +98,7 @@ func _shockwave(at: Vector3, radius: float) -> void:
 	torus.rings = 40
 	ring.mesh = torus
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(1.0, 0.85, 0.4, 0.9)
+	m.albedo_color = Color(0.34, 0.86, 0.88, 0.9)
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ring.material_override = m
@@ -153,14 +155,15 @@ func _sparks(at: Vector3, colour: Color, count: int) -> void:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = colour
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3.ONE * 0.12
+	var mesh := PrismMesh.new()
+	mesh.size = Vector3(0.08, 0.28, 0.08)
 	for i in count:
 		var s := MeshInstance3D.new()
 		s.mesh = mesh
 		s.material_override = m
 		add_child(s)
 		s.global_position = at
+		s.rotation = Vector3(randf()*TAU,randf()*TAU,randf()*TAU)
 		var dir := Vector3(randf_range(-1, 1), randf_range(0.2, 1.2), randf_range(-1, 1)).normalized() * randf_range(0.8, 1.8)
 		var tw := s.create_tween().set_parallel()
 		tw.tween_property(s, ^"global_position", at + dir, 0.25).set_ease(Tween.EASE_OUT)
@@ -174,3 +177,33 @@ func _edge_flash(c: Color) -> void:
 	flash_rect.color = c
 	var tw := flash_rect.create_tween()
 	tw.tween_property(flash_rect, ^"color:a", 0.0, 0.3)
+
+
+## Brief original crescent trail. Presentation only; no extra damage or simulation delay.
+func _slash(at: Vector3, facing: float) -> void:
+	var mesh := ImmediateMesh.new()
+	var node := MeshInstance3D.new()
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.albedo_color = Color(.55,.94,.94,.65)
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 16:
+		var a := -2.4+float(i)*1.9/16.0
+		var b := -2.4+float(i+1)*1.9/16.0
+		var outer_a := Vector3(cos(a)*1.8,0,sin(a)*1.8)
+		var outer_b := Vector3(cos(b)*1.8,0,sin(b)*1.8)
+		var inner_a := outer_a*.78
+		var inner_b := outer_b*.78
+		for v in [inner_a,outer_a,outer_b,inner_a,outer_b,inner_b]:mesh.surface_add_vertex(v)
+	mesh.surface_end()
+	node.mesh=mesh
+	node.material_override=material
+	add_child(node)
+	node.global_position=at
+	node.rotation.y=facing
+	var tween := node.create_tween().set_parallel()
+	tween.tween_property(node, ^"rotation:y", facing+.7,.18)
+	tween.tween_property(material, ^"albedo_color:a",0.0,.2)
+	tween.chain().tween_callback(node.queue_free)

@@ -34,8 +34,8 @@ func _environment() -> void:
 static func add_environment(parent: Node) -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-55.0, -35.0, 0.0)
-	sun.light_energy = 0.8
-	sun.light_color = Color("ffe6bf") # (a warm afternoon sun: warm lights against cooler shade read as depth)
+	sun.light_energy = 1.05
+	sun.light_color = Color("fff0d5") # (a warm afternoon sun: warm lights against cooler shade read as depth)
 	sun.shadow_enabled = true
 	parent.add_child(sun)
 	var env := Environment.new()
@@ -51,12 +51,12 @@ static func add_environment(parent: Node) -> void:
 	# shade, a filmic curve with more contrast and saturation; the forest reads as green again)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("6f8aa3")
-	env.ambient_light_energy = 0.22
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.ambient_light_energy = 0.48
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 0.95
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.12
-	env.adjustment_saturation = 1.25
+	env.adjustment_saturation = 1.05
 	env.adjustment_brightness = 0.96
 	env.fog_enabled = true
 	env.fog_light_color = Color("a6c2b8")
@@ -80,7 +80,10 @@ func _ground() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(RADIUS * 4.0, RADIUS * 4.0)
 	mesh.mesh = plane
-	mesh.material_override = _flat(PALETTE[&"grass"])
+	var terrain := ShaderMaterial.new()
+	terrain.shader = preload("res://client/art/terrain.gdshader")
+	terrain.set_shader_parameter("pool_size", 3.2)
+	mesh.material_override = terrain
 	add_child(mesh)
 	var inner := MeshInstance3D.new()
 	var disc := CylinderMesh.new()
@@ -90,7 +93,7 @@ func _ground() -> void:
 	disc.radial_segments = 24
 	inner.mesh = disc
 	inner.position.y = 0.01
-	inner.material_override = _flat(PALETTE[&"grass_dark"])
+	inner.visible = false
 	add_child(inner)
 
 
@@ -108,13 +111,13 @@ func _tree(at: Vector3, s: float) -> void:
 	trunk.position.y = 1.0
 	trunk.material_override = _flat(PALETTE[&"trunk"])
 	tree.add_child(trunk)
-	for k in 2:
+	for k in 3:
 		var cone := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.0
-		cm.bottom_radius = 1.6 - k * 0.45
-		cm.height = 2.4 - k * 0.5
-		cm.radial_segments = 7
+		var cm := SphereMesh.new()
+		cm.radius = 1.9 - k * 0.3
+		cm.height = 2.5 - k * 0.2
+		cm.radial_segments = 9
+		cm.rings = 5
 		cone.mesh = cm
 		cone.position.y = 2.6 + k * 1.2
 		cone.material_override = _flat(PALETTE[&"leaves"] if k == 0 else PALETTE[&"leaves_light"])
@@ -152,6 +155,7 @@ func _mud_pool(at: Vector3) -> void:
 	cm.height = 0.02
 	cm.radial_segments = 12
 	pool.mesh = cm
+	pool.visible = false # Mud is blended into the continuous ground material.
 	pool.position = at
 	pool.material_override = _flat(PALETTE[&"mud"])
 	add_child(pool)

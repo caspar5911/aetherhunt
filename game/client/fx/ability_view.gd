@@ -19,6 +19,13 @@ func _process(_delta: float) -> void:
 			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 			mat.albedo_color = Color(0.25,0.8,1.0,0.45) if strike.family == &"field" else Color(1.0,0.65,0.2,0.7)
 			mesh.material_override = mat
+			if strike.family != &"projectile" and strike.shape.kind == &"circle":
+				var ring := ShaderMaterial.new()
+				ring.shader = preload("res://client/art/area_effect.gdshader")
+				ring.set_shader_parameter("center", strike.shape.centre)
+				ring.set_shader_parameter("radius", float(strike.shape.radius))
+				ring.set_shader_parameter("tint", Color("7ad4e0") if strike.family == &"field" else Color("f0c67b"))
+				mesh.material_override = ring
 			mesh.set_meta("family",strike.family)
 			add_child(mesh)
 			_nodes[key] = mesh
@@ -38,10 +45,15 @@ func _process(_delta: float) -> void:
 			if _nodes[key].get_meta("family") == &"delayed":
 				var flash := _nodes[key] as MeshInstance3D
 				_nodes.erase(key)
-				var mat := flash.material_override as StandardMaterial3D
-				mat.albedo_color = Color(0.8,0.9,1.0,0.95)
 				var tween := create_tween()
-				tween.tween_property(mat,"albedo_color:a",0.0,0.45)
+				if flash.material_override is ShaderMaterial:
+					var ring := flash.material_override as ShaderMaterial
+					ring.set_shader_parameter("tint", Color("b9f2f1"))
+					tween.tween_method(func(value: float) -> void: ring.set_shader_parameter("opacity",value),1.0,0.0,0.45)
+				else:
+					var mat := flash.material_override as StandardMaterial3D
+					mat.albedo_color = Color(0.8,0.9,1.0,0.95)
+					tween.tween_property(mat,"albedo_color:a",0.0,0.45)
 				tween.tween_callback(flash.queue_free)
 				continue
 			_nodes[key].queue_free()

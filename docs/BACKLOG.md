@@ -52,3 +52,14 @@ The owner confirmed this priority and the party/open-map structure, then delegat
 | MF-05 | Native mechanics acceptance | MF-03/MF-04; reproducible APK, rendered checks and actual phone touch/performance tests; owner judges the complete loop | Proposed; device gate remains open |
 
 Finished art, large object/monster rosters, shared public town and MMO population are later work. Passing local automated checks does not by itself complete MF-05.
+
+## ART-01 Forest and character presentation
+- Dependencies: current cartoon model integration.
+- Scope: procedural ground variation, instanced undergrowth, readable clearing landmarks, character material polish.
+- Acceptance: actual rendered captures inspected, full check and Android debug export, unchanged combat geometry.
+- Status: implemented; final verification in ART_PASS_REPORT.md. Next: bespoke hero/monster silhouettes, authored terrain transitions, improved combat animation and physical Android comparison.
+
+## ART-02 Aether forest redesign
+- Scope: hunter costume and both weapons; Bristleback tusks/muzzle/crest; original stone/crystal Golem; blended clearing/forest terrain and mud; broadleaf trees, ferns, camp/nest/waystones; home portraits/theme, HUD/ability symbols; crescent hit trails and translucent rune spell fields.
+- Acceptance: actual rendered captures in Compatibility and Mobile Vulkan; model animation/part-break/armor-regrowth and staff source-scale regression; full check/export and signed Android preview.
+- Status: implementation and review complete; final combined validation/report at GRAPHICS_REDESIGN_REPORT.md. No physical Android performance claim. Future art iteration follows owner playtest feedback.

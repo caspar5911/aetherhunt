@@ -138,13 +138,13 @@ func _build_home() -> void:
 	wrow.add_theme_constant_override("separation", 12)
 	loadout.add_child(wrow)
 	for id in WEAPONS:
-		weapon_cards[id] = _card(wrow, Registry.weapon(id).name, WEAPON_BLURB[id], func() -> void: _choose_weapon(id))
+		weapon_cards[id] = _card(wrow, Registry.weapon(id).name, WEAPON_BLURB[id], func() -> void: _choose_weapon(id), "staff" if id == "aether_staff" else "hunter")
 	_heading(loadout, "Monster")
 	var mrow := HBoxContainer.new()
 	mrow.add_theme_constant_override("separation", 12)
 	loadout.add_child(mrow)
 	for id in MONSTERS:
-		monster_cards[id] = _card(mrow, Registry.monster(id).name, MONSTER_BLURB[id], func() -> void: _choose_monster(id))
+		monster_cards[id] = _card(mrow, Registry.monster(id).name, MONSTER_BLURB[id], func() -> void: _choose_monster(id), id)
 	var tips_head := _heading(loadout, "How to hunt")
 	tips_head.add_theme_constant_override("line_spacing", 0)
 	var tips := Label.new()
@@ -207,11 +207,19 @@ func _heading(parent: Node, text: String) -> Label:
 	return l
 
 
-func _card(parent: Node, name: String, blurb: String, action: Callable) -> Button:
+func _card(parent: Node, name: String, blurb: String, action: Callable, art_id: String = "") -> Button:
 	var b := Button.new()
 	b.text = name + "\n" + blurb
 	b.toggle_mode = true
-	b.custom_minimum_size = Vector2(0, 96)
+	b.custom_minimum_size = Vector2(0, 132)
+	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if not art_id.is_empty() and ResourceLoader.exists("res://assets/ui/portraits/"+art_id+".png"):
+		b.icon = load("res://assets/ui/portraits/"+art_id+".png")
+		b.expand_icon = true
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_constant_override("icon_max_width", 86)
+		b.add_theme_font_size_override("font_size", 17)
+
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_styled(b, "CardButton")

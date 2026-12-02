@@ -196,9 +196,9 @@ func _draw() -> void:
 	else:
 		# (resting stick: shows where the thumb goes; it appears wherever the thumb lands on the left half)
 		var rest := Vector2(_unit() * 1.05, size.y - _unit() * 0.95)
-		draw_circle(rest, sr, Color(1, 1, 1, 0.06))
-		draw_arc(rest, sr, 0.0, TAU, 48, Color(1, 1, 1, 0.25), 2.0, true)
-		draw_circle(rest, sr * 0.4, Color(1, 1, 1, 0.2))
+		draw_circle(rest, sr, Color(0.025, 0.10, 0.14, 0.5))
+		draw_arc(rest, sr, 0.0, TAU, 48, Color(0.45, 0.78, 0.78, 0.45), 2.0, true)
+		draw_circle(rest, sr * 0.4, Color(0.3, 0.6, 0.64, 0.5))
 	for i in BUTTONS.size():
 		if not action_visible(BUTTONS[i][0]):
 			continue
@@ -209,21 +209,27 @@ func _draw() -> void:
 		var ready := _ready_of(action)
 		var held := Controls.is_held(action) or action == _aim_action
 		var locked := ready < 0.0
-		draw_circle(c, rad, Color(0.1, 0.12, 0.1, 0.25 if locked else (0.8 if held else 0.55)))
+		var accent := Color("e8c78a") if action in [&"attack", &"ultimate"] else Color("75d2d1")
+		draw_circle(c + Vector2(0, 4), rad + 4, Color(0.01, 0.025, 0.04, 0.55))
+		draw_circle(c, rad, Color("102b36") if not held else Color("245968"))
+		draw_circle(c + Vector2(0, -rad * 0.08), rad * 0.88, Color("1d404b"))
+		draw_arc(c, rad - 6, PI * 1.1, PI * 1.9, 32, Color(0.5, 0.8, 0.8, 0.28), 2.0, true)
+		_skill_icon(action, c + Vector2(0, -rad * 0.13), rad * 0.43, accent)
+
 		if not locked and ready < 1.0:
 			# (cooling down: a dark cover and a progress ring)
 			draw_circle(c, rad, Color(0, 0, 0, 0.45))
 			draw_arc(c, rad - 4.0, -PI / 2.0, -PI / 2.0 + TAU * ready, 48, Color(1, 0.86, 0.45, 0.95), 6.0, true)
-		var rim := Color(1, 0.86, 0.45, 0.95) if held else Color(1, 1, 1, 0.25 if locked else 0.65)
+		var rim := accent if not locked else Color("52646c")
 		draw_arc(c, rad, 0.0, TAU, 48, rim, 3.5 if action == &"attack" else 3.0, true)
 		if action == &"ultimate" and ready >= 1.0:
 			# (ready: a pulsing gold glow, so a full gauge is noticed mid-fight)
 			var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 160.0)
 			draw_arc(c, rad + 5.0 + pulse * 4.0, 0.0, TAU, 48, Color(1, 0.82, 0.3, 0.5 + 0.4 * pulse), 5.0, true)
 		var label: String = label_for(action)
-		var fs := int(rad * (0.42 if label.length() <= 3 else (0.24 if label.length() > 9 else 0.3)))
+		var fs := int(rad * (0.24 if label.length() > 9 else 0.28))
 		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
-		draw_string(font, c + Vector2(-w / 2.0, fs * 0.35), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
+		draw_string(font, c + Vector2(-w / 2.0, rad * 0.66), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
 			Color(1, 1, 1, 0.35 if locked else 1.0))
 	if _aim_finger >= 0:
 		_draw_aim(font)
@@ -283,3 +289,30 @@ func _process(_delta: float) -> void:
 			if (r >= 0.0 and r < 1.0) or (b[0] == &"ultimate" and r >= 1.0): # (charging rings, and the ready glow pulses)
 				queue_redraw()
 				return
+
+
+## Original geometric ability artwork; labels and input hit targets remain independent.
+func _skill_icon(action: StringName, c: Vector2, s: float, color: Color) -> void:
+	match action:
+		&"attack", &"skill_1":
+			var blade := PackedVector2Array([Vector2(-.12,.5), Vector2(.0,-.8), Vector2(.22,-1.0), Vector2(.26,-.72), Vector2(.12,.5)])
+			for i in blade.size(): blade[i] = c + blade[i].rotated(0.6) * s
+			draw_colored_polygon(blade, color)
+			draw_line(c+Vector2(-.48,.25)*s,c+Vector2(.12,.65)*s,color,4.0,true)
+			if action == &"skill_1": draw_arc(c,s*.9,-PI*.9,-PI*.15,24,color,3.0,true)
+		&"guard":
+			var shape := PackedVector2Array([Vector2(-.65,-.65),Vector2(.65,-.65),Vector2(.55,.25),Vector2(0,.85),Vector2(-.55,.25)])
+			for i in shape.size():shape[i]=c+shape[i]*s
+			draw_polyline(PackedVector2Array([shape[0],shape[1],shape[2],shape[3],shape[4],shape[0]]),color,3.0,true)
+			draw_line(c+Vector2(0,-.4)*s,c+Vector2(0,.45)*s,color,3.0,true)
+		&"skill_2", &"dodge":
+			for i in 2:
+				var x := (-.35+float(i)*.65)*s
+				draw_polyline(PackedVector2Array([c+Vector2(x-.25*s,-.65*s),c+Vector2(x+.25*s,0),c+Vector2(x-.25*s,.65*s)]),color,4.0,true)
+		&"ultimate":
+			var star := PackedVector2Array()
+			for i in 8:
+				var a := float(i)*PI/4.0-PI/2.0
+				star.append(c+Vector2(cos(a),sin(a))*s*(1.0 if i%2==0 else .35))
+			draw_colored_polygon(star,color)
+			draw_arc(c,s*1.18,0,TAU,32,color,2.0,true)

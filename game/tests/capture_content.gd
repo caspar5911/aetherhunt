@@ -10,13 +10,17 @@ func frames(n: int) -> void:
 
 func shot(label: String) -> void:
 	await RenderingServer.frame_post_draw
-	var path := ProjectSettings.globalize_path("res://../build/verification/" + label + ".png")
+	var folder := "res://../build/verification/mobile/" if "--mobile-captures" in OS.get_cmdline_user_args() else "res://../build/verification/"
+	var path := ProjectSettings.globalize_path(folder + label + ".png")
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	if root.get_texture().get_image().save_png(path) != OK:
 		quit(1)
 	print("Saved ",path)
 
 func run() -> void:
+	root.min_size = Vector2i(1280,720)
+	root.max_size = Vector2i(1280,720)
+	root.unresizable = true
 	root.size = Vector2i(1280,720)
 	Controls = root.get_node("Controls")
 	var menu: Node = load("res://client/launcher.tscn").instantiate()
