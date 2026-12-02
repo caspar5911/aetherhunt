@@ -1,6 +1,15 @@
 # Status
 Updated: 2026-12-02 | Milestone: **Playable combat preview v0.2.0-mf1 released; durable progression under review/fixes; physical Android playtest pending**
 
+## First-hunt coach milestone (2026-12-02, branch `claude/feel-study`)
+Onboarding (`client/ui/coach.gd`): a gold banner + progress dots walking a zero-win hunter through
+move → attack → dodge → aim a skill → grab loot; each hint clears on the real action (motion polled,
+strike/dodge/skill from sim events, loot from the collect signal); hidden once wins ≥ 1. Step machine
+pure and unit-tested; `e.move is Dictionary` guard found by the p1 regression suite; the coach tests
+now free their Controls (leak tripped `checked_godot`). 72 unit tests. **Released
+[v0.15.1-mf25](https://github.com/caspar5911/aetherhunt/releases/tag/v0.15.1-mf25)** (check.sh
+--export exit 0, APK SHA-256 `3c56a697…035e` verified against the downloaded asset).
+
 ## Sporeling milestone (2026-12-02, branch `claude/feel-study`)
 Sixth species: the **Sporeling** (`content/sporeling.gd`: Cap Slam arc, Spore Cloud chill zone at
 the farthest hunter, Gob Lob reaching 16.5 m so a kiting marksman cannot camp beyond it; breakable
