@@ -150,17 +150,9 @@ func _build_home() -> void:
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left","top","right","bottom"]: margin.add_theme_constant_override("margin_"+side, 22)
 	add_child(margin)
-	# (the menu must survive any screen and any amount of future content: the page scrolls if it is
-	# taller than the screen, so the HUNT row can never be pushed off the bottom again)
-	var scroll := ScrollContainer.new()
-	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	margin.add_child(scroll)
 	var page := VBoxContainer.new()
-	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page.add_theme_constant_override("separation", 14)
-	scroll.add_child(page)
+	page.add_theme_constant_override("separation",14)
+	margin.add_child(page)
 	# top bar: title, rank, settings
 	var top := HBoxContainer.new()
 	page.add_child(top)
@@ -177,24 +169,32 @@ func _build_home() -> void:
 	top.add_child(rank_label)
 	var settings := button(top, "Settings", func() -> void: advanced.visible = true)
 	settings.custom_minimum_size = Vector2(130, 50)
+	# Keep title and HUNT fixed; only the growing content region scrolls.
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	page.add_child(scroll)
 	# middle: loadout and upgrades
 	var middle := HBoxContainer.new()
 	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	middle.add_theme_constant_override("separation", 18)
-	page.add_child(middle)
+	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(middle)
 	var loadout := _panel(middle, 1.0)
 	_heading(loadout, "Weapon")
-	var wrow := HBoxContainer.new()
+	var wrow := GridContainer.new()
+	wrow.columns = 2
 	wrow.add_theme_constant_override("separation", 12)
 	loadout.add_child(wrow)
 	for id in WEAPONS:
-		weapon_cards[id] = _card(wrow, Registry.weapon(id).name, WEAPON_BLURB[id], func() -> void: _choose_weapon(id))
+		weapon_cards[id] = _card(wrow, Registry.weapon(id).name, WEAPON_BLURB[id], func() -> void: _choose_weapon(id), {"sword_and_shield":"hunter","aether_staff":"staff","marksman":"marksman","crusher":"crusher"}[id])
 	_heading(loadout, "Monster")
-	var mrow := HBoxContainer.new()
+	var mrow := GridContainer.new()
+	mrow.columns = 3
 	mrow.add_theme_constant_override("separation", 12)
 	loadout.add_child(mrow)
 	for id in MONSTERS:
-		monster_cards[id] = _card(mrow, Registry.monster(id).name, MONSTER_BLURB[id], func() -> void: _choose_monster(id))
+		monster_cards[id] = _card(mrow, Registry.monster(id).name, MONSTER_BLURB[id], func() -> void: _choose_monster(id), id)
 	var tier_head := _heading(loadout, "Difficulty")
 	var trow := HBoxContainer.new()
 	trow.add_theme_constant_override("separation", 12)
@@ -294,11 +294,19 @@ func _heading(parent: Node, text: String) -> Label:
 	return l
 
 
-func _card(parent: Node, name: String, blurb: String, action: Callable) -> Button:
+func _card(parent: Node, name: String, blurb: String, action: Callable, art_id: String = "") -> Button:
 	var b := Button.new()
 	b.text = name + "\n" + blurb
 	b.toggle_mode = true
-	b.custom_minimum_size = Vector2(0, 84)
+	b.custom_minimum_size = Vector2(0, 112 if not art_id.is_empty() else 84)
+	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if not art_id.is_empty() and ResourceLoader.exists("res://assets/ui/portraits/"+art_id+".png"):
+		b.icon = load("res://assets/ui/portraits/"+art_id+".png")
+		b.expand_icon = true
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_constant_override("icon_max_width", 48)
+		b.add_theme_font_size_override("font_size", 15)
+
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_styled(b, "CardButton")

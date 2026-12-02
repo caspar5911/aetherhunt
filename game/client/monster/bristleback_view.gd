@@ -16,8 +16,8 @@ const WYVERN_ANIMS := {graze = "Flying_Idle", idle = "Flying_Idle", walk = "Fast
 	sweep = "Headbutt", stomp_up = "Headbutt", stomp_down = "Headbutt", throw = "Punch",
 	stagger = "HitReact", rest = "Flying_Idle", death = "Death"}
 const MODELS := {
-	&"bristleback": {path = "res://assets/models/monster_dino.glb", scale = 1.6, anims = MONSTER_ANIMS},
-	&"moss_golem": {path = "res://assets/models/monster_orc.glb", scale = 1.9, anims = MONSTER_ANIMS},
+	&"bristleback": {path = "res://assets/models/aether/bristleback.glb", scale = 1.6, anims = MONSTER_ANIMS},
+	&"moss_golem": {path = "res://assets/models/aether/moss_golem.glb", scale = 1.9, anims = MONSTER_ANIMS},
 	&"bogfrog": {path = "res://assets/models/monster_frog.glb", scale = 2.3, anims = MONSTER_ANIMS, eyes = true,
 		tint = Color(0.62, 0.78, 0.5)},
 	&"gloomling": {path = "res://assets/models/monster_gloomling.glb", scale = 2.1, anims = MONSTER_ANIMS, horns = true,
@@ -35,10 +35,12 @@ var sim: RefCounted # (simulation/monster_sim.gd)
 var _rig: Node3D # (everything that poses: pitched, rolled, bobbed)
 var _head: Node3D
 var _tusks: Array[Node3D] = []
+var _bristles: Array[Node3D] = []
 var _frog_eyes: Array[Node3D] = []
 var _horns: Array[Node3D] = []
 var _mane: Node3D
 var _mats: Array[StandardMaterial3D] = []
+var _base_emission := {}
 var _eyes: StandardMaterial3D
 var _telegraph: MeshInstance3D
 var _telegraph_fill: MeshInstance3D
@@ -126,9 +128,22 @@ func _build_model(model: Dictionary) -> void:
 	for n in _all(_model):
 		if n is MeshInstance3D:
 			var mi := n as MeshInstance3D
+			if String(mi.name).begins_with("Swept_Tusk"):
+				_tusks.append(mi)
+			elif String(mi.name).begins_with("Bristle_Crest"):
+				_bristles.append(mi)
+			elif String(mi.name).begins_with("Plate_"):
+				plates[StringName(String(mi.name).trim_prefix("Plate_"))] = mi
+			elif mi.name == &"Crystal_Heart":
+				core_mesh = mi
 			for s in mi.mesh.get_surface_count():
 				var base := mi.mesh.surface_get_material(s)
 				var m: StandardMaterial3D = (base.duplicate() if base is StandardMaterial3D else StandardMaterial3D.new())
+				m.roughness = 0.82
+				m.metallic = 0.0
+				m.rim_enabled = true
+				m.rim = 0.25
+				m.rim_tint = 0.4
 				if model.has("tint"):
 					m.albedo_color = model.tint
 					m.albedo_texture = null # (a tint replaces the model's own colour, not multiplies with it)
@@ -147,6 +162,7 @@ func _build_model(model: Dictionary) -> void:
 				m.next_pass = _ink_pass()
 				mi.set_surface_override_material(s, m)
 				_mats.append(m)
+				_base_emission[m.get_instance_id()] = [m.emission_enabled, m.emission, m.emission_energy_multiplier]
 		elif n is AnimationPlayer:
 			_player = n as AnimationPlayer
 		elif n is Skeleton3D:
@@ -250,8 +266,8 @@ static func _ink_pass() -> StandardMaterial3D:
 	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ink.albedo_color = Color(0.08, 0.07, 0.09)
 	ink.cull_mode = BaseMaterial3D.CULL_FRONT
-	ink.grow_enabled = true
-	ink.grow_amount = 0.06
+	ink.grow = true
+	ink.grow_amount = 0.0003
 	return ink
 
 
@@ -322,9 +338,11 @@ func on_sim_event(e: Dictionary, tick: int) -> void:
 		&"part_broken":
 			if e.part == &"tusks":
 				for t in _tusks:
-					t.scale = Vector3(1, 1, 0.35) # (snapped short)
+					t.hide() # Remove the original ivory shell; the base jaw remains.
 			elif e.part == &"mane":
 				_mane.scale = Vector3(0.8, 0.45, 0.8)
+				for bristle in _bristles:
+					bristle.hide()
 			elif e.part == &"eyes":
 				for eye in _frog_eyes:
 					eye.visible = false # (the Bogfrog's eyes pop: the part is broken)
@@ -350,9 +368,12 @@ func _set_rage(on: bool) -> void:
 	_raging = on
 	if _model != null:
 		for m in _mats:
-			m.emission_enabled = on
-			m.emission = Color(1.0, 0.15, 0.05)
-			m.emission_energy_multiplier = 0.75
+			if on:
+				m.emission_enabled = true
+				m.emission = Color(1.0, 0.15, 0.05)
+				m.emission_energy_multiplier = 0.75
+			else:
+				_restore_emission(m)
 		return
 	_eyes.emission_enabled = on
 	_eyes.emission = Color(1.0, 0.2, 0.1)
@@ -367,7 +388,7 @@ func _flash() -> void:
 		m.emission_energy_multiplier = 0.75
 	get_tree().create_timer(0.07).timeout.connect(func() -> void:
 		for m in _mats:
-			m.emission_enabled = false
+			_restore_emission(m)
 		if _raging and _model != null:
 			_set_rage(true))
 
@@ -513,3 +534,10 @@ static func _add_shape(im: ImmediateMesh, shape: Dictionary, fill: float) -> voi
 			var quad := [s - rt, s + rt, e + rt, s - rt, e + rt, e - rt]
 			for p in quad:
 				im.surface_add_vertex(Vector3(p.x, y, p.y))
+
+
+func _restore_emission(m: StandardMaterial3D) -> void:
+	var base: Array = _base_emission.get(m.get_instance_id(), [false, Color.BLACK, 1.0])
+	m.emission_enabled = base[0]
+	m.emission = base[1]
+	m.emission_energy_multiplier = base[2]

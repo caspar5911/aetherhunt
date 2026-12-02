@@ -32,7 +32,7 @@ func place(main: Node, at: Vector2) -> void:
 
 
 func run() -> void:
-	root.size = Vector2i(1280, 720)
+	preload("res://tests/capture_setup.gd").prepare(root,Vector2i(1280,720))
 	Controls = root.get_node("Controls")
 	var main: Node = load("res://client/main.tscn").instantiate()
 	main.world_id = "emerald_forest"

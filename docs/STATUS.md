@@ -1,4 +1,11 @@
 # Status
+
+## Graphics redesign (2026-12-03, codex/forest-art-pass)
+Published [v0.17.0-art1](https://github.com/caspar5911/aetherhunt/releases/tag/v0.17.0-art1), source75db188; [draft PR6](https://github.com/caspar5911/aetherhunt/pull/6) targets claude/feel-study. Full checks/export and APK v2/v3 signature passed; uploaded APK was downloaded and SHA-256 matched `a99cb795f348116a037c445b3122f2c64dc521f00d248d829fd55822d6756a3a`. No main/gameplay-branch merge.
+Owner requested the full current-slice redesign after clarifying that the initial pass was partial. See `superpowers/plans/2026-12-03-graphics-redesign.md` and `GRAPHICS_REDESIGN_REPORT.md`. Hunter costume/weapons, both monsters, both worlds, scenery, menus/HUD/controls and combat effects now use one original aether-forest direction. Model motion, break/armor-regrow and staff silhouette checks pass. Actual Compatibility and Mobile Vulkan captures inspected; independent review found no remaining Important issues after fixes. Integrated newer `claude/feel-study` baseline 87385d4 (v0.16.1-mf30), preserving six species/four weapons, Trials/quests and all progression. Integrated full check/export passes; release preview version 0.17.0-art1/code32. Physical Android validation remains pending.
+
+## Visual improvement pass (2026-12-02, codex/forest-art-pass)
+Owner requested improved characters, map, fields and monsters against Mobile Legends quality. Current pass adds continuous noise-varied moss/earth surfaces, rounded paths, instanced grass and flowers, fuller tree silhouettes, exterior rune waystones, matte/rim character materials and shield/head ornament detail. Existing animation rigs and simulation are preserved. Actual forest captures and both monster animation capture sets inspected using Compatibility/llvmpipe. First complete tools/check.sh passed; final export/check results are recorded in ART_PASS_REPORT.md. This remains prototype art, not Mobile Legends production quality; bespoke models, authored terrain transitions, animation polish and physical Android testing remain.
 Updated: 2026-12-02 | Milestone: **Playable combat preview v0.2.0-mf1 released; durable progression under review/fixes; physical Android playtest pending**
 
 ## World beauty pass milestone (2026-12-02, branch `claude/feel-study`)

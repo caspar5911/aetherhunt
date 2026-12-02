@@ -45,6 +45,13 @@ func _spawn(strike: Dictionary) -> MeshInstance3D:
 		# (a shot: white-hot core colour, >1.0 so the glow pass blooms it)
 		mat.albedo_color = Color(2.6,1.6,0.6,0.85)
 	mesh.material_override = mat
+	if strike.family != &"projectile" and strike.shape.kind == &"circle":
+		var ring := ShaderMaterial.new()
+		ring.shader = preload("res://client/art/area_effect.gdshader")
+		ring.set_shader_parameter("center",strike.shape.centre)
+		ring.set_shader_parameter("radius",float(strike.shape.radius))
+		ring.set_shader_parameter("tint",Color("7ad4e0") if strike.family==&"field" else Color("f0c67b"))
+		mesh.material_override=ring
 	mesh.set_meta("family",strike.family)
 	if strike.family == &"projectile":
 		# (a soft outer shell around the core: one extra pass, still one node)
@@ -67,6 +74,12 @@ func _spawn(strike: Dictionary) -> MeshInstance3D:
 
 ## Every effect ends with a quick bright pop, not a silent vanish.
 func _expire(node: MeshInstance3D) -> void:
+	if node.material_override is ShaderMaterial:
+		var ring := node.material_override as ShaderMaterial
+		var fade := create_tween()
+		fade.tween_method(func(value: float) -> void: ring.set_shader_parameter("opacity",value),1.0,0.0,0.3)
+		fade.tween_callback(node.queue_free)
+		return
 	var mat := node.material_override as StandardMaterial3D
 	if node.get_meta("family") == &"projectile" and node.get_child_count() > 0:
 		node = node.get_child(0) # (pop the bright shell where the shot died)

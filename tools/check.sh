@@ -19,7 +19,7 @@ checked_godot() {
     cat "$log"
     return 1
   fi
-  if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL ' "$log"; then
+  if grep -Eq 'SCRIPT ERROR|SHADER ERROR|Shader compilation failed|^ERROR:|^FAIL ' "$log"; then
     cat "$log"
     return 1
   fi
@@ -27,7 +27,7 @@ checked_godot() {
 }
 echo "== import"
 checked_godot import --headless --path game --import
-for suite in run_tests smoke p1_regressions content_contracts network_authority playable_content progression_loop progression_navigation open_world; do
+for suite in run_tests smoke p1_regressions content_contracts network_authority playable_content progression_loop progression_navigation open_world art_contracts; do
   echo "== ${suite}"
   checked_godot "$suite" --headless --fixed-fps 60 --path game -s "res://tests/${suite}.gd"
 done

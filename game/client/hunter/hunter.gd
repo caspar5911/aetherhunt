@@ -31,15 +31,16 @@ var _shield: Node3D
 var _body_mat: StandardMaterial3D
 ## The hunter's model (CC0 Quaternius "Hooded Adventurer", see docs/ASSET_LICENSES.md): replaces the capsule; the
 ## rules and every movement stay the same. Animations follow what the hunter does.
-const MODEL_PATH := "res://assets/models/hunter_hooded.glb"
+const MODEL_PATH := "res://assets/models/aether/hunter.glb"
 const VIEW := preload("res://client/monster/bristleback_view.gd") # (for the shared ink-outline pass)
 ## The Marksman carries her own model (CC0 Quaternius "Animated Woman"): the rifle hero.
-const MODEL_PATHS := {"hunter_hooded.glb": ["sword_and_shield", "aether_staff"], "hunter_marksman.glb": ["marksman"]}
+const MODEL_PATHS := {"aether/hunter.glb": ["sword_and_shield", "aether_staff", "crusher"], "hunter_marksman.glb": ["marksman"]}
 const MODEL_SCALE := 1.4 # (a little larger than life: it reads better from the high MOBA camera)
 var _model: Node3D
 var _model_player: AnimationPlayer
 var _model_anims := {}
 var _model_mats: Array[StandardMaterial3D] = []
+var _base_emission := {}
 var _model_shield: MeshInstance3D
 var _oneshot := ""
 var _oneshot_until := 0.0
@@ -300,7 +301,10 @@ func _flash(c: Color) -> void:
 		m.emission_energy_multiplier = 0.8 if m == _body_mat else 0.45
 	get_tree().create_timer(0.12).timeout.connect(func() -> void:
 		for m in mats:
-			m.emission_enabled = false)
+			var base: Array = _base_emission.get(m.get_instance_id(), [false, Color.BLACK, 1.0])
+			m.emission_enabled = base[0]
+			m.emission = base[1]
+			m.emission_energy_multiplier = base[2])
 	if c.r > 0.9 and c.g < 0.5:
 		_model_oneshot(&"hit", 0) # (a red flash is a hit: flinch)
 
@@ -346,8 +350,9 @@ func _attach_model() -> void:
 				wood.roughness = 0.9
 				mi.material_override = wood
 				var head := MeshInstance3D.new()
-				var block := BoxMesh.new()
-				block.size = Vector3(0.34, 0.3, 0.5) if long_axis else Vector3(0.5, 0.3, 0.34)
+				var block := PrismMesh.new()
+				var extent := maxf(size[size.max_axis_index()], 0.0001)
+				block.size = Vector3(0.7, 0.45, 0.65) * extent
 				head.mesh = block
 				var steel := StandardMaterial3D.new()
 				steel.albedo_color = Color("8b8f98")
@@ -360,7 +365,11 @@ func _attach_model() -> void:
 			if mi.name == "Sword" and staff:
 				var rod := BoxMesh.new()
 				var size := mi.mesh.get_aabb().size
-				rod.size = Vector3(maxf(size.x * 0.25, 0.03), size.y * 1.5, maxf(size.z * 0.25, 0.03)) if size.y >= size.x and size.y >= size.z else (Vector3(size.x * 1.5, 0.03, 0.03) if size.x >= size.z else Vector3(0.03, 0.03, size.z * 1.5))
+				var axis := size.max_axis_index()
+				var extent := maxf(size[axis], 0.0001)
+				var dimensions := Vector3.ONE * extent * 0.06
+				dimensions[axis] = extent * 1.65
+				rod.size = dimensions
 				mi.mesh = rod
 				var glow := StandardMaterial3D.new()
 				glow.albedo_color = Color("80dcea")
@@ -368,26 +377,41 @@ func _attach_model() -> void:
 				glow.emission = Color("80dcea")
 				glow.emission_energy_multiplier = 0.6
 				mi.material_override = glow
+				var crystal := MeshInstance3D.new()
+				var gem := SphereMesh.new()
+				var length := maxf(rod.size.x, maxf(rod.size.y, rod.size.z))
+				gem.radius = length * 0.12
+				gem.height = length * 0.32
+				gem.radial_segments = 6
+				gem.rings = 3
+				crystal.mesh = gem
+				crystal.position = Vector3(rod.size.x*.48,0,0) if rod.size.x == length else (Vector3(0,rod.size.y*.48,0) if rod.size.y == length else Vector3(0,0,rod.size.z*.48))
+				crystal.material_override = glow
+				mi.add_child(crystal)
 				continue
 			for s in mi.mesh.get_surface_count():
 				var base := mi.mesh.surface_get_material(s)
 				if base is StandardMaterial3D:
 					var m: StandardMaterial3D = base.duplicate()
-					# (style pass: the same rim light the monster gets, so both fighters pop,
-					# plus the shared ink outline)
+					if combat != null and combat.kit.get("geometry") == &"gun":
+						var palette := {"Grey":Color("275c68"),"White":Color("dedfd2"),"Brown":Color("263c4b"),"Orange":Color("c9a66b")}
+						if palette.has(base.resource_name):m.albedo_color=palette[base.resource_name]
+					m.roughness = 0.82
+					m.metallic = 0.0
 					m.rim_enabled = true
-					m.rim = 0.7
-					m.rim_tint = 0.55
+					m.rim = 0.25
+					m.rim_tint = 0.4
 					m.next_pass = VIEW._ink_pass()
 					mi.set_surface_override_material(s, m)
 					_model_mats.append(m)
+					_base_emission[m.get_instance_id()] = [m.emission_enabled, m.emission, m.emission_energy_multiplier]
 	if _model_player != null:
 		for full in _model_player.get_animation_list():
 			var short := String(full).get_slice("|", String(full).get_slice_count("|") - 1)
 			_model_anims[short] = full
 			if short in ["Idle", "Idle_Sword", "Idle_Gun", "Run", "Walk"]:
 				_model_player.get_animation(full).loop_mode = Animation.LOOP_LINEAR
-	if skeleton != null and not staff and skeleton.find_bone("Wrist.L") >= 0:
+	if skeleton != null and not staff and (combat == null or bool(combat.kit.get("guard_enabled",true))) and skeleton.find_bone("Wrist.L") >= 0:
 		var wrist := BoneAttachment3D.new()
 		wrist.bone_name = "Wrist.L"
 		skeleton.add_child(wrist)
@@ -408,6 +432,20 @@ func _attach_model() -> void:
 		_model_shield.material_override = sm
 		_model_mats.append(sm)
 		wrist.add_child(_model_shield)
+		var boss := MeshInstance3D.new()
+		var jewel := SphereMesh.new()
+		jewel.radius = 0.13
+		jewel.height = 0.12
+		jewel.radial_segments = 8
+		jewel.rings = 4
+		boss.mesh = jewel
+		boss.position.y = 0.07
+		var jm := StandardMaterial3D.new()
+		jm.albedo_color = Color("58c5d1")
+		jm.emission_enabled = true
+		jm.emission = Color("286c83")
+		boss.material_override = jm
+		_model_shield.add_child(boss)
 	if skeleton != null and combat != null and combat.kit.get("geometry") == &"gun" and skeleton.find_bone("Wrist.R") >= 0:
 		# (the Marksman's rifle: a CC0 Quaternius Sniper Rifle bolted to the wrist bone)
 		var wrist := BoneAttachment3D.new()

@@ -39,3 +39,16 @@ Quaternius pig (not shipped) and a CC-BY 3.0 "Boar" by Poly by Google (not anima
 |---|---|---|---|
 | MotionBricks (NVlabs) | to evaluate at P1 | code Apache 2.0; models under the NVIDIA Open Model Agreement (read before use); sample motions evaluation-only | samples never ship; every generated clip logged here |
 | ACE-Step 1.5 (ACE-Music) | from P2 | MIT (code and model) | check every track for similarity; disclose AI use where stores require |
+
+## Original forest presentation pass (2026-12-02)
+Procedural FastNoiseLite/Gradient ground materials, instanced grass blades/flowers, waystones, shield ornament and head ornaments authored directly for Aetherhunt in GDScript. No downloaded assets, purchases or image-generation service used. Existing Quaternius models retain their recorded CC0 provenance. New source follows the project terms; no separate third-party licence added.
+- `game/client/world/forest_view.gd` SHA-256: `d7857ad1147fb98bea2eb9b9a2a7e0ad30997966c541174a35acde558a89d36e`
+- `game/client/hunter/hunter.gd` SHA-256: `93bfe4624bf6c2ff602b3a159412852b9283a83590b14246f2bf5919553dc09f`
+- `game/client/monster/bristleback_view.gd` SHA-256: `8f3cb47c0159cb200bbac369f8f116c0ab86277a8101bf55cd7fc7e81f678fec`
+
+## Aether forest redesign (2026-12-03)
+- Original geometry/costume redesign authored with `tools/art/build_characters.py` in Blender 5.0.1. Existing hunter and Dino assets/animations from the Quaternius CC0 sources already recorded above are the inputs. Golem now uses the same licensed Dino animation rig with an original stone body; it no longer displays the Orc mesh.
+- Outputs: `game/assets/models/aether/{hunter,bristleback,moss_golem}.glb`. Original additions remain project-owned; underlying source portions retain CC0. No third-party redistribution licence is changed.
+- Portraits: `game/assets/ui/portraits/*.png`, rendered from actual shipped models/weapon appearance by `game/tests/capture_art_portraits.gd`, with transparent backgrounds. Same provenance as source models.
+- Terrain shader, procedural forest props, skill symbols and combat trails: original source in `game/client/art`, `client/ui/touch_controls.gd`, and `client/fx/combat_fx.gd`. No paid service, image-generation API or external reference artwork was used.
+- Exact output hashes and generation sources: `ART_ASSET_MANIFEST.json`.

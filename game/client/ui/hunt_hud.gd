@@ -56,16 +56,18 @@ func _draw() -> void:
 		return
 	var font := ThemeDB.fallback_font
 	var m = sim.monster
+	draw_style_box(preload("res://client/ui/theme_kit.gd").box(Color(0.025,0.07,0.1,0.88), 12, Color("567b7e"), 1), Rect2(10,18,328,80))
+	draw_style_box(preload("res://client/ui/theme_kit.gd").box(Color(0.025,0.07,0.1,0.84), 10, Color("a28b61"), 1), Rect2(size.x*.5-294,8,588,46))
 	# the monster: name and bar, top centre
 	var bw := minf(size.x * 0.5, 560.0)
 	var bx := (size.x - bw) / 2.0
 	var by := 18.0
 	var rage: bool = m.is_enraged(sim.tick)
 	_text(font, Vector2(size.x / 2.0, by + 2.0), String(m.data.name) + ("  ·  ENRAGED" if rage else ""), 20, Color(1.0, 0.55, 0.45) if rage else Color.WHITE, true)
-	_bar(Rect2(bx, by + 10.0, bw, 14.0), m.hp / float(m.data.hp), Color(0.85, 0.25, 0.2) if rage else Color(0.9, 0.62, 0.25))
+	_bar(Rect2(bx, by + 10.0, bw, 14.0), m.hp / float(m.data.hp), Color(0.85, 0.25, 0.2) if rage else Color("d9b477"))
 	# the hunter: health, Resolve pips, faints left, top left
 	var h = sim.hunters[hunter_id]
-	_bar(Rect2(16, 46, 260, 16), h.hp / h.max_hp, Color(0.35, 0.8, 0.4))
+	_bar(Rect2(16, 46, 260, 16), h.hp / h.max_hp, Color("6dc4b8"))
 	if h.shield_hp > 0.0 and sim.tick < h.shield_until:
 		# (Bulwark Slam's shield: a blue band over the health bar, its share of max health)
 		draw_rect(Rect2(16, 42, 260.0 * clampf(h.shield_hp / h.max_hp, 0.0, 1.0), 6), Color(0.55, 0.85, 1.0, 0.95))

@@ -1,0 +1,100 @@
+{
+  "date": "2026-12-03",
+  "base_gameplay": "v0.16.1-mf30 / 87385d4",
+  "version": "0.17.0-art1 / code32",
+  "direction": "Jade aether woodland, ivory/gold armor and cyan crystal",
+  "tool": "Blender5.0.1 and Godot4.7.2; no paid generation service",
+  "entries": [
+    {
+      "path": "game/assets/models/aether/bristleback.glb",
+      "sha256": "44fd7679d71fc07a8d0c530a6972c54f4c94a03bdc7b40ce80e4dc8d2ccdfd5a",
+      "source": "tools/art/build_characters.py",
+      "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/models/aether/hunter.glb",
+      "sha256": "8de50a3f164f072db77302be9e095e0c78863eb40a530e02dbf25a377dd31e0e",
+      "source": "tools/art/build_characters.py",
+      "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/models/aether/moss_golem.glb",
+      "sha256": "d11415900af57cb147dcb9a59dcb605a873a501f7cf29520e6abede4ce122d3d",
+      "source": "tools/art/build_characters.py",
+      "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/ui/portraits/bogfrog.png",
+      "sha256": "9c818ddbf87f011df5825c8d087bb754f904258388deb69d5d6bab6b3a01880d",
+      "source": "game/tests/capture_art_portraits.gd",
+      "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/ui/portraits/bristleback.png",
+      "sha256": "e1cf8b758c34e5fb4b542f72f9c183ff7b5ce6d9d17c969a490aed203f2a537d",
+      "source": "game/tests/capture_art_portraits.gd",
+      "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/ui/portraits/crusher.png",
+      "sha256": "6552757ecc4357029d6086161ce0d60954b18554f79767fc2ce50887957f70e5",
+      "source": "game/tests/capture_art_portraits.gd",
+      "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/ui/portraits/emberwing.png",
+      "sha256": "e418da63c48c1e8b580ed6150969e0f6884990a644fbd03c7a2bced5ca6688b0",
+      "source": "game/tests/capture_art_portraits.gd",
+      "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/ui/portraits/gloomling.png",
+      "sha256": "428b670a8cb8230df89de6e6ad6ef28131708a04fa58cbeeab1262e5f250e907",
+      "source": "game/tests/capture_art_portraits.gd",
+      "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/ui/portraits/hunter.png",
+      "sha256": "b766c0d74383bda489f3e24b8a66d1e3311da7356ddc8bf6a07ab8cfabfa0e35",
+      "source": "game/tests/capture_art_portraits.gd",
+      "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/ui/portraits/marksman.png",
+      "sha256": "34916420aca6a0f80ef953a38858d1498ca7402b43cc6395c5b6f548beadc174",
+      "source": "game/tests/capture_art_portraits.gd",
+      "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/ui/portraits/moss_golem.png",
+      "sha256": "79278f6ab52a1242ede08684bc66b404c153f081fba095621644c0adb6081fca",
+      "source": "game/tests/capture_art_portraits.gd",
+      "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/ui/portraits/sporeling.png",
+      "sha256": "30a93c535670547bec9fce9fc217ca76b6a189efd2d217e76664914f9055b74b",
+      "source": "game/tests/capture_art_portraits.gd",
+      "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/ui/portraits/staff.png",
+      "sha256": "1e784932132dfcf7550219084e5b50df4b3da32661f0f5c187d57ed536639006",
+      "source": "game/tests/capture_art_portraits.gd",
+      "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
+      "technical_checks_passed": true
+    }
+  ]
+}

@@ -3,16 +3,16 @@ extends RefCounted
 ## gold accent for the main action. Shared by the home screen and the in-hunt buttons.
 ## Variations: "PrimaryButton" (gold, the one main action), "CardButton" (selectable cards), "Title", "Muted".
 
-const BG := Color("0f1d1a")
-const PANEL := Color("17302b")
-const PANEL_EDGE := Color("2c5a4f")
-const BUTTON := Color("234b42")
-const BUTTON_HOVER := Color("2c5d52")
-const BUTTON_PRESSED := Color("1a3a33")
-const GOLD := Color("f2b33d")
-const GOLD_HOVER := Color("ffc95c")
-const TEXT := Color("f1efe4")
-const MUTED := Color("9fb5ac")
+const BG := Color("0b1724")
+const PANEL := Color("132c3a")
+const PANEL_EDGE := Color("34616b")
+const BUTTON := Color("203d4c")
+const BUTTON_HOVER := Color("2b5766")
+const BUTTON_PRESSED := Color("17323e")
+const GOLD := Color("dfbb77")
+const GOLD_HOVER := Color("f3d79e")
+const TEXT := Color("f1eedf")
+const MUTED := Color("a1bcc5")
 
 
 static func box(colour: Color, radius: int = 16, edge: Color = Color.TRANSPARENT, edge_w: int = 0, pad: int = 14) -> StyleBoxFlat:
@@ -34,9 +34,9 @@ static func make() -> Theme:
 	var t := Theme.new()
 	t.default_font_size = 20
 	t.set_color("font_color", "Label", TEXT)
-	t.set_stylebox("panel", "PanelContainer", box(PANEL, 20, PANEL_EDGE, 2, 18))
+	t.set_stylebox("panel", "PanelContainer", box(PANEL, 12, PANEL_EDGE, 1, 18))
 	# buttons
-	t.set_stylebox("normal", "Button", box(BUTTON, 14))
+	t.set_stylebox("normal", "Button", box(BUTTON, 10, PANEL_EDGE, 1))
 	t.set_stylebox("hover", "Button", box(BUTTON_HOVER, 14))
 	t.set_stylebox("pressed", "Button", box(BUTTON_PRESSED, 14))
 	t.set_stylebox("focus", "Button", box(Color.TRANSPARENT, 14, GOLD, 2))
@@ -60,8 +60,8 @@ static func make() -> Theme:
 	t.set_type_variation("CardButton", "Button")
 	t.set_stylebox("normal", "CardButton", box(BUTTON, 16, PANEL_EDGE, 2, 12))
 	t.set_stylebox("hover", "CardButton", box(BUTTON_HOVER, 16, PANEL_EDGE, 2, 12))
-	t.set_stylebox("pressed", "CardButton", box(Color("2f5148"), 16, GOLD, 4, 12))
-	t.set_stylebox("hover_pressed", "CardButton", box(Color("33594f"), 16, GOLD, 4, 12))
+	t.set_stylebox("pressed", "CardButton", box(Color("244b58"), 16, GOLD, 4, 12))
+	t.set_stylebox("hover_pressed", "CardButton", box(Color("2b5966"), 16, GOLD, 4, 12))
 	t.set_stylebox("disabled", "CardButton", box(Color("1a2926"), 16, Color("24352f"), 2, 12))
 	t.set_font_size("font_size", "CardButton", 19)
 	# text

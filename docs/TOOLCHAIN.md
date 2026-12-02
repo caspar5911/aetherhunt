@@ -76,3 +76,15 @@ godot --path game --rendering-method gl_compatibility --audio-driver Dummy \
   --fixed-fps 60 -s res://tests/capture_p1.gd
 ```
 Output: `build/verification/*.png`. This was exercised under WSLg with Mesa llvmpipe software rendering. It verifies rendered state and layout only. Physical Android installation, performance, heat and touch feedback remain unrun; see `PLAYTEST_P1.md` and `TEST_REPORT_P1.md`.
+
+## Graphics authoring (2026-12-03)
+Blender **5.0.1** (Ubuntu package `5.0.1+dfsg-1ubuntu1`) and `python3-numpy` are installed locally for glTF authoring. No engine/toolchain upgrade is required to play/build the game.
+```bash
+blender -b -t 2 -P tools/art/build_characters.py
+godot --headless --path game --import
+godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 -s res://tests/capture_art_portraits.gd
+godot --headless --path game --import
+godot --headless --path game -s res://tests/art_contracts.gd
+```
+The Blender pipeline keys glTF's unanimated joint channels before export, preserving their static poses alongside inverse bind matrices. Breakable meshes remain separate skinned nodes. Staff proportions derive from imported mesh units, not fixed local-unit clamps.
+For the Mobile Vulkan renderer, `capture_content.gd -- --mobile-captures` writes separate evidence under `build/verification/mobile/`; CPU rendering is not device-performance evidence.

@@ -25,7 +25,7 @@ func snapshot(name: String) -> void:
 
 
 func _run() -> void:
-	root.size = Vector2i(1280, 720)
+	preload("res://tests/capture_setup.gd").prepare(root,Vector2i(1280,720))
 	await process_frame
 	var main: Node = load("res://client/main.tscn").instantiate()
 	main.seed_value = 7

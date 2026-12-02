@@ -1,0 +1,40 @@
+shader_type spatial;
+render_mode diffuse_burley, specular_disabled;
+uniform vec4 moss_dark : source_color = vec4(0.10,0.22,0.18,1.0);
+uniform vec4 moss_light : source_color = vec4(0.27,0.40,0.27,1.0);
+uniform vec4 earth_color : source_color = vec4(0.43,0.37,0.26,1.0);
+uniform int route_count = 0;
+uniform vec4 routes_a[8];
+uniform vec4 routes_b[8];
+uniform vec2 camp_center = vec2(0.0);
+uniform float camp_size = 0.0;
+uniform float pool_size = 0.0;
+uniform vec2 pool_center = vec2(-9.0,-6.0);
+varying vec3 world_pos;
+float hash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float noise(vec2 p) {
+ vec2 i=floor(p); vec2 f=fract(p); f=f*f*(3.0-2.0*f);
+ return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1)),f.x),f.y);
+}
+float segment_distance(vec2 p,vec2 a,vec2 b) {
+ vec2 d=b-a; return length(p-a-d*clamp(dot(p-a,d)/max(dot(d,d),0.001),0.0,1.0));
+}
+void vertex() { world_pos=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; }
+void fragment() {
+ vec2 p=world_pos.xz;
+ float broad=noise(p*0.16)*0.65+noise(p*0.47)*0.24+noise(p*1.7)*0.11;
+ vec3 grass=mix(moss_dark.rgb,moss_light.rgb,smoothstep(0.15,0.85,broad));
+ float path=0.0;
+ for(int i=0;i<8;i++) {if(i>=route_count)break;
+  float dist=segment_distance(p,routes_a[i].xy,routes_b[i].xy);
+  float width=routes_a[i].z+noise(p*0.4)*0.7;
+  path=max(path,1.0-smoothstep(width-0.65,width+1.15,dist));
+ }
+ if(camp_size>0.0)path=max(path,1.0-smoothstep(camp_size-1.3,camp_size+1.5,length(p-camp_center)+noise(p*0.5)*0.8));
+ vec3 dirt=earth_color.rgb*(0.86+noise(p*1.8)*0.22);
+ float pebble=smoothstep(0.91,0.97,noise(p*5.5));
+ dirt=mix(dirt,vec3(0.45,0.46,0.38),pebble*0.28);
+ ALBEDO=mix(grass,dirt,path);
+ if(pool_size>0.0){float mud=1.0-smoothstep(pool_size-.8,pool_size+.8,length(p-pool_center)+noise(p*1.1)*.5);ALBEDO=mix(ALBEDO,vec3(.15,.20,.16)*(0.9+noise(p*2.0)*.2),mud);}
+ ROUGHNESS=0.96;
+}
