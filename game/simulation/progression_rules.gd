@@ -54,7 +54,7 @@ static func valid(p: Variant) -> bool:
 		if not Content.ESSENCES.has(id): return false
 	for id in p.inventory:
 		if not id is String or not Protocol.integer(p.inventory[id]): return false
-		if id not in ["bristleback_common","bristleback_part","bristleback_rare","moss_golem_common","moss_golem_part","moss_golem_rare","herb","ore"]: return false
+		if id not in ["bristleback_common","bristleback_part","bristleback_rare","moss_golem_common","moss_golem_part","moss_golem_rare","bogfrog_common","bogfrog_part","bogfrog_rare","herb","ore"]: return false
 	for id in p.last_rewards:
 		if not id is String or not Protocol.integer(p.last_rewards[id]) or (not Content.ESSENCES.has(id) and not p.inventory.has(id)): return false
 	var recipes := Content.recipes()
@@ -137,6 +137,7 @@ static func _mutate(p: Dictionary, op: String, type: String, d: Dictionary, rewa
 	if type == "begin":
 		if p.active != "" or p.hunts.has(d.hunt) or d.hunt.is_empty() or d.monster.is_empty() or d.species not in Content.SPECIES or Registry.weapon(d.weapon).is_empty(): return fail("invalid_hunt")
 		if d.species == "moss_golem" and p.wins < 1: return fail("rank_gate")
+		if p.wins < int(Content.RANK_GATES.get(d.species,0)): return fail("rank_gate")
 		if Registry.monster(d.species, d.tier).is_empty(): return fail("unknown_tier")
 		p.hunts[d.hunt] = {"monster":d.monster,"species":d.species,"weapon":d.weapon,"tier":d.tier,"parts":{},"nodes":{},"result":"","carved":false}
 		p.active = d.hunt
@@ -236,6 +237,8 @@ static func resolve(p: Dictionary, weapon: String) -> Dictionary:
 	if p.essence == "rampage":
 		kit.dodge.recharge += 0.4
 		kit.shield_charge.stagger += 18.0
+	if p.essence == "bounce":
+		kit.dodge.recharge = maxf(0.6, float(kit.dodge.recharge) - 0.2)
 	# Mastery sidegrade: longer skill commitment for more stagger; no raw stat levels.
 	if p.variant == "focused" and p.mastery.get(weapon,0) >= 3:
 		kit.cleave.stagger *= 1.5

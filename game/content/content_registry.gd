@@ -4,9 +4,10 @@ const Sword := preload("res://content/sword_and_shield.gd")
 const Staff := preload("res://content/aether_staff.gd")
 const Beast := preload("res://content/bristleback.gd")
 const Golem := preload("res://content/moss_golem.gd")
+const Frog := preload("res://content/bogfrog.gd")
 const Tiers := preload("res://content/monster_tiers.gd")
 
-const SPECIES := ["bristleback", "moss_golem"]
+const SPECIES := ["bristleback", "moss_golem", "bogfrog"]
 
 static func weapon(id: String) -> Dictionary:
 	match id:
@@ -19,10 +20,12 @@ static func monster(id: String, tier: String = "") -> Dictionary:
 	match id:
 		"bristleback": base = Beast.DATA.duplicate(true)
 		"moss_golem": base = Golem.definition()
+		"bogfrog": base = Frog.DATA.duplicate(true)
 	return Tiers.apply(base, tier)
 
 static func validate() -> Array:
 	var issues: Array = Beast.problems()
+	issues.append_array(Frog.problems())
 	for id in ["sword_and_shield","aether_staff"]:
 		issues.append_array(weapon_errors(weapon(id)))
 	for id in SPECIES:

@@ -15,8 +15,9 @@ const Plan := preload("res://client/ui/upgrade_plan.gd")
 
 const WEAPONS := ["sword_and_shield", "aether_staff"]
 const WEAPON_BLURB := {"sword_and_shield": "Close up · block and bash", "aether_staff": "Keep distance · spells"}
-const MONSTERS := ["bristleback", "moss_golem"]
-const MONSTER_BLURB := {"bristleback": "Giant boar · charges", "moss_golem": "Stone giant · armour plates"}
+const MONSTERS := ["bristleback", "moss_golem", "bogfrog"]
+const MONSTER_BLURB := {"bristleback": "Giant boar · charges", "moss_golem": "Stone giant · armour plates", "bogfrog": "Bog toad · tongue and hops"}
+const MONSTER_GATES := {"moss_golem": 1, "bogfrog": 2} # (wins needed to unlock; matches progression_content.RANK_GATES)
 
 var weapon_id := "sword_and_shield"
 var species_id := "bristleback"
@@ -328,8 +329,9 @@ func _choose_weapon(id: String) -> void:
 
 
 func _choose_monster(id: String) -> void:
-	if id == "moss_golem" and not profile.is_empty() and profile.wins < 1:
-		status.text = "Defeat the Bristleback once to unlock the Moss Golem."
+	var wins_needed: int = MONSTER_GATES.get(id, 0)
+	if not profile.is_empty() and profile.wins < wins_needed:
+		status.text = "Win %d more %s to unlock the %s." % [wins_needed - profile.wins, "hunt" if wins_needed - profile.wins == 1 else "hunts", Registry.monster(id).name]
 		refresh()
 		return
 	species_id = id
@@ -411,9 +413,9 @@ func refresh() -> void:
 	for id in WEAPONS:
 		weapon_cards[id].set_pressed_no_signal(id == weapon_id)
 	for id in MONSTERS:
-		var locked: bool = id == "moss_golem" and profile.wins < 1
+		var locked: bool = profile.wins < int(MONSTER_GATES.get(id, 0))
 		monster_cards[id].disabled = locked
-		monster_cards[id].text = Registry.monster(id).name + "\n" + ("Win once to unlock" if locked else MONSTER_BLURB[id])
+		monster_cards[id].text = Registry.monster(id).name + "\n" + (("Win %d more to unlock" % (int(MONSTER_GATES.get(id,0)) - profile.wins)) if locked else MONSTER_BLURB[id])
 		monster_cards[id].set_pressed_no_signal(id == species_id)
 	var alpha_locked: bool = profile.wins < 1
 	tier_cards[""].set_pressed_no_signal(tier_id == "")
@@ -527,8 +529,8 @@ func start_hunt(training: bool = false, world_override: String = "") -> void:
 	if profile.active != "":
 		status.text = "An unfinished hunt is still open. Close it (you keep its loot) to start a new one."
 		return
-	if not training and species_id == "moss_golem" and profile.wins < 1:
-		status.text = "Defeat the Bristleback once to unlock the Moss Golem. Practice is always open."
+	if not training and profile.wins < int(MONSTER_GATES.get(species_id, 0)):
+		status.text = "Win %d more %s to hunt the %s. Practice is always open." % [int(MONSTER_GATES.get(species_id, 0)) - profile.wins, "hunt" if int(MONSTER_GATES.get(species_id, 0)) - profile.wins == 1 else "hunts", Registry.monster(species_id).name]
 		return
 	if tier_id == "alpha" and profile.wins < 1:
 		status.text = "Defeat the Bristleback once to face the Alpha. Practice is always open."

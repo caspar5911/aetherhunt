@@ -14,6 +14,8 @@ const MONSTER_ANIMS := {graze = "Idle", idle = "Idle", walk = "Walk", run = "Run
 const MODELS := {
 	&"bristleback": {path = "res://assets/models/monster_dino.glb", scale = 1.6, anims = MONSTER_ANIMS},
 	&"moss_golem": {path = "res://assets/models/monster_orc.glb", scale = 1.9, anims = MONSTER_ANIMS},
+	&"bogfrog": {path = "res://assets/models/monster_frog.glb", scale = 2.3, anims = MONSTER_ANIMS, eyes = true,
+		tint = Color(0.62, 0.78, 0.5)},
 }
 
 var definition: Dictionary = {}
@@ -23,6 +25,7 @@ var sim: RefCounted # (simulation/monster_sim.gd)
 var _rig: Node3D # (everything that poses: pitched, rolled, bobbed)
 var _head: Node3D
 var _tusks: Array[Node3D] = []
+var _frog_eyes: Array[Node3D] = []
 var _mane: Node3D
 var _mats: Array[StandardMaterial3D] = []
 var _eyes: StandardMaterial3D
@@ -114,6 +117,7 @@ func _build_model(model: Dictionary) -> void:
 				var m: StandardMaterial3D = (base.duplicate() if base is StandardMaterial3D else StandardMaterial3D.new())
 				if model.has("tint"):
 					m.albedo_color = model.tint
+					m.albedo_texture = null # (a tint replaces the model's own colour, not multiplies with it)
 				if definition.has("tint"): # (a tier variant, e.g. the Alpha: tinted so it reads at a glance)
 					m.albedo_color = (m.albedo_color as Color).lerp(definition.tint, 0.8)
 					m.emission_enabled = true
@@ -137,22 +141,19 @@ func _build_model(model: Dictionary) -> void:
 	_mane = Node3D.new()
 	_rig.add_child(_mane)
 	_eyes = StandardMaterial3D.new() # (models have their own eyes: rage tints the whole body instead)
-	if skeleton == null or skeleton.find_bone("Head") < 0 or not model.get("tusks", false):
+	if skeleton == null or skeleton.find_bone("Head") < 0 or not model.get("eyes", false):
 		return
 	var head := BoneAttachment3D.new()
 	head.bone_name = "Head"
 	skeleton.add_child(head)
 	var s := 1.0 / float(model.scale) # (sizes below are in metres; the attachment is inside the scaled model)
 	for side in [-1.0, 1.0]:
-		var tusk := _box(head, Vector3(0.16, 0.16, 1.0) * s, Vector3(side * 0.42, -0.35, 0.95) * s, Color("ece3cf"))
-		tusk.rotation.x = 0.45 # (curving up and forward)
-		_tusks.append(tusk)
-		var eye := _box(head, Vector3(0.12, 0.12, 0.06) * s, Vector3(side * 0.3, 0.18, 0.55) * s, Color("1b1410"))
-		if _eyes == null:
-			_eyes = eye.material_override
-		else:
-			eye.material_override = _eyes
-	_mats.erase(_eyes)
+		# (the Bogfrog's eyes: the breakable part is these two, sitting on the head bone)
+		var eye := _box(head, Vector3(0.26, 0.26, 0.12) * s, Vector3(side * 0.34, 0.32, 0.55) * s, Color("f5e6a3"))
+		(eye.material_override as StandardMaterial3D).roughness = 0.6
+		_frog_eyes.append(eye)
+	for e in _frog_eyes: # (part visuals keep their own materials: no hit flash or rage glow on them)
+		_mats.erase(e.material_override)
 
 
 ## The animation for what the simulation is doing (the leaning poses still come from _pose, on top).
@@ -175,7 +176,7 @@ func _animate(tick: int) -> void:
 				&"charge", &"root_line":
 					action = "run"
 					speed = 1.6
-				&"stomp", &"hammer_fist":
+				&"stomp", &"hammer_fist", &"hop_slam":
 					action = "stomp_down"
 				&"boulder_toss":
 					action = "throw"
@@ -183,10 +184,13 @@ func _animate(tick: int) -> void:
 					action = "sweep"
 		&"windup":
 			match sim.attack:
-				&"stomp", &"hammer_fist":
+				&"stomp", &"hammer_fist", &"hop_slam":
 					action = "stomp_up"
 				&"charge":
 					action = "idle" # (the hoof-scrape shudder comes from the pose)
+				&"tongue_lash":
+					action = "sweep"
+					speed = 0.4 # (the throat swells slowly: it reads as the warning)
 				_:
 					action = "sweep"
 					speed = 0.5 # (a slow wind-up of the same swing: it reads as the warning)
@@ -276,6 +280,9 @@ func on_sim_event(e: Dictionary, tick: int) -> void:
 					t.scale = Vector3(1, 1, 0.35) # (snapped short)
 			elif e.part == &"mane":
 				_mane.scale = Vector3(0.8, 0.45, 0.8)
+			elif e.part == &"eyes":
+				for eye in _frog_eyes:
+					eye.visible = false # (the Bogfrog's eyes pop: the part is broken)
 		&"enraged":
 			_set_rage(true)
 		&"calmed":
