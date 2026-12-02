@@ -20,3 +20,5 @@ Version **0.17.0-art1**, Android code32. Branch codex/forest-art-pass, integrate
 Physical Android playtest remains pending. This is an original stylized indie redesign, not a claim of matching Mobile Legends production asset detail. Existing animation rigs/base meshes and four newer species are reused; those four were not newly sculpted. No paid assets or image-generation service used. No gameplay-branch/main merge or public game server deployment.
 
 APK SHA-256: a99cb795f348116a037c445b3122f2c64dc521f00d248d829fd55822d6756a3a
+
+Published preview: https://github.com/caspar5911/aetherhunt/releases/tag/v0.17.0-art1 (source75db188). Downloaded GitHub APK matched the local checksum above. Draft PR: https://github.com/caspar5911/aetherhunt/pull/6; confirmed mergeable, no required checks reported by GitHub. No gameplay-branch/main merge performed.
