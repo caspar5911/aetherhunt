@@ -1,6 +1,15 @@
 # Status
 Updated: 2026-12-02 | Milestone: **Playable combat preview v0.2.0-mf1 released; durable progression under review/fixes; physical Android playtest pending**
 
+## Elder tier milestone (2026-12-02, branch `claude/feel-study`)
+Third difficulty above Alpha: Elder = 2.0× HP, 1.8× stagger, 1.5× damage, 1.2× speed, wind-ups ×0.75 with the
+0.5 s floor, shorter rests, purple tint; gated at **5 wins** (`Registry.TIER_GATES`, enforced by the reducer;
+Elder wins pay triple commons + 2 rares). First tuning was 2.4× HP and outlasted the skilled bot's 300 s window
+— retuned to 2.0×, bots then green (skilled won 245 s, careless lost ~70 s, seeds 7/42). Launcher now shows
+three tier cards with generic win-count unlocks. 49 unit tests (3 new). **Released
+[v0.10.0-mf15](https://github.com/caspar5911/aetherhunt/releases/tag/v0.10.0-mf15)** (check.sh --export exit 0,
+APK SHA-256 `c47d82c3…fcc9` verified against the downloaded asset).
+
 ## Ambience + music milestone (2026-12-02, branch `claude/feel-study`)
 The looping bed: a 15 s forest ambience (wind, seeded bird chirps, crickets) and a 31 s slow four-chord pad
 loop, both original procedural audio from `tools/make_sfx.py`, crossfaded for seamless loops (~2 MB total).
