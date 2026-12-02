@@ -1,6 +1,23 @@
 # Status
 Updated: 2026-12-02 | Milestone: **Playable combat preview v0.2.0-mf1 released; durable progression under review/fixes; physical Android playtest pending**
 
+## Feel pass (2026-12-02, branch `claude/feel-study` from `claude/mechanics-foundation`)
+A clean-room feel study (`docs/FEEL_STUDY.md`: mobile-MOBA combat-feel targets observed from public gameplay
+knowledge, a gap table against Aetherhunt's current values, no copyrighted material) drove three commits:
+- **Stick**: dead zone 0.15 hard cut → 0.14 zone with a smoothstep ramp, full tilt at 0.85 of travel; the touch
+  stick now goes through the same filter as the gamepad stick (touch drift no longer moves the hunter).
+- **Chain buffering**: a tap during a chain wind-up queues the next swing (mashing never drops taps); buffered
+  presses expire after 0.5 s (`kit.chain_buffer`).
+- **Client polish**: cancel spot 0.62→0.8 attack-diameters; tap-vs-drag threshold scales with screen
+  (3% of short edge, 14–40 px); skill-ready rim flash (0.4 s); part-break hit-stop 90/120→100/110 ms; ult
+  120/160→110/130 ms; shake capped 0.6→0.35, decay 2.5→3.0/s; damage numbers pop on spawn; guarded hits show a
+  small grey number.
+Verification: `tools/check.sh` exit 0 (31 unit tests incl. 4 new RED→GREEN, smoke incl. a new touch-drift
+check, scene checks, seed-7 bots clearing+forest); five-seed bots: careless lost all, skilled won all in
+97–132 s, no faints; captures `build/verification/02-ultimate-aim.png` and `04-ultimate-slam-shield.png`
+inspected (bigger ✕, damage-number pop, shockwave intact). No phone test happened (no device attached).
+
+
 ## Owner direction (2026-12-02): combat first
 "This game is about killing and collecting loot and upgrading and repeating; the fun part is the combat; only take
 the monsters from Monster Hunter." Consequences: carving is replaced by loot on the ground (walk over it; v0.3.1-mf4).
