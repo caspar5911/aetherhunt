@@ -1,6 +1,14 @@
 # Status
 Updated: 2026-12-02 | Milestone: **Playable combat preview v0.2.0-mf1 released; durable progression under review/fixes; physical Android playtest pending**
 
+## Beauty pass 1 (2026-12-02, branch `claude/feel-study`) — owner asked to "make the game beautiful like Mobile Legends"
+Owner direction: make the game beautiful, Mobile-Legends-like (clean-room: only visual-quality bar, nothing copied).
+Step 1 shipped: a living meadow in the clearing — seeded grass tufts + flower dots, two MultiMesh draw calls,
+clear of rocks/mud/camp (`client/world/clearing.gd _decor()`); inspected captures. **Released
+[v0.8.1-mf11](https://github.com/caspar5911/aetherhunt/releases/tag/v0.8.1-mf11)** (check.sh --export exit 0,
+APK SHA-256 `cb4b2234…d812` verified against the downloaded asset). Beauty backlog next: forest floor variety,
+hit/victory effects, UI polish, monster idle life, then a phone test for the real quality bar.
+
 ## Bogfrog milestone (2026-12-02, branch `claude/feel-study`)
 Third species: the **Bogfrog** (`content/bogfrog.gd`: Tongue Lash with breakable throat, Hop Slam, Hop Lunge
 lane that chains ×3 in rage; breakable eyes), CC0 Quaternius Frog model (`poly.pizza/m/37wofOCOzG`, same rig as
