@@ -13,8 +13,8 @@ const Worlds := preload("res://content/worlds.gd")
 const ThemeKit := preload("res://client/ui/theme_kit.gd")
 const Plan := preload("res://client/ui/upgrade_plan.gd")
 
-const WEAPONS := ["sword_and_shield", "aether_staff"]
-const WEAPON_BLURB := {"sword_and_shield": "Close up · block and bash", "aether_staff": "Keep distance · spells"}
+const WEAPONS := ["sword_and_shield", "aether_staff", "marksman"]
+const WEAPON_BLURB := {"sword_and_shield": "Close up · block and bash", "aether_staff": "Keep distance · spells", "marksman": "Longest range · heavy shots, fragile"}
 const MONSTERS := ["bristleback", "moss_golem", "bogfrog", "gloomling", "emberwing"]
 const MONSTER_BLURB := {"bristleback": "Giant boar · charges", "moss_golem": "Stone giant · armour plates", "bogfrog": "Bog toad · tongue and hops", "gloomling": "Blue imp · lunges and rakes", "emberwing": "Flying wyvern · dives and fire"}
 const MONSTER_GATES := {"moss_golem": 1, "bogfrog": 2, "gloomling": 3, "emberwing": 4} # (wins needed; matches progression_content.RANK_GATES)
@@ -111,9 +111,17 @@ func _build_home() -> void:
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left","top","right","bottom"]: margin.add_theme_constant_override("margin_"+side, 22)
 	add_child(margin)
+	# (the menu must survive any screen and any amount of future content: the page scrolls if it is
+	# taller than the screen, so the HUNT row can never be pushed off the bottom again)
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	margin.add_child(scroll)
 	var page := VBoxContainer.new()
+	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	page.add_theme_constant_override("separation", 14)
-	margin.add_child(page)
+	scroll.add_child(page)
 	# top bar: title, rank, settings
 	var top := HBoxContainer.new()
 	page.add_child(top)
@@ -153,8 +161,8 @@ func _build_home() -> void:
 	trow.add_theme_constant_override("separation", 12)
 	loadout.add_child(trow)
 	tier_cards = {"": _card(trow, "Standard", "The hunt as written", func() -> void: _choose_tier("")),
-		"alpha": _card(trow, "Alpha", "Fiercer · double commons + a rare on win · unlock: 1 win", func() -> void: _choose_tier("alpha")),
-		"elder": _card(trow, "Elder", "Brutal · triple commons + 2 rares on win · unlock: 5 wins", func() -> void: _choose_tier("elder"))}
+		"alpha": _card(trow, "Alpha", "Fiercer · better loot · 1 win", func() -> void: _choose_tier("alpha")),
+		"elder": _card(trow, "Elder", "Brutal · best loot · 5 wins", func() -> void: _choose_tier("elder"))}
 	var tips_head := _heading(loadout, "How to hunt")
 	tips_head.add_theme_constant_override("line_spacing", 0)
 	var tips := Label.new()
@@ -221,7 +229,7 @@ func _card(parent: Node, name: String, blurb: String, action: Callable) -> Butto
 	var b := Button.new()
 	b.text = name + "\n" + blurb
 	b.toggle_mode = true
-	b.custom_minimum_size = Vector2(0, 96)
+	b.custom_minimum_size = Vector2(0, 84)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_styled(b, "CardButton")

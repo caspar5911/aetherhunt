@@ -71,6 +71,7 @@ func _hunt(controls: Node, bot: StringName, seed_value: int) -> Dictionary:
 	main.seed_value = seed_value
 	main.world_id = _world()
 	main.species_id = _arg("species", "bristleback")
+	main.weapon_id = _arg("weapon", "sword_and_shield")
 	main.tier_id = _arg("tier", "")
 	main.progress_path = progress_test_path
 	root.add_child(main)

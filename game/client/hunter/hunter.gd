@@ -32,6 +32,8 @@ var _body_mat: StandardMaterial3D
 ## The hunter's model (CC0 Quaternius "Hooded Adventurer", see docs/ASSET_LICENSES.md): replaces the capsule; the
 ## rules and every movement stay the same. Animations follow what the hunter does.
 const MODEL_PATH := "res://assets/models/hunter_hooded.glb"
+## The Marksman carries her own model (CC0 Quaternius "Animated Woman"): the rifle hero.
+const MODEL_PATHS := {"hunter_hooded.glb": ["sword_and_shield", "aether_staff"], "hunter_marksman.glb": ["marksman"]}
 const MODEL_SCALE := 1.4 # (a little larger than life: it reads better from the high MOBA camera)
 var _model: Node3D
 var _model_player: AnimationPlayer
@@ -305,9 +307,13 @@ func _flash(c: Color) -> void:
 ## Puts the model on (once): hides the capsule, head and greybox weapon; a shield on the left wrist for Sword and
 ## Shield, the model's sword swapped for a staff for the Aether Staff.
 func _attach_model() -> void:
-	if _model != null or not ResourceLoader.exists(MODEL_PATH):
+	var path := MODEL_PATH
+	for file in MODEL_PATHS: # (the Marksman carries her own model)
+		if combat != null and combat.kit.get("geometry") != null and String(combat.kit.id) in MODEL_PATHS[file]:
+			path = "res://assets/models/" + file
+	if _model != null or not ResourceLoader.exists(path):
 		return
-	_model = (load(MODEL_PATH) as PackedScene).instantiate()
+	_model = (load(path) as PackedScene).instantiate()
 	_model.scale = Vector3.ONE * MODEL_SCALE
 	_model.rotation.y = PI # (the model faces +Z; the hunter's forward is -Z)
 	add_child(_model)
@@ -374,13 +380,27 @@ func _attach_model() -> void:
 		_model_shield.material_override = sm
 		_model_mats.append(sm)
 		wrist.add_child(_model_shield)
+	if skeleton != null and combat != null and combat.kit.get("geometry") == &"gun" and skeleton.find_bone("Wrist.R") >= 0:
+		# (the Marksman's rifle: a CC0 Quaternius Sniper Rifle bolted to the wrist bone)
+		var wrist := BoneAttachment3D.new()
+		wrist.bone_name = "Wrist.R"
+		skeleton.add_child(wrist)
+		var gun := MeshInstance3D.new()
+		var rifle := (load("res://assets/models/marksman_rifle.glb") as PackedScene).instantiate()
+		gun.add_child(rifle)
+		var k: float = wrist.global_transform.basis.get_scale().x if wrist.is_inside_tree() else MODEL_SCALE
+		# (the rifle asset carries an internal ×100 node: 7.24 m as loaded — total scale ≈0.15 gives a ~1.1 m rifle)
+		gun.scale = Vector3.ONE / maxf(k, 0.0001) * 0.15
+		gun.rotation = Vector3(0, PI / 2.0, 0) # (the barrel runs along the asset's X: turn it into the grip's forward)
+		gun.position = Vector3(0.02, 0.1, 0.16) / maxf(k, 0.0001)
+		wrist.add_child(gun)
 
 
 ## A one-off animation for a move (swing, bash, cast, roll, flinch); locomotion resumes after it.
 func _model_oneshot(move: StringName, step: int) -> void:
 	if _model_player == null:
 		return
-	var staff: bool = combat != null and combat.kit.get("geometry") == &"staff"
+	var gun: bool = combat != null and combat.kit.get("geometry") in [&"staff", &"gun"]
 	var name := "Sword_Slash"
 	match move:
 		&"hit":
@@ -388,15 +408,15 @@ func _model_oneshot(move: StringName, step: int) -> void:
 		&"dodge":
 			name = "Roll"
 		&"shield_charge":
-			name = "Punch_Left"
+			name = "Punch_Left" if not gun else "Gun_Shoot"
 		&"chain":
-			name = "Gun_Shoot" if staff else ("Punch_Left" if step == 2 else "Sword_Slash")
+			name = "Gun_Shoot" if gun else ("Punch_Left" if step == 2 else "Sword_Slash")
 		&"cleave":
-			name = "Gun_Shoot" if staff else "Sword_Slash"
+			name = "Gun_Shoot" if gun else "Sword_Slash"
 		&"bulwark_slam":
 			name = "Sword_Slash"
 		_:
-			name = "Gun_Shoot" if staff else "Sword_Slash"
+			name = "Gun_Shoot" if gun else "Sword_Slash"
 	if not _model_anims.has(name):
 		return
 	var length: float = _model_player.get_animation(_model_anims[name]).length
@@ -420,8 +440,8 @@ func _process(delta: float) -> void:
 		return
 	_oneshot = ""
 	var moving := Vector2(velocity.x, velocity.z).length() > 0.6
-	var staff: bool = combat.kit.get("geometry") == &"staff"
-	var want := "Run" if moving else ("Idle_Gun" if staff else "Idle_Sword")
+	var gun: bool = combat.kit.get("geometry") in [&"staff", &"gun"]
+	var want := "Run" if moving else ("Idle_Gun" if gun else "Idle_Sword")
 	if want != _model_playing and _model_anims.has(want):
 		_model_playing = want
 		_model_player.play(_model_anims[want], 0.12)

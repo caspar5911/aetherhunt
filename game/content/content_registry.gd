@@ -2,6 +2,7 @@ extends RefCounted
 
 const Sword := preload("res://content/sword_and_shield.gd")
 const Staff := preload("res://content/aether_staff.gd")
+const Rifle := preload("res://content/marksman.gd")
 const Beast := preload("res://content/bristleback.gd")
 const Golem := preload("res://content/moss_golem.gd")
 const Frog := preload("res://content/bogfrog.gd")
@@ -12,11 +13,13 @@ const Tiers := preload("res://content/monster_tiers.gd")
 const SPECIES := ["bristleback", "moss_golem", "bogfrog", "gloomling", "emberwing"]
 ## Wins needed before a tier may be hunted ("" = always open).
 const TIER_GATES := {"": 0, "alpha": 1, "elder": 5}
+const WEAPON_IDS := ["sword_and_shield", "aether_staff", "marksman"]
 
 static func weapon(id: String) -> Dictionary:
 	match id:
 		"sword_and_shield": return Sword.DATA.duplicate(true)
 		"aether_staff": return Staff.definition()
+		"marksman": return Rifle.definition()
 	return {}
 
 static func monster(id: String, tier: String = "") -> Dictionary:
@@ -34,7 +37,7 @@ static func validate() -> Array:
 	issues.append_array(Frog.problems())
 	issues.append_array(Imp.problems())
 	issues.append_array(Wyvern.problems())
-	for id in ["sword_and_shield","aether_staff"]:
+	for id in WEAPON_IDS:
 		issues.append_array(weapon_errors(weapon(id)))
 	for id in SPECIES:
 		for tier in Tiers.TIERS:
