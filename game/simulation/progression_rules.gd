@@ -2,6 +2,7 @@ extends RefCounted
 ## Pure reducer shared by development solo and trusted headless authority. No IO or scene dependencies.
 const Content := preload("res://content/progression_content.gd")
 const Registry := preload("res://content/content_registry.gd")
+const Trials := preload("res://content/trials.gd")
 const Protocol := preload("res://network/protocol.gd")
 const SCHEMA := 2
 
@@ -75,7 +76,7 @@ static func valid(p: Variant) -> bool:
 	for id in p.hunts:
 		if not id is String or id.is_empty(): return false
 		var h: Variant = p.hunts[id]
-		if not h is Dictionary or not Protocol.keys_exact(h,["monster","species","weapon","tier","parts","nodes","result","carved"]) or h.species not in Content.SPECIES or Registry.weapon(h.weapon).is_empty() or not h.tier is String or Registry.monster(h.species,h.tier).is_empty() or not h.parts is Dictionary or not h.nodes is Dictionary or not h.carved is bool or h.result not in ["","won","failed"]: return false
+		if not h is Dictionary or not Protocol.keys_exact(h,["monster","species","weapon","tier","trial","parts","nodes","result","carved"]) or h.species not in Content.SPECIES or Registry.weapon(h.weapon).is_empty() or not h.tier is String or Registry.monster(h.species,h.tier).is_empty() or not h.parts is Dictionary or not h.nodes is Dictionary or not h.carved is bool or h.result not in ["","won","failed"]: return false
 		if not h.monster is String or h.monster.is_empty(): return false
 		for part in h.parts:
 			if not h.parts[part] is bool or not Registry.monster(h.species).parts.any(func(definition): return String(definition.id) == part): return false
@@ -100,6 +101,8 @@ static func migrate(raw: Variant) -> Dictionary:
 	for id in p.hunts:
 		if not (p.hunts[id] as Dictionary).has("tier"):
 			p.hunts[id]["tier"] = ""
+		if not (p.hunts[id] as Dictionary).has("trial"):
+			p.hunts[id]["trial"] = ""
 	if not valid(p): return fail("migration_error" if raw.schema < SCHEMA else "corrupt_save")
 	return {"ok":true,"profile":p}
 
@@ -123,12 +126,16 @@ static func _grant(p: Dictionary, reward: Dictionary, id: String, count: int) ->
 	reward[id] = int(reward.get(id,0)) + count
 
 static func _mutate(p: Dictionary, op: String, type: String, d: Dictionary, reward: Dictionary) -> Dictionary:
-	var fields: Array = {"begin":["hunt","monster","species","weapon","tier"],"part":["hunt","monster","part"],"gather":["hunt","node"],
+	var fields: Array = {"begin":["hunt","monster","species","weapon","tier","trial"],"part":["hunt","monster","part"],"gather":["hunt","node"],
 		"finish":["hunt","result","ticks","roll"],"carve":["hunt","monster"],"craft":["recipe","source"],"equip":["slot","item"],"essence":["id"],"variant":["id","weapon"]}.get(type,[])
 	if type == "begin" and not d.has("tier"):
 		# (payloads from before the Alpha tier had no tier field: a standard hunt)
 		d = d.duplicate()
 		d["tier"] = ""
+	if type == "begin" and not d.has("trial"):
+		# (payloads from before the trials had no trial field: no trial)
+		d = d.duplicate()
+		d["trial"] = ""
 	if fields.is_empty() or not Protocol.keys_exact(d,fields): return fail("schema")
 	for key in d:
 		if key in ["ticks","roll"]:
@@ -140,7 +147,8 @@ static func _mutate(p: Dictionary, op: String, type: String, d: Dictionary, rewa
 		if p.wins < int(Content.RANK_GATES.get(d.species,0)): return fail("rank_gate")
 		if Registry.monster(d.species, d.tier).is_empty(): return fail("unknown_tier")
 		if p.wins < int(Registry.TIER_GATES.get(d.tier, 0)): return fail("rank_gate")
-		p.hunts[d.hunt] = {"monster":d.monster,"species":d.species,"weapon":d.weapon,"tier":d.tier,"parts":{},"nodes":{},"result":"","carved":false}
+		if not d.trial.is_empty() and not Trials.MODIFIERS.has(d.trial): return fail("unknown_trial")
+		p.hunts[d.hunt] = {"monster":d.monster,"species":d.species,"weapon":d.weapon,"tier":d.tier,"trial":d.trial,"parts":{},"nodes":{},"result":"","carved":false}
 		p.active = d.hunt
 		p.last_rewards = {}
 	elif type in ["part","gather","finish","carve"]:
@@ -186,6 +194,12 @@ static func _mutate(p: Dictionary, op: String, type: String, d: Dictionary, rewa
 					# (an Elder hunt is the long grind: triple commons and two rares)
 					_grant(p,reward,species+"_common",6)
 					_grant(p,reward,species+"_rare",2)
+				if h.get("trial","") != "":
+					# (a Trial hunt is fiercer than written: it pays its bonus on a win)
+					var t: Dictionary = Trials.MODIFIERS[h.trial]
+					if t.loot.has("commons"): _grant(p,reward,species+"_common",int(t.loot.commons))
+					if t.loot.has("rares"): _grant(p,reward,species+"_rare",int(t.loot.rares))
+					if t.loot.has("parts"): _grant(p,reward,species+"_part",int(t.loot.parts))
 				for essence in Content.ESSENCES:
 					if Content.ESSENCES[essence].species == species and essence not in p.essences:
 						p.essences.append(essence)

@@ -73,6 +73,7 @@ func _hunt(controls: Node, bot: StringName, seed_value: int) -> Dictionary:
 	main.species_id = _arg("species", "bristleback")
 	main.weapon_id = _arg("weapon", "sword_and_shield")
 	main.tier_id = _arg("tier", "")
+	main.trial_id = _arg("trial", "")
 	main.progress_path = progress_test_path
 	root.add_child(main)
 	await physics_frame

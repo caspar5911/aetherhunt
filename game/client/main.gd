@@ -5,6 +5,7 @@ extends Node3D
 const Clearing := preload("res://client/world/clearing.gd")
 const ForestView := preload("res://client/world/forest_view.gd")
 const Worlds := preload("res://content/worlds.gd")
+const Trials := preload("res://content/trials.gd")
 const BristlebackView := preload("res://client/monster/bristleback_view.gd")
 const Hunter := preload("res://client/hunter/hunter.gd")
 const HuntCamera := preload("res://client/camera/hunt_camera.gd")
@@ -26,6 +27,7 @@ const HUNTER_EVENTS := [&"dodged_start", &"face", &"move_started", &"hit", &"gua
 @export var weapon_id := "sword_and_shield"
 @export var species_id := "bristleback"
 @export var tier_id := "" # ("" = standard, "alpha" = the Alpha variant: content/monster_tiers.gd)
+@export var trial_id := "" # ("" = no trial, else a Today's Trial modifier: content/trials.gd)
 ## The hunting ground: "clearing" (the round training ground; the default for tests and balance bots) or
 ## "emerald_forest" (the open map).
 @export var world_id := "clearing"
@@ -63,8 +65,8 @@ func _ready() -> void:
 		if saved.ok:
 			progression = preload("res://network/hunt_progression.gd").new(storage,saved.profile)
 			kit = preload("res://simulation/progression_rules.gd").resolve(saved.profile,weapon_id)
-			progression.begin(Crypto.new().generate_random_bytes(12).hex_encode(),species_id,weapon_id,training,tier_id)
-	var species: Dictionary = Registry.monster(species_id, tier_id)
+			progression.begin(Crypto.new().generate_random_bytes(12).hex_encode(),species_id,weapon_id,training,tier_id,trial_id)
+	var species: Dictionary = Trials.apply(Registry.monster(species_id, tier_id), trial_id)
 	if kit.is_empty() or species.is_empty():
 		push_error("Unknown selected content")
 		return

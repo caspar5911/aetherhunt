@@ -11,6 +11,7 @@ const Content := preload("res://content/progression_content.gd")
 const LocalStore := preload("res://network/local_progression_store.gd")
 const Worlds := preload("res://content/worlds.gd")
 const ThemeKit := preload("res://client/ui/theme_kit.gd")
+const Trials := preload("res://content/trials.gd")
 const Plan := preload("res://client/ui/upgrade_plan.gd")
 
 const WEAPONS := ["sword_and_shield", "aether_staff", "marksman"]
@@ -54,6 +55,8 @@ var advanced: Control
 ## The menu backdrop's orbiting camera (see _build_diorama).
 var _diorama_cam: Camera3D
 var _diorama_time := 0.0
+## Today's Trial (content/trials.gd): the fiercer-monster-more-loot hunt of the day.
+var _trial_of_today: String = Trials.for_date(Time.get_date_string_from_system())
 
 
 func label(parent: Node, text: String, size: int = 18) -> Label:
@@ -196,8 +199,19 @@ func _build_home() -> void:
 	tier_cards = {"": _card(trow, "Standard", "The hunt as written", func() -> void: _choose_tier("")),
 		"alpha": _card(trow, "Alpha", "Fiercer · better loot · 1 win", func() -> void: _choose_tier("alpha")),
 		"elder": _card(trow, "Elder", "Brutal · best loot · 5 wins", func() -> void: _choose_tier("elder"))}
+	# (Today's Trial: the fiercer-monster-more-loot hunt of the day, before the tips)
+	var trial: Dictionary = Trials.MODIFIERS[_trial_of_today]
+	var trial_card := Button.new()
+	trial_card.toggle_mode = false
+	trial_card.text = "TODAY'S TRIAL — %s\n%s · %s" % [trial.name, trial.text, trial.loot_text]
+	trial_card.custom_minimum_size = Vector2(0, 84)
+	trial_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	trial_card.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	trial_card.pressed.connect(func() -> void: start_hunt(false))
+	_styled(trial_card, "PrimaryButton")
+	trial_card.add_theme_font_size_override("font_size", 18)
+	loadout.add_child(trial_card)
 	var tips_head := _heading(loadout, "How to hunt")
-	tips_head.add_theme_constant_override("line_spacing", 0)
 	var tips := Label.new()
 	tips.text = "Hold ATTACK to keep hitting · Drag a skill to aim it\nDodge out of the orange warnings · Break parts for loot\nWalk over loot to grab it · Upgrade · Hunt again"
 	tips.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -599,6 +613,7 @@ func start_hunt(training: bool = false, world_override: String = "") -> void:
 	hunt_scene.weapon_id = weapon_id
 	hunt_scene.species_id = species_id
 	hunt_scene.tier_id = tier_id
+	hunt_scene.trial_id = "" if training else _trial_of_today
 	hunt_scene.world_id = world_override if world_override != "" else world_id
 	hunt_scene.progress_path = profile_path
 	hunt_scene.training = training
