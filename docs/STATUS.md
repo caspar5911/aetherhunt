@@ -1,6 +1,15 @@
 # Status
 Updated: 2026-12-02 | Milestone: **Playable combat preview v0.2.0-mf1 released; durable progression under review/fixes; physical Android playtest pending**
 
+## Part-break drama milestone (2026-12-02, branch `claude/feel-study`)
+Every species reacts to a break (`bristleback_view.gd`): the Emberwing's torn wing **sags the hover
+40%** (verified by before/after captures at unprojected screen positions — the monster visibly
+drops), the Sporeling's split cap darkens the body and lists it (roll 0.12), tusks/mane/horns/eyes
+keep their effects; break banners name every part across species (`combat_fx.gd` names table).
+77 unit tests; **Released
+[v0.15.4-mf28](https://github.com/caspar5911/aetherhunt/releases/tag/v0.15.4-mf28)** (check.sh
+--export exit 0, APK SHA-256 `9ecf83c3…fb28` verified against the downloaded asset).
+
 ## Victory moment milestone (2026-12-02, branch `claude/feel-study`)
 The payoff beat (`ui/hunt_hud.gd` + `main.gd`): `monster_dead` fires a gold screen pulse through
 `fx.flash_rect`; the end screen animates in — dim fade, title ease-out slam, stats and rewards
