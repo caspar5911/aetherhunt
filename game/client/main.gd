@@ -62,7 +62,7 @@ func _ready() -> void:
 		if saved.ok:
 			progression = preload("res://network/hunt_progression.gd").new(storage,saved.profile)
 			kit = preload("res://simulation/progression_rules.gd").resolve(saved.profile,weapon_id)
-			progression.begin(Crypto.new().generate_random_bytes(12).hex_encode(),species_id,weapon_id,training)
+			progression.begin(Crypto.new().generate_random_bytes(12).hex_encode(),species_id,weapon_id,training,tier_id)
 	var species: Dictionary = Registry.monster(species_id, tier_id)
 	if kit.is_empty() or species.is_empty():
 		push_error("Unknown selected content")
@@ -204,8 +204,12 @@ func _on_loot_collected(items: Dictionary, carcass: bool) -> void:
 		progression.carve() # (the once-per-hunt bonus that the Carve button used to claim)
 	var y := 2.8
 	for id in items:
-		var label := species_id.capitalize() + " common (bonus)" if id == "carve_bonus" else String(id).replace("_", " ").capitalize()
-		fx._banner(hunter.global_position + Vector3(0, y, 0), "+%d %s" % [int(items[id]), label], Color(1.0, 0.92, 0.55))
+		var rare: bool = id.ends_with("_rare")
+		var label := species_id.capitalize() + " common (bonus)" if id == "carve_bonus" \
+			else ("RARE " + String(id).trim_suffix("_rare").replace("_", " ").capitalize() if rare else String(id).replace("_", " ").capitalize())
+		# (a rare pickup announces itself in blue, like its gem and beam)
+		fx._banner(hunter.global_position + Vector3(0, y, 0), "+%d %s" % [int(items[id]), label],
+			Color(0.55, 0.75, 1.0) if rare else Color(1.0, 0.92, 0.55))
 		y += 0.55
 
 

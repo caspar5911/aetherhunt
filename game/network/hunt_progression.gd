@@ -58,7 +58,7 @@ static func scope_fits(owner: String, hunt_id: String) -> bool:
 		and (hunt_id + ":monster-1").length() <= OP_LIMIT
 
 
-func begin(id: String, species: String, weapon: String, is_training: bool = false) -> bool:
+func begin(id: String, species: String, weapon: String, is_training: bool = false, tier: String = "") -> bool:
 	if not is_training and not scope_fits(String(profile.owner), id):
 		error = "invalid_scope"
 		return false
@@ -66,7 +66,7 @@ func begin(id: String, species: String, weapon: String, is_training: bool = fals
 	monster = id+":monster-1"
 	training = is_training
 	terminal = {}
-	enqueue("begin","begin",{"hunt":hunt,"monster":monster,"species":species,"weapon":weapon})
+	enqueue("begin","begin",{"hunt":hunt,"monster":monster,"species":species,"weapon":weapon,"tier":tier})
 	return error.is_empty()
 
 func observe(e: Dictionary, tick: int) -> void:

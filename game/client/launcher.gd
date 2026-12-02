@@ -152,7 +152,7 @@ func _build_home() -> void:
 	trow.add_theme_constant_override("separation", 12)
 	loadout.add_child(trow)
 	tier_cards = {"": _card(trow, "Standard", "The hunt as written", func() -> void: _choose_tier("")),
-		"alpha": _card(trow, "Alpha", "Fiercer and tougher · unlock: win once", func() -> void: _choose_tier("alpha"))}
+		"alpha": _card(trow, "Alpha", "Fiercer · double commons + a rare on win · unlock: win once", func() -> void: _choose_tier("alpha"))}
 	var tips_head := _heading(loadout, "How to hunt")
 	tips_head.add_theme_constant_override("line_spacing", 0)
 	var tips := Label.new()

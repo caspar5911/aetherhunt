@@ -75,7 +75,7 @@ static func valid(p: Variant) -> bool:
 	for id in p.hunts:
 		if not id is String or id.is_empty(): return false
 		var h: Variant = p.hunts[id]
-		if not h is Dictionary or not Protocol.keys_exact(h,["monster","species","weapon","parts","nodes","result","carved"]) or h.species not in Content.SPECIES or Registry.weapon(h.weapon).is_empty() or not h.parts is Dictionary or not h.nodes is Dictionary or not h.carved is bool or h.result not in ["","won","failed"]: return false
+		if not h is Dictionary or not Protocol.keys_exact(h,["monster","species","weapon","tier","parts","nodes","result","carved"]) or h.species not in Content.SPECIES or Registry.weapon(h.weapon).is_empty() or not h.tier is String or Registry.monster(h.species,h.tier).is_empty() or not h.parts is Dictionary or not h.nodes is Dictionary or not h.carved is bool or h.result not in ["","won","failed"]: return false
 		if not h.monster is String or h.monster.is_empty(): return false
 		for part in h.parts:
 			if not h.parts[part] is bool or not Registry.monster(h.species).parts.any(func(definition): return String(definition.id) == part): return false
@@ -96,6 +96,10 @@ static func migrate(raw: Variant) -> Dictionary:
 		if p.has("variant"): return fail("migration_error")
 		p.variant = ""
 		p.schema = 2
+	# progression-2: hunts record their tier; every save from before the Alpha tier hunted the standard monster.
+	for id in p.hunts:
+		if not (p.hunts[id] as Dictionary).has("tier"):
+			p.hunts[id]["tier"] = ""
 	if not valid(p): return fail("migration_error" if raw.schema < SCHEMA else "corrupt_save")
 	return {"ok":true,"profile":p}
 
@@ -119,8 +123,12 @@ static func _grant(p: Dictionary, reward: Dictionary, id: String, count: int) ->
 	reward[id] = int(reward.get(id,0)) + count
 
 static func _mutate(p: Dictionary, op: String, type: String, d: Dictionary, reward: Dictionary) -> Dictionary:
-	var fields: Array = {"begin":["hunt","monster","species","weapon"],"part":["hunt","monster","part"],"gather":["hunt","node"],
+	var fields: Array = {"begin":["hunt","monster","species","weapon","tier"],"part":["hunt","monster","part"],"gather":["hunt","node"],
 		"finish":["hunt","result","ticks","roll"],"carve":["hunt","monster"],"craft":["recipe","source"],"equip":["slot","item"],"essence":["id"],"variant":["id","weapon"]}.get(type,[])
+	if type == "begin" and not d.has("tier"):
+		# (payloads from before the Alpha tier had no tier field: a standard hunt)
+		d = d.duplicate()
+		d["tier"] = ""
 	if fields.is_empty() or not Protocol.keys_exact(d,fields): return fail("schema")
 	for key in d:
 		if key in ["ticks","roll"]:
@@ -129,7 +137,8 @@ static func _mutate(p: Dictionary, op: String, type: String, d: Dictionary, rewa
 	if type == "begin":
 		if p.active != "" or p.hunts.has(d.hunt) or d.hunt.is_empty() or d.monster.is_empty() or d.species not in Content.SPECIES or Registry.weapon(d.weapon).is_empty(): return fail("invalid_hunt")
 		if d.species == "moss_golem" and p.wins < 1: return fail("rank_gate")
-		p.hunts[d.hunt] = {"monster":d.monster,"species":d.species,"weapon":d.weapon,"parts":{},"nodes":{},"result":"","carved":false}
+		if Registry.monster(d.species, d.tier).is_empty(): return fail("unknown_tier")
+		p.hunts[d.hunt] = {"monster":d.monster,"species":d.species,"weapon":d.weapon,"tier":d.tier,"parts":{},"nodes":{},"result":"","carved":false}
 		p.active = d.hunt
 		p.last_rewards = {}
 	elif type in ["part","gather","finish","carve"]:
@@ -167,6 +176,10 @@ static func _mutate(p: Dictionary, op: String, type: String, d: Dictionary, rewa
 				if d.roll == 0 or b.pity >= 5:
 					_grant(p,reward,species+"_rare",1)
 					b.pity = 0
+				if h.get("tier","") == "alpha":
+					# (an Alpha hunt is longer and harder: it pays double commons and a guaranteed rare)
+					_grant(p,reward,species+"_common",3)
+					_grant(p,reward,species+"_rare",1)
 				for essence in Content.ESSENCES:
 					if Content.ESSENCES[essence].species == species and essence not in p.essences:
 						p.essences.append(essence)
