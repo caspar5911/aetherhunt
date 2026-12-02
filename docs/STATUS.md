@@ -1,6 +1,15 @@
 # Status
 Updated: 2026-12-02 | Milestone: **Playable combat preview v0.2.0-mf1 released; durable progression under review/fixes; physical Android playtest pending**
 
+## Ability VFX milestone (2026-12-02, branch `claude/feel-study`)
+ML-style ability flash (`fx/ability_view.gd`): projectiles are white-hot **HDR cores**
+(albedo 2.6,1.6,0.6) that the environment's glow pass blooms, with a soft outer shell node;
+fields get hot rim colour; pierce flashes HDR blue-white; every effect ends in a bright
+**impact pop** (alpha spike + 0.3 s fade) instead of a silent vanish. Mid-fight capture vs the
+Gloomling under Forward Mobile inspected (telegraph lane + flashes read). 60 unit tests green.
+**Released [v0.13.2-mf21](https://github.com/caspar5911/aetherhunt/releases/tag/v0.13.2-mf21)**
+(check.sh --export exit 0, APK SHA-256 `809b3fbf…fa6c` verified against the downloaded asset).
+
 ## Ink outline milestone (2026-12-02, branch `claude/feel-study`)
 Cartoon-ink outlines on every character (`bristleback_view.gd _ink_pass`, shared by `hunter.gd`):
 a `next_pass` StandardMaterial3D — unshaded, `CULL_FRONT`, `grow_amount 0.06`, flat dark ink.
