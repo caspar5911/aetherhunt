@@ -1,6 +1,14 @@
 # Status
 Updated: 2026-12-02 | Milestone: **Playable combat preview v0.2.0-mf1 released; durable progression under review/fixes; physical Android playtest pending**
 
+## Victory moment milestone (2026-12-02, branch `claude/feel-study`)
+The payoff beat (`ui/hunt_hud.gd` + `main.gd`): `monster_dead` fires a gold screen pulse through
+`fx.flash_rect`; the end screen animates in — dim fade, title ease-out slam, stats and rewards
+staged in, Hunt-again last at 0.9 s — with continuous redraw during the sequence. Captured
+mid-animation on the Mobile renderer and inspected. 77 unit tests; **Released
+[v0.15.3-mf27](https://github.com/caspar5911/aetherhunt/releases/tag/v0.15.3-mf27)** (check.sh
+--export exit 0, APK SHA-256 `3f4ce097…0d16` verified against the downloaded asset).
+
 ## Daily quests milestone (2026-12-02, branch `claude/feel-study`)
 Retention loop (`content/quests.gd` + reducer schema 3): Win 2 hunts (+3 commons), Break 2 parts
 (+1 part), Win under Today's Trial (+1 rare) — paid in the earning species, once per day, ledger
