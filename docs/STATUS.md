@@ -1,6 +1,14 @@
 # Status
 Updated: 2026-12-02 | Milestone: **Playable combat preview v0.2.0-mf1 released; durable progression under review/fixes; physical Android playtest pending**
 
+## Alpha loot milestone (2026-12-02, branch `claude/feel-study`)
+Won Alpha hunts now pay double commons and a guaranteed rare (`progression_rules.gd`: begin carries an optional
+`tier`, old payloads and old saves default to standard, unknown tiers refused at begin; content version
+`combat-2+progression-2`). Rare pickups announce with a blue RARE banner; the end screen states the bonus.
+39 unit tests (4 new). **Released
+[v0.7.1-mf9](https://github.com/caspar5911/aetherhunt/releases/tag/v0.7.1-mf9)**: full `tools/check.sh --export`
+exit 0, APK SHA-256 `5663b837…0bc0` matches the downloaded asset.
+
 ## Alpha tier milestone (2026-12-02, branch `claude/feel-study`)
 Monster tiers per the owner's "more to fight" direction: `content/monster_tiers.gd` turns any species into its
 **Alpha** variant (1.6× HP/stagger, 1.25× damage, 1.1× speed, wind-ups ×0.85 with a 0.5 s readable floor,
