@@ -280,6 +280,23 @@ func _build_advanced() -> void:
 	all.add_child(top)
 	label(top, "Settings · Developer tools", 26).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button(top, "Close", func() -> void: advanced.visible = false).custom_minimum_size.x = 140
+	# sound: one volume slider (the bank routes everything; 0 mutes)
+	var sound_row := HBoxContainer.new()
+	sound_row.add_theme_constant_override("separation", 12)
+	all.add_child(sound_row)
+	label(sound_row, "Sound", 20).custom_minimum_size.x = 110
+	var volume := HSlider.new()
+	volume.min_value = 0.0
+	volume.max_value = 1.0
+	volume.step = 0.05
+	volume.value = 0.8
+	volume.custom_minimum_size = Vector2(360, 40)
+	volume.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	volume.value_changed.connect(func(v: float) -> void:
+		var bank := get_node_or_null(^"/root/SoundBank")
+		if bank != null:
+			bank.set_volume(v))
+	sound_row.add_child(volume)
 	summary = label(all, "", 17)
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation", 28)

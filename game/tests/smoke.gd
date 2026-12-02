@@ -240,5 +240,20 @@ func _run() -> void:
 	controls.release_all()
 	_check(controls.touch_move == Vector2.ZERO and not controls.is_held(&"guard"), "release_all lets go of everything")
 
+	# sound: the bank is an autoload with the looping bed configured (headless cannot start playback:
+	# the Dummy driver has no output — the configuration is what we can verify here; a phone test hears it)
+	var bank: Node = root.get_node_or_null(^"/root/SoundBank")
+	_check(bank != null, "the SoundBank autoload is loaded")
+	if bank != null:
+		for loop_name in ["ambience", "music"]:
+			var stream: AudioStreamWAV = bank._streams[loop_name]
+			_check(stream.loop_mode == AudioStreamWAV.LOOP_FORWARD, "%s loops forward" % loop_name)
+			_check((bank._players[loop_name] as AudioStreamPlayer).stream == stream, "%s's player has its stream" % loop_name)
+		bank.play(&"hit")
+		bank.play(&"does_not_exist") # (unknown names are silently ignored)
+		bank.enabled = false
+		bank.play(&"hit") # (a disabled bank is silent)
+		bank.enabled = true
+
 	print("%d failed" % _failures.size())
 	quit(0 if _failures.is_empty() else 1)

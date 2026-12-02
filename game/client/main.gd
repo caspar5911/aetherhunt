@@ -114,9 +114,11 @@ func _ready() -> void:
 	fx.hunter = hunter
 	fx.monster_view = monster_view
 	add_child(fx)
-	sound = preload("res://client/fx/sound.gd").new()
-	sound.name = "Sound"
-	add_child(sound)
+	sound = get_node_or_null(^"/root/SoundBank")
+	if sound == null:
+		sound = preload("res://client/fx/sound.gd").new()
+		sound.name = "Sound"
+		add_child(sound)
 	fx.sound = sound
 	var ui := CanvasLayer.new()
 	ui.name = "UI"

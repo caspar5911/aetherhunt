@@ -100,3 +100,80 @@ name_seed = "click"
 write("click", noise(0.04, vol=0.35, decay=60.0, lp=0.8))
 name_seed = "roar"
 write("roar", mix(tone(85, 0.7, vol=0.75, decay=2.5, slide=-0.25), noise(0.55, vol=0.4, decay=4.0, lp=0.3)))
+
+
+# --- ambience: a slow original forest loop (seamless: fade the ends into each other) ---
+
+def ambience():
+    rng = random.Random(41)
+    dur = 16.0
+    n = int(RATE * dur)
+    out = [0.0] * n
+    # wind: slow-filtered noise, swelling and fading
+    prev = 0.0
+    swell = 0.0
+    for i in range(n):
+        t = i / RATE
+        prev += 0.02 * (rng.uniform(-1, 1) - prev)
+        swell = 0.35 + 0.3 * math.sin(2 * math.pi * t / dur * 2 + 1.0)
+        out[i] += prev * 0.16 * swell
+    # birds: occasional short chirps at fixed, seeded times
+    for start, f0, f1 in [(2.1, 2400, 2900), (6.4, 1900, 2500), (11.8, 2600, 3100), (14.2, 2100, 2600)]:
+        for i in range(int(RATE * 0.22)):
+            t = i / RATE
+            idx = int(RATE * start) + i
+            if idx >= n:
+                break
+            f = f0 + (f1 - f0) * (t / 0.22)
+            out[idx] += math.sin(2 * math.pi * f * t) * 0.05 * math.sin(math.pi * t / 0.22)
+    # crickets: a soft pulsing high tone bed
+    for i in range(n):
+        t = i / RATE
+        pulse = 0.5 + 0.5 * math.sin(2 * math.pi * 5.0 * t)
+        out[i] += math.sin(2 * math.pi * 4200 * t) * 0.012 * pulse
+    # make it loop seamlessly: crossfade the last second into the first
+    fade = int(RATE * 1.0)
+    for i in range(fade):
+        k = i / fade
+        out[i] = out[i] * k + out[n - fade + i] * (1 - k)
+    return out[: n - fade]
+
+
+name_seed = "ambience"
+write("ambience", ambience())
+
+
+# --- music: a slow original pad loop (seamless), four chords, soft sine stack ---
+
+def music():
+    rng = random.Random(7)
+    bpm = 60.0
+    bar = 4.0  # seconds per chord
+    chords = [(196.0, 246.9, 293.7), (174.6, 220.0, 261.6), (146.8, 220.0, 293.7), (164.8, 207.7, 246.9)]
+    bars = 8
+    n = int(RATE * bar * bars)
+    out = [0.0] * n
+    for b in range(bars):
+        chord = chords[b % len(chords)]
+        start = int(RATE * b * bar)
+        for i in range(int(RATE * bar)):
+            t = i / RATE
+            k = i / (RATE * bar)
+            swell = math.sin(math.pi * k)  # each chord breathes in and out
+            v = 0.0
+            for f in chord:
+                v += math.sin(2 * math.pi * f * t) / 3.0
+                v += math.sin(2 * math.pi * f * 2.001 * t) / 6.0  # a whisper of shimmer
+            idx = start + i
+            if idx < n:
+                out[idx] += v * 0.09 * swell
+    # make it loop seamlessly: crossfade the last second into the first
+    fade = int(RATE * 1.0)
+    for i in range(fade):
+        k = i / fade
+        out[i] = out[i] * k + out[n - fade + i] * (1 - k)
+    return out[: n - fade]
+
+
+name_seed = "music"
+write("music", music())
