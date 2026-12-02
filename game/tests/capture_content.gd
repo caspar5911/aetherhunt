@@ -18,10 +18,7 @@ func shot(label: String) -> void:
 	print("Saved ",path)
 
 func run() -> void:
-	root.min_size = Vector2i(1280,720)
-	root.max_size = Vector2i(1280,720)
-	root.unresizable = true
-	root.size = Vector2i(1280,720)
+	preload("res://tests/capture_setup.gd").prepare(root,Vector2i(1280,720))
 	Controls = root.get_node("Controls")
 	var menu: Node = load("res://client/launcher.tscn").instantiate()
 	root.add_child(menu)

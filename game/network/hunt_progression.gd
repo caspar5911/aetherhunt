@@ -58,7 +58,7 @@ static func scope_fits(owner: String, hunt_id: String) -> bool:
 		and (hunt_id + ":monster-1").length() <= OP_LIMIT
 
 
-func begin(id: String, species: String, weapon: String, is_training: bool = false) -> bool:
+func begin(id: String, species: String, weapon: String, is_training: bool = false, tier: String = "", trial: String = "") -> bool:
 	if not is_training and not scope_fits(String(profile.owner), id):
 		error = "invalid_scope"
 		return false
@@ -66,7 +66,7 @@ func begin(id: String, species: String, weapon: String, is_training: bool = fals
 	monster = id+":monster-1"
 	training = is_training
 	terminal = {}
-	enqueue("begin","begin",{"hunt":hunt,"monster":monster,"species":species,"weapon":weapon})
+	enqueue("begin","begin",{"hunt":hunt,"monster":monster,"species":species,"weapon":weapon,"tier":tier,"trial":trial})
 	return error.is_empty()
 
 func observe(e: Dictionary, tick: int) -> void:
@@ -80,11 +80,16 @@ func finish(result: String, tick: int) -> void:
 	if not terminal.is_empty():
 		retry()
 		return
-	terminal = {"hunt":hunt,"result":result,"ticks":maxi(1,tick),"roll":posmod(hunt.hash(),10)}
+	terminal = {"hunt":hunt,"result":result,"ticks":maxi(1,tick),"roll":posmod(hunt.hash(),10),"date":Time.get_date_string_from_system()}
 	enqueue("finish","finish",terminal.duplicate(true))
 
 func carve() -> void:
 	enqueue("carve","carve",{"hunt":hunt,"monster":monster})
+
+## Claims a daily quest's reward (content/quests.gd); the launcher shows the button.
+func claim_quest(id: String) -> void:
+	var day: String = Time.get_date_string_from_system()
+	enqueue("quest:" + day + ":" + id,"claim",{"quest":id,"date":day})
 
 func abandon(tick: int) -> void:
 	# A pending victory must commit before deciding whether the hunt is still active.

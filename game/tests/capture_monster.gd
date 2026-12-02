@@ -20,7 +20,7 @@ func shot(label: String) -> void:
 
 
 func run() -> void:
-	root.size = Vector2i(1280, 720)
+	preload("res://tests/capture_setup.gd").prepare(root,Vector2i(1280,720))
 	var world := Node3D.new()
 	root.add_child(world)
 	preload("res://client/world/clearing.gd").add_environment(world)

@@ -92,6 +92,14 @@ func _run() -> void:
 	_check(moved.x > 3.0 and absf(moved.z) < 0.6, "the stick moves the hunter right (%s)" % str(moved))
 	_check(absf(hunter.rotation.y - (-PI / 2.0)) < 0.25, "the hunter turned to face where it ran (yaw %.2f)" % hunter.rotation.y)
 
+	# touch drift under the dead zone must not move the hunter (the same filter as the gamepad stick)
+	await _frames(20) # (let the glide from the full-tilt run above finish first)
+	var still := hunter.global_position
+	controls.touch_move = Vector2(0.05, 0)
+	await _frames(30)
+	_check(hunter.global_position.distance_to(still) < 0.3, "touch drift under the dead zone does not move the hunter (%.2f m)" % hunter.global_position.distance_to(still))
+	controls.touch_move = Vector2.ZERO
+
 	# dodges go through the simulation: two, then a third is refused until a charge comes back
 	await _frames(30)
 	var before := hunter.global_position
@@ -231,6 +239,21 @@ func _run() -> void:
 	controls.press(&"guard")
 	controls.release_all()
 	_check(controls.touch_move == Vector2.ZERO and not controls.is_held(&"guard"), "release_all lets go of everything")
+
+	# sound: the bank is an autoload with the looping bed configured (headless cannot start playback:
+	# the Dummy driver has no output — the configuration is what we can verify here; a phone test hears it)
+	var bank: Node = root.get_node_or_null(^"/root/SoundBank")
+	_check(bank != null, "the SoundBank autoload is loaded")
+	if bank != null:
+		for loop_name in ["ambience", "music"]:
+			var stream: AudioStreamWAV = bank._streams[loop_name]
+			_check(stream.loop_mode == AudioStreamWAV.LOOP_FORWARD, "%s loops forward" % loop_name)
+			_check((bank._players[loop_name] as AudioStreamPlayer).stream == stream, "%s's player has its stream" % loop_name)
+		bank.play(&"hit")
+		bank.play(&"does_not_exist") # (unknown names are silently ignored)
+		bank.enabled = false
+		bank.play(&"hit") # (a disabled bank is silent)
+		bank.enabled = true
 
 	print("%d failed" % _failures.size())
 	quit(0 if _failures.is_empty() else 1)

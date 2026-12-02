@@ -12,3 +12,5 @@ Art direction: jade/celadon woodland, slate-violet shadow, ivory/gold hero armor
 4. Render game/menu/state captures and inspect; run tools/check.sh --export, validate signature/hash; document actual evidence, device limits and asset provenance.
 
 Acceptance: every listed visual area receives concrete changes; models animated without detached geometry; terrain/warnings readable; full checks succeed; honest screenshots and local APK delivered. No claim of matching a commercial art team's quality or physical phone performance without evidence.
+
+Integration ruling: discovered newer gameplay on claude/feel-study (87385d4/v0.16.1-mf30) during release audit. Merged that history into the art branch, retained all six species/four kits/Trials/quests/audio/nature content and diorama. Presentation conflicts resolved; no differences in simulation/content/network/services against that baseline. Updated preview to0.17.0-art1/code32. Expanded portraits to all ten selections and pinned HUNT footer around scrollable content. Revalidated integrated81-test game plus art regressions.

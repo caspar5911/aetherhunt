@@ -37,6 +37,8 @@ func _process(_delta: float) -> void:
 		_result = shown
 		queue_redraw()
 	if reward_text != "": queue_redraw()
+	if _result != &"" and Time.get_ticks_msec() - _result_seen_at < (won_screen_delay_ms if _result == &"won" else 0) + 1400:
+		queue_redraw() # (the end screen is animating: keep drawing)
 
 
 func _input(event: InputEvent) -> void:
@@ -84,22 +86,48 @@ func _draw() -> void:
 		_text(font, Vector2(size.x / 2.0, size.y * 0.35), "Downed: back to camp soon…", 28, Color(1, 0.6, 0.5), true)
 	# the end screen
 	if _result != &"":
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.55))
+		# (the end screen plays in: the title slams in, the stats and rewards follow, the button last —
+		# the money moment of a hunt, not a static wall of text)
+		var t: float = (Time.get_ticks_msec() - _result_seen_at - (won_screen_delay_ms if _result == &"won" else 0)) / 1000.0
+		var ease_out := func(k: float) -> float: return 1.0 - pow(clampf(1.0 - k, 0.0, 1.0), 3.0)
+		var title_a: float = 1.0 if _result == &"lost" else clampf(t / 0.35, 0.0, 1.0)
+		var dim: float = 0.55 * clampf(t / 0.4, 0.0, 1.0)
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, dim))
 		var won := _result == &"won"
-		_text(font, Vector2(size.x / 2.0, size.y * 0.38), "HUNT COMPLETE" if won else "HUNT FAILED", 54, Color(1.0, 0.85, 0.35) if won else Color(1.0, 0.45, 0.4), true)
-		var secs := int(sim.tick / 60.0)
-		var broke: Array = m.broken.keys()
-		var line := "Time %d:%02d  ·  Parts broken: %s" % [secs / 60, secs % 60, ", ".join(broke.map(func(p): return String(p).capitalize())) if not broke.is_empty() else "none"]
-		_text(font, Vector2(size.x / 2.0, size.y * 0.38 + 46.0), line, 20, Color.WHITE, true)
-		_text(font, Vector2(size.x / 2.0, size.y * 0.38 + 80.0), reward_text, 17, Color(0.8,1,0.8), true)
+		var ty: float = size.y * 0.38 - 26.0 * (1.0 - ease_out.call(title_a))
+		_text(font, Vector2(size.x / 2.0, ty), "HUNT COMPLETE" if won else "HUNT FAILED", 54,
+			Color(1.0, 0.85, 0.35, title_a) if won else Color(1.0, 0.45, 0.4, title_a), true)
+		var line_a: float = clampf((t - 0.3) / 0.3, 0.0, 1.0) if won else 1.0
+		if line_a > 0.0:
+			var secs := int(sim.tick / 60.0)
+			var broke: Array = m.broken.keys()
+			var line := "Time %d:%02d  ·  Parts broken: %s" % [secs / 60, secs % 60, ", ".join(broke.map(func(p): return String(p).capitalize())) if not broke.is_empty() else "none"]
+			_text(font, Vector2(size.x / 2.0, ty + 46.0), line, 20, Color(1, 1, 1, line_a), true)
+		var reward_a: float = clampf((t - 0.55) / 0.35, 0.0, 1.0) if won else 1.0
+		if reward_a > 0.0:
+			_text(font, Vector2(size.x / 2.0, ty + 80.0 + 10.0 * (1.0 - reward_a)), reward_text, 17, Color(0.8, 1, 0.8, reward_a), true)
+			if won and String(m.data.get("tier","")) == "alpha":
+				_text(font, Vector2(size.x / 2.0, ty + 108.0), "Alpha bonus: double commons and a rare material", 17, Color(0.55, 0.75, 1.0, reward_a), true)
+		var button_a: float = clampf((t - 0.9) / 0.3, 0.0, 1.0)
 		_restart_rect = Rect2(size.x / 2.0 - 120.0, size.y * 0.55, 240.0, 64.0)
-		draw_style_box(preload("res://client/ui/theme_kit.gd").box(Color("dfbb77"), 12, Color("f5dfb7"), 2), _restart_rect)
-		_text(font, _restart_rect.get_center() + Vector2(0, 9), "Hunt again", 26, Color(0.15, 0.1, 0.05), true)
+		if button_a > 0.0:
+			# (the restart button: a dark panel with a gold trim and gold text, not a flat gold slab)
+			draw_rect(_restart_rect, Color(0.1, 0.07, 0.04, 0.95 * button_a))
+			draw_rect(_restart_rect, Color(GOLD, button_a), false, 3.0)
+			draw_rect(_restart_rect.grow(-4.0), Color(0.95, 0.78, 0.32, 0.25 * button_a), false, 1.5)
+			_text(font, _restart_rect.get_center() + Vector2(0, 9), "Hunt again", 26, Color(GOLD, button_a), true)
+
+
+const GOLD := Color(0.95, 0.78, 0.32)
 
 
 func _bar(r: Rect2, k: float, colour: Color) -> void:
-	draw_style_box(preload("res://client/ui/theme_kit.gd").box(Color("091722"), 3, Color("51717b"), 1, 0), r.grow(2.0))
-	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(k, 0.0, 1.0), r.size.y)), colour)
+	# (MOBA-style frame: a dark well, the fill with a bright top edge for depth, a gold trim around it)
+	draw_rect(r.grow(3.0), Color(0.07, 0.05, 0.03, 0.88))
+	var w := r.size.x * clampf(k, 0.0, 1.0)
+	draw_rect(Rect2(r.position, Vector2(w, r.size.y)), colour)
+	draw_rect(Rect2(r.position, Vector2(w, 2.5)), colour.lightened(0.35))
+	draw_rect(r.grow(3.0), GOLD, false, 2.0)
 
 
 func _text(font: Font, at: Vector2, s: String, fs: int, c: Color, centred: bool) -> void:

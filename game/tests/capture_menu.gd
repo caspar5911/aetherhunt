@@ -7,7 +7,7 @@ func _initialize() -> void:
 
 
 func run() -> void:
-	root.size = Vector2i(1280, 720)
+	preload("res://tests/capture_setup.gd").prepare(root,Vector2i(1280,720))
 	var menu: Node = load("res://client/launcher.tscn").instantiate()
 	menu.profile_path = OS.get_user_data_dir().path_join("capture-menu-profile.json")
 	root.add_child(menu)

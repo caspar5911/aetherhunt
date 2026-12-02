@@ -29,9 +29,10 @@ func _ready() -> void:
 
 
 ## The stick direction from every source: keyboard/gamepad or the touch joystick, length 0..1.
+## Both go through the same dead zone and response curve (feel study docs/FEEL_STUDY.md 2.1).
 func get_move() -> Vector2:
 	var pad := Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
-	return Steering.combine(Steering.dead_zone(pad), touch_move)
+	return Steering.combine(Steering.dead_zone(pad), Steering.dead_zone(touch_move))
 
 
 func is_held(action: StringName) -> bool:

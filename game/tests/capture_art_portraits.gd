@@ -3,7 +3,7 @@ extends SceneTree
 func _initialize() -> void:
  run.call_deferred()
 func run() -> void:
- root.size = Vector2i(384,320)
+ preload("res://tests/capture_setup.gd").prepare(root,Vector2i(384,320))
  root.transparent_bg = true
  var stage := Node3D.new()
  root.add_child(stage)
@@ -34,11 +34,11 @@ func run() -> void:
  camera.make_current()
  var folder := ProjectSettings.globalize_path("res://assets/ui/portraits")
  DirAccess.make_dir_recursive_absolute(folder)
- for id in ["hunter","bristleback","moss_golem","staff"]:
+ for id in ["hunter","staff","marksman","crusher","bristleback","moss_golem","bogfrog","gloomling","emberwing","sporeling"]:
   var model: Node3D
-  if id in ["hunter","staff"]:
+  if id in ["hunter","staff","marksman","crusher"]:
    var hunter: CharacterBody3D = load("res://client/hunter/hunter.gd").new()
-   var weapon: Dictionary=preload("res://content/content_registry.gd").weapon("aether_staff" if id=="staff" else "sword_and_shield")
+   var weapon: Dictionary=preload("res://content/content_registry.gd").weapon({"hunter":"sword_and_shield","staff":"aether_staff","marksman":"marksman","crusher":"crusher"}[id])
    hunter.combat=preload("res://simulation/hunter_combat.gd").new(weapon,1)
    stage.add_child(hunter)
    hunter.set_physics_process(false)
@@ -46,16 +46,20 @@ func run() -> void:
    hunter.rotation.y=PI
    model=hunter
   else:
-   model=load("res://assets/models/aether/"+id+".glb").instantiate()
-   stage.add_child(model)
-   for n in model.find_children("*", "AnimationPlayer", true, false):
-    var player: AnimationPlayer=n
-    for a in player.get_animation_list():
-     if a.ends_with("|Idle"):
-      player.play(a)
-      player.advance(.2)
-      player.pause()
-      break
+   var entry: Dictionary = preload("res://client/monster/bristleback_view.gd").MODELS[StringName(id)]
+   var definition: Dictionary=preload("res://content/content_registry.gd").monster(id)
+   var view := preload("res://client/monster/bristleback_view.gd").new()
+   view.definition=definition
+   view.sim=preload("res://simulation/monster_sim.gd").new(definition,7,Vector2.ZERO)
+   view.sim.aware=true
+   view.sim.facing=Vector2(0,1)
+   stage.add_child(view)
+   view.scale=Vector3.ONE/float(entry.scale)
+   view.sync(0,.016)
+   view._player.advance(.2)
+   view._player.pause()
+   model=view
+  camera.size=5.5 if id=="emberwing" else (4.5 if id not in ["hunter","staff","marksman","crusher"] else 3.5)
   for i in 6:await process_frame
   await RenderingServer.frame_post_draw
   var result := root.get_texture().get_image().save_png(folder+"/"+id+".png")
@@ -63,4 +67,7 @@ func run() -> void:
   print("PORTRAIT ",id)
   model.queue_free()
   await process_frame
+ stage.queue_free()
+ for i in 6:await process_frame
+ await RenderingServer.frame_post_draw
  quit(0)

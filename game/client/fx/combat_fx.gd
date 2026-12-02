@@ -9,7 +9,13 @@ var camera: Camera3D
 var hunter: Node3D
 var monster_view: Node3D
 var flash_rect: ColorRect
+var sound: Node # (client/fx/sound.gd, set by the hunt scene: play(name) fires one of the bank's sounds)
 var _shake := 0.0
+
+
+func _sfx(name: String) -> void:
+	if sound != null:
+		sound.play(name)
 
 
 func on_sim_event(e: Dictionary) -> void:
@@ -21,16 +27,21 @@ func on_sim_event(e: Dictionary) -> void:
 			hunter.hit_stop(45)
 			monster_view.hit_stop(60)
 			_add_shake(0.05)
+			_sfx("hit")
 		&"part_broken":
 			var at := Vector3(e.at.x, 1.8, e.at.y)
 			_sparks(at, Color(1.0, 0.95, 0.8), 22)
-			_banner(at + Vector3(0, 1.2, 0), {&"tusks": "Tusks broken!", &"mane": "Mane broken!"}.get(e.part, "Part broken!"), Color(1.0, 0.8, 0.3))
-			hunter.hit_stop(90)
-			monster_view.hit_stop(120)
+			var names := {&"tusks": "Tusks broken!", &"mane": "Mane broken!", &"horns": "Horns broken!",
+				&"eyes": "Eyes popped!", &"wings": "Wing torn!", &"cap": "Cap split!", &"frills": "Frills wilted!"}
+			_banner(at + Vector3(0, 1.2, 0), names.get(e.part, "%s broken!" % String(e.part).capitalize()), Color(1.0, 0.8, 0.3))
+			hunter.hit_stop(100)
+			monster_view.hit_stop(110)
 			_add_shake(0.25)
+			_sfx("break")
 		&"noticed":
 			_banner(monster_view.global_position + Vector3(0, 4.4, 0), "It noticed you!", Color(1.0, 0.7, 0.4))
 			_add_shake(0.3)
+			_sfx("roar")
 		&"fleeing":
 			_banner(monster_view.global_position + Vector3(0, 4.4, 0), "It's fleeing to its nest!", Color(1.0, 0.9, 0.5))
 		&"resting":
@@ -50,15 +61,19 @@ func on_sim_event(e: Dictionary) -> void:
 			_banner(monster_view.global_position + Vector3(0, 4.0, 0), "Interrupted!", Color(0.6, 0.9, 1.0))
 		&"perfect_dodge", &"perfect_guard":
 			_banner(hunter.global_position + Vector3(0, 2.6, 0), "Perfect!", Color(1.0, 0.95, 0.6))
+			_sfx("perfect")
 			if e.type == &"perfect_guard":
 				_sparks(hunter.global_position + Vector3(0, 1.2, 0) - hunter.global_transform.basis.z * 0.6, Color(0.8, 0.95, 1.0), 12)
 				monster_view.hit_stop(90)
 		&"hit":
 			_add_shake(0.35)
 			_edge_flash(Color(1.0, 0.1, 0.05, 0.35))
+			_sfx("hurt")
 		&"guarded":
 			_add_shake(0.12)
+			_number(hunter.global_position + Vector3(0, 1.4, 0), int(round(e.damage)), Color(0.78, 0.8, 0.85), false) # (a small grey number: blocked)
 			_sparks(hunter.global_position + Vector3(0, 1.2, 0) - hunter.global_transform.basis.z * 0.6, Color(0.85, 0.9, 1.0), 7)
+			_sfx("guard")
 		&"strike":
 			if e.move in [&"chain", &"cleave"]:
 				_slash(hunter.global_position + Vector3(0, 1.0, 0), hunter.rotation.y)
@@ -69,8 +84,30 @@ func on_sim_event(e: Dictionary) -> void:
 				_sparks(at + Vector3(0, 0.6, 0), Color(1.0, 0.85, 0.45), 26)
 				_banner(at + Vector3(0, 3.0, 0), "Bulwark Slam!", Color(1.0, 0.82, 0.35))
 				_add_shake(0.6)
-				hunter.hit_stop(120)
-				monster_view.hit_stop(160)
+				hunter.hit_stop(110)
+				monster_view.hit_stop(130)
+				_sfx("ult")
+			elif e.move == &"quake_slam":
+				# (the Crusher's Quake Slam: the ground breaks — ring, dust, and the screen shakes)
+				var c: Vector2 = e.shape.centre
+				var at := Vector3(c.x, 0.25, c.y)
+				_shockwave(at, float(e.shape.radius))
+				_dust(at, float(e.shape.radius))
+				_add_shake(0.55)
+				hunter.hit_stop(95)
+				monster_view.hit_stop(115)
+				_sfx("ult")
+			elif e.move == &"meteor_drop":
+				# (the mark: the meteor falls while the delay ticks — it lands with a blast)
+				var c: Vector2 = e.shape.centre
+				_meteor(Vector3(c.x, 0.25, c.y), float(e.definition.delay_ticks) / 60.0, float(e.definition.radius))
+			elif e.move == &"hammer_vault":
+				# (the vault lands: a puff of dust where the hammer hits)
+				_dust(Vector3(e.shape.centre.x, 0.2, e.shape.centre.y), 1.8)
+				_add_shake(0.3)
+			elif e.move == &"chain" and int(e.definition.get("step", 0)) == 2:
+				# (Sunder, the chain finisher: enough weight to kick dust)
+				_dust(Vector3(e.shape.centre.x, 0.2, e.shape.centre.y), 1.4)
 		&"shield_absorbed":
 			_sparks(hunter.global_position + Vector3(0, 1.2, 0), Color(0.6, 0.85, 1.0), 10)
 		&"attack_active":
@@ -83,7 +120,7 @@ func _process(delta: float) -> void:
 		var s := _shake * shake_strength
 		camera.h_offset = randf_range(-s, s) * 0.5
 		camera.v_offset = randf_range(-s, s) * 0.5
-		_shake = maxf(0.0, _shake - delta * 2.5)
+		_shake = maxf(0.0, _shake - delta * 3.0)
 	elif camera:
 		camera.h_offset = 0.0
 		camera.v_offset = 0.0
@@ -112,7 +149,7 @@ func _shockwave(at: Vector3, radius: float) -> void:
 
 
 func _add_shake(amount: float) -> void:
-	_shake = minf(0.6, _shake + amount)
+	_shake = minf(0.35, _shake + amount) # (capped: a big slam shakes, it never jars)
 
 
 func _number(at: Vector3, value: int, colour: Color, big: bool) -> void:
@@ -126,7 +163,9 @@ func _number(at: Vector3, value: int, colour: Color, big: bool) -> void:
 	l.pixel_size = 0.006
 	add_child(l)
 	l.global_position = at + Vector3(randf_range(-0.4, 0.4), 0, randf_range(-0.4, 0.4))
+	l.scale = Vector3.ONE * 0.5 # (a spawn pop: it snaps up to size, so the number is read at a glance)
 	var tw := l.create_tween().set_parallel()
+	tw.tween_property(l, ^"scale", Vector3.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(l, ^"global_position:y", at.y + 1.2, 0.6).set_ease(Tween.EASE_OUT)
 	tw.tween_property(l, ^"modulate:a", 0.0, 0.6).set_delay(0.25)
 	tw.chain().tween_callback(l.queue_free)
@@ -169,6 +208,71 @@ func _sparks(at: Vector3, colour: Color, count: int) -> void:
 		tw.tween_property(s, ^"global_position", at + dir, 0.25).set_ease(Tween.EASE_OUT)
 		tw.tween_property(s, ^"scale", Vector3.ONE * 0.1, 0.25)
 		tw.chain().tween_callback(s.queue_free)
+
+
+func _dust(at: Vector3, radius: float) -> void:
+	# (ground dust kicked up by a heavy impact: puffs that linger, drift up and fade slowly —
+	# heavier than sparks, so the blow reads as weight)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.72, 0.64, 0.52, 0.55)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.28
+	mesh.height = 0.56
+	for i in 10:
+		var puff := MeshInstance3D.new()
+		puff.mesh = mesh
+		puff.material_override = m
+		add_child(puff)
+		var spread := Vector3(randf_range(-1, 1), 0.0, randf_range(-1, 1)).normalized() * radius * randf_range(0.15, 0.8)
+		puff.global_position = at + spread + Vector3(0, 0.25, 0)
+		var grow := randf_range(1.6, 2.6)
+		var tw := puff.create_tween().set_parallel()
+		tw.tween_property(puff, ^"global_position", puff.global_position + Vector3(spread.x * 0.4, randf_range(0.7, 1.4), spread.z * 0.4), 0.9).set_ease(Tween.EASE_OUT)
+		tw.tween_property(puff, ^"scale", Vector3.ONE * grow, 0.9).set_ease(Tween.EASE_OUT)
+		tw.tween_property(m, ^"albedo_color:a", 0.0, 0.9).set_ease(Tween.EASE_IN)
+		tw.chain().tween_callback(puff.queue_free)
+
+
+func _meteor(at: Vector3, delay: float, radius: float) -> void:
+	# (Meteor Drop: a burning core falls from the sky for exactly the delay the sim granted,
+	# then bursts — embers, dust, ring — so the blast lands when the damage does)
+	var core := MeshInstance3D.new()
+	var ball := SphereMesh.new()
+	ball.radius = 0.45
+	ball.height = 0.9
+	core.mesh = ball
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(1.0, 0.55, 0.15)
+	m.emission_enabled = true
+	m.emission = Color(1.0, 0.5, 0.1)
+	m.emission_energy_multiplier = 2.4
+	core.material_override = m
+	add_child(core)
+	var tail := MeshInstance3D.new()
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.38
+	cone.bottom_radius = 0.05
+	cone.height = 2.2
+	tail.mesh = cone
+	var tm := StandardMaterial3D.new()
+	tm.albedo_color = Color(1.0, 0.65, 0.2, 0.45)
+	tm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	tm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	tail.material_override = tm
+	tail.position = Vector3(0, 1.35, 0) # (the trail streams behind, up toward the sky)
+	core.add_child(tail)
+	core.global_position = at + Vector3(0.8, 9.0, -0.6) # (comes in on a slight angle: falling, not dropped)
+	var tw := core.create_tween()
+	tw.tween_property(core, ^"global_position", at, delay).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_callback(func() -> void:
+		core.queue_free()
+		_sparks(at + Vector3(0, 0.8, 0), Color(1.0, 0.6, 0.2), 30)
+		_dust(at, radius)
+		_shockwave(at, radius)
+		_add_shake(0.7)
+		_sfx("ult"))
 
 
 func _edge_flash(c: Color) -> void:

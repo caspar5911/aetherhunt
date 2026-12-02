@@ -1,11 +1,265 @@
 # Status
 
 ## Graphics redesign (2026-12-03, codex/forest-art-pass)
-Owner requested the full current-slice redesign after clarifying that the initial pass was partial. See `superpowers/plans/2026-12-03-graphics-redesign.md` and `GRAPHICS_REDESIGN_REPORT.md`. Hunter costume/weapons, both monsters, both worlds, scenery, menus/HUD/controls and combat effects now use one original aether-forest direction. Model motion, break/armor-regrow and staff silhouette checks pass. Actual Compatibility and Mobile Vulkan captures inspected; independent review found no remaining Important issues after fixes. Final combined check/export is in progress; version 0.6.0-art1/code8. Physical Android validation remains pending.
+Owner requested the full current-slice redesign after clarifying that the initial pass was partial. See `superpowers/plans/2026-12-03-graphics-redesign.md` and `GRAPHICS_REDESIGN_REPORT.md`. Hunter costume/weapons, both monsters, both worlds, scenery, menus/HUD/controls and combat effects now use one original aether-forest direction. Model motion, break/armor-regrow and staff silhouette checks pass. Actual Compatibility and Mobile Vulkan captures inspected; independent review found no remaining Important issues after fixes. Integrated newer `claude/feel-study` baseline 87385d4 (v0.16.1-mf30), preserving six species/four weapons, Trials/quests and all progression. Integrated full check/export passes; release preview version 0.17.0-art1/code32. Physical Android validation remains pending.
 
 ## Visual improvement pass (2026-12-02, codex/forest-art-pass)
 Owner requested improved characters, map, fields and monsters against Mobile Legends quality. Current pass adds continuous noise-varied moss/earth surfaces, rounded paths, instanced grass and flowers, fuller tree silhouettes, exterior rune waystones, matte/rim character materials and shield/head ornament detail. Existing animation rigs and simulation are preserved. Actual forest captures and both monster animation capture sets inspected using Compatibility/llvmpipe. First complete tools/check.sh passed; final export/check results are recorded in ART_PASS_REPORT.md. This remains prototype art, not Mobile Legends production quality; bespoke models, authored terrain transitions, animation polish and physical Android testing remain.
 Updated: 2026-12-02 | Milestone: **Playable combat preview v0.2.0-mf1 released; durable progression under review/fixes; physical Android playtest pending**
+
+## World beauty pass milestone (2026-12-02, branch `claude/feel-study`)
+The greybox forest (cone trees, sphere rocks) replaced with 11 Quaternius Ultimate Nature Pack
+models (CC0, pack zip SHA-256 `92daf8b5…ee09` recorded in ASSET_LICENSES): three tree variants
+scaled ×1.9 to a 5–6 m forest wall, three rock variants on the existing collision spheres, a
+26-bush thicket ring inside the tree line, real plants and flowers scattered among the tufts
+(`clearing.gd`). The menu diorama shares the scene and inherits it. Capture inspected. 81 unit
+tests; **Released
+[v0.16.1-mf30](https://github.com/caspar5911/aetherhunt/releases/tag/v0.16.1-mf30)** (check.sh
+--export exit 0, APK SHA-256 `2a1d3d60…c37b` verified against the downloaded asset).
+
+## Crusher milestone (2026-12-02, branch `claude/feel-study`)
+Fourth weapon kit (`content/crusher.gd`): the heavy archetype — slowest swings (0.34–0.50 s wind-ups),
+biggest stagger (chain 52 / Quake Slam 90 / Meteor Drop 220), most HP (180), no guard. Meteor Drop
+falls for the sim's exact delay_ticks then bursts on the damage tick. Heavy-impact VFX in
+`combat_fx.gd`: `_dust` (lingering puffs) and `_meteor` (burning core + trail, burst timed to the
+strike); Quake Slam, Hammer Vault and Sunder kick dust. Hammer prop built from the model's sword node
+(haft + steel head, original geometry). Registry, gear recipes and launcher picker now cover 4 kits.
+Bot gates: careless loses / skilled wins on the Bristleback, 4 staggers per hunt. Meteor verified by
+mid-fall + impact captures (both inspected). 81 unit tests; **Released
+[v0.16.0-mf29](https://github.com/caspar5911/aetherhunt/releases/tag/v0.16.0-mf29)** (check.sh
+--export exit 0, APK SHA-256 `9a7ca2c7…cc2e` verified against the downloaded asset).
+
+## Part-break drama milestone (2026-12-02, branch `claude/feel-study`)
+Every species reacts to a break (`bristleback_view.gd`): the Emberwing's torn wing **sags the hover
+40%** (verified by before/after captures at unprojected screen positions — the monster visibly
+drops), the Sporeling's split cap darkens the body and lists it (roll 0.12), tusks/mane/horns/eyes
+keep their effects; break banners name every part across species (`combat_fx.gd` names table).
+77 unit tests; **Released
+[v0.15.4-mf28](https://github.com/caspar5911/aetherhunt/releases/tag/v0.15.4-mf28)** (check.sh
+--export exit 0, APK SHA-256 `9ecf83c3…fb28` verified against the downloaded asset).
+
+## Victory moment milestone (2026-12-02, branch `claude/feel-study`)
+The payoff beat (`ui/hunt_hud.gd` + `main.gd`): `monster_dead` fires a gold screen pulse through
+`fx.flash_rect`; the end screen animates in — dim fade, title ease-out slam, stats and rewards
+staged in, Hunt-again last at 0.9 s — with continuous redraw during the sequence. Captured
+mid-animation on the Mobile renderer and inspected. 77 unit tests; **Released
+[v0.15.3-mf27](https://github.com/caspar5911/aetherhunt/releases/tag/v0.15.3-mf27)** (check.sh
+--export exit 0, APK SHA-256 `3f4ce097…0d16` verified against the downloaded asset).
+
+## Daily quests milestone (2026-12-02, branch `claude/feel-study`)
+Retention loop (`content/quests.gd` + reducer schema 3): Win 2 hunts (+3 commons), Break 2 parts
+(+1 part), Win under Today's Trial (+1 rare) — paid in the earning species, once per day, ledger
+replay-safe. Finish carries an optional `date` (legacy undated payloads still finish, count for no
+day); v1/v2 migrations fill empty quests (v1 also erases stray `quests` — caught by the v1 migration
+test). **The authority integration caught the stale server schema check**
+(`services/progression/store.py` accepted only schema 2) — fixed to accept 2 and 3, exactly the
+AGENTS.md same-change server-validation rule. Launcher: quest rows with progress + Claim.
+77 unit tests (5 new). **Released
+[v0.15.2-mf26](https://github.com/caspar5911/aetherhunt/releases/tag/v0.15.2-mf26)** (check.sh
+--export exit 0, APK SHA-256 `55fd0446…1228` verified against the downloaded asset).
+
+## First-hunt coach milestone (2026-12-02, branch `claude/feel-study`)
+Onboarding (`client/ui/coach.gd`): a gold banner + progress dots walking a zero-win hunter through
+move → attack → dodge → aim a skill → grab loot; each hint clears on the real action (motion polled,
+strike/dodge/skill from sim events, loot from the collect signal); hidden once wins ≥ 1. Step machine
+pure and unit-tested; `e.move is Dictionary` guard found by the p1 regression suite; the coach tests
+now free their Controls (leak tripped `checked_godot`). 72 unit tests. **Released
+[v0.15.1-mf25](https://github.com/caspar5911/aetherhunt/releases/tag/v0.15.1-mf25)** (check.sh
+--export exit 0, APK SHA-256 `3c56a697…035e` verified against the downloaded asset).
+
+## Sporeling milestone (2026-12-02, branch `claude/feel-study`)
+Sixth species: the **Sporeling** (`content/sporeling.gd`: Cap Slam arc, Spore Cloud chill zone at
+the farthest hunter, Gob Lob reaching 16.5 m so a kiting marksman cannot camp beyond it; breakable
+cap + frills), CC0 Quaternius Mushroom King (`poly.pizza/m/grnFTziU8u`, 43 bones, dino-rig animation
+names, tinted moss-green). The `rot` essence (cleave cooldown ×0.8), `RANK_GATES` sporeling=5.
+Honest tuning: the careless bot won twice during tuning (tank too soft; marksman camped beyond the
+lob's original 14 m) — damage/pace/lob-reach raised until the gates held on sword (seeds 7/42) and
+marksman (seed 7). 69 unit tests (4 new). **Released
+[v0.15.0-mf24](https://github.com/caspar5911/aetherhunt/releases/tag/v0.15.0-mf24)** (check.sh
+--export exit 0, APK SHA-256 `a0aef3f4…ec04` verified against the downloaded asset).
+
+## Today's Trial milestone (2026-12-02, branch `claude/feel-study`)
+Daily comeback hook (`content/trials.gd`): three date-seeded modifiers — Swift (speed ×1.2,
++2 commons), Armored (HP ×1.15, stagger ×1.5, +1 rare), Wary (notice ×1.6, +1 part);
+`for_date()` deterministic. Reducer: begin carries optional `trial` (migration fills `""`,
+old payloads work, unknown refused), win pays the bonus, hunt records validated.
+Launcher: gold TODAY'S TRIAL card starting the trial hunt; practice plain. Bot harness `trial=`.
+Skilled bot won under armored (134.6 s) and swift (104.6 s). 65 unit tests (5 new). **Released
+[v0.14.0-mf23](https://github.com/caspar5911/aetherhunt/releases/tag/v0.14.0-mf23)** (check.sh
+--export exit 0, APK SHA-256 `bc0b7c12…c29a` verified against the downloaded asset).
+
+## Menu diorama milestone (2026-12-02, branch `claude/feel-study`)
+Living title screen (`launcher.gd _build_diorama`): the real clearing renders in a SubViewport
+behind the menu UI, camera slowly orbiting (9 m radius, 15 m up, −62°, one lap ≈2 min) under a
+0.18-alpha veil. Framing tuned by capture under Forward Mobile (started inside the treeline).
+60 unit tests green; check.sh exit 0. **Released
+[v0.13.3-mf22](https://github.com/caspar5911/aetherhunt/releases/tag/v0.13.3-mf22)** (check.sh
+--export exit 0, APK SHA-256 `2fde705c…3ff6` verified against the downloaded asset).
+
+## Ability VFX milestone (2026-12-02, branch `claude/feel-study`)
+ML-style ability flash (`fx/ability_view.gd`): projectiles are white-hot **HDR cores**
+(albedo 2.6,1.6,0.6) that the environment's glow pass blooms, with a soft outer shell node;
+fields get hot rim colour; pierce flashes HDR blue-white; every effect ends in a bright
+**impact pop** (alpha spike + 0.3 s fade) instead of a silent vanish. Mid-fight capture vs the
+Gloomling under Forward Mobile inspected (telegraph lane + flashes read). 60 unit tests green.
+**Released [v0.13.2-mf21](https://github.com/caspar5911/aetherhunt/releases/tag/v0.13.2-mf21)**
+(check.sh --export exit 0, APK SHA-256 `809b3fbf…fa6c` verified against the downloaded asset).
+
+## Ink outline milestone (2026-12-02, branch `claude/feel-study`)
+Cartoon-ink outlines on every character (`bristleback_view.gd _ink_pass`, shared by `hunter.gd`):
+a `next_pass` StandardMaterial3D — unshaded, `CULL_FRONT`, `grow_amount 0.06`, flat dark ink.
+Renderer findings recorded: `grow` renders on **Mobile/Vulkan** (what Android ships) but draws
+nothing under desktop Compatibility/llvmpipe; a custom vertex-displacement shader that works on
+static meshes **blacks out the scene on skinned meshes** under Compatibility. All future captures
+must use `--rendering-method mobile --rendering-driver vulkan` (lavapipe) — the same renderer
+phones use. Verified: clean ink on the Alpha Bristleback's horn/claw/back and the hunter at game
+distance. 60 unit tests green. **Released
+[v0.13.1-mf20](https://github.com/caspar5911/aetherhunt/releases/tag/v0.13.1-mf20)** (check.sh
+--export exit 0, APK SHA-256 `58c53b0c…9094` verified against the downloaded asset).
+
+## Marksman milestone (2026-12-02, branch `claude/feel-study`)
+Third weapon kit: the **Marksman** (`content/marksman.gd`) — the owner's Layla-style request, built
+clean-room (original CC0 assets only; the owner asked to copy Mobile Legends' Layla and was declined).
+Rifle chain at 14 m (longest reach; tuned down from 16 m after the careless bot **won** by kiting seed 7),
+Implosive Round (burn field), Piercing Round, Longshot Cannon (delayed ultimate), no guard, 130 HP,
+Roll dodge. Model: Quaternius Animated Woman + Sniper Rifle (CC0, licensed with checksums; the rifle asset
+has an internal ×100 node — 7.24 m as loaded, scaled to ~1.1 m on Wrist.R). Geometry `gun` shares the
+staff's gun-animation handling. `WEAPON_IDS`, marksman gear recipes per species, bot harness `weapon=` arg.
+Balance: careless lost / skilled won on Bristleback (seeds 7/42) and Gloomling (seed 7). 60 unit tests
+(6 new). **Released [v0.13.0-mf19](https://github.com/caspar5911/aetherhunt/releases/tag/v0.13.0-mf19)**
+(check.sh --export exit 0, APK SHA-256 `62acbeeb…3984` verified against the downloaded asset).
+
+## Menu scroll fix (2026-12-02, owner report from a real phone)
+The owner's phone cut off the bottom of the menu (HUNT unreachable): the loadout column's minimum height
+(822 px) outgrew the 720 px design viewport once 5 species were listed. Fix: the home page is wrapped in a
+ScrollContainer (vertical only), tier-card blurbs shortened, cards 96→84 px. Verified at 744×340: the scroll
+bar appears and the page scrolls; capture `build/verification/menu-phone.png` inspected. Shipped in
+v0.13.0-mf19.
+
+## Style pass milestone (2026-12-02, branch `claude/feel-study`)
+MOBA-grade presentation, studied from official Mobile Legends screenshots (observation only; all assets
+original — clean-room). Rim light (`rim 0.7, rim_tint 0.55`) on every monster material
+(`bristleback_view.gd`) and hunter material (`hunter.gd`); soft glow (`glow_intensity 0.55, hdr_threshold
+1.05`) in `clearing.gd add_environment`; hunt HUD bars as dark wells with bright top edge + gold frame and
+a dark/gold "Hunt again" panel (`ui/hunt_hud.gd`); seeded grass patches (`clearing.gd _grass_patches`);
+centre-focus vignette (`main.gd _vignette_texture`, modulate alpha 0.55). Captures inspected:
+`build/verification/style-closeup.png` (rim-lit Alpha, gold bars). **Released
+[v0.12.1-mf18](https://github.com/caspar5911/aetherhunt/releases/tag/v0.12.1-mf18)** (check.sh --export exit 0,
+APK SHA-256 `20c11bc9…5ebf` verified against the downloaded asset).
+
+## Emberwing milestone (2026-12-02, branch `claude/feel-study`)
+Fifth species: the **Emberwing** (`content/emberwing.gd`: Wing Slap, Fire Bomb lobbed at the farthest hunter,
+Dive lane that chains ×2 in rage; breakable horns + wings), CC0 Quaternius Dragon (`poly.pizza/m/3rUm1cN3yp`,
+tinted ember-red, `WYVERN_ANIMS` flyer map + a 2.2 m `hover` that ends on death). Emberwing loot ids, the
+`kindle` essence (per_damage ×1.25), `RANK_GATES` emberwing=4. Bots: careless lost 95.5/94.4 s, skilled won
+134.7/143.5 s (seeds 7/42). 57 unit tests (4 new). **Released
+[v0.12.0-mf17](https://github.com/caspar5911/aetherhunt/releases/tag/v0.12.0-mf17)** (check.sh --export exit 0,
+APK SHA-256 `d7b2320f…d3b5` verified against the downloaded asset). Asset-fetching note: poly.pizza model pages
+expose the direct `static.poly.pizza/<uuid>.glb` URL to curl with a browser User-Agent (the page HTML embeds it);
+some pack models (Cactoro) ship with a reduced 4-bone rig — inspect before committing to one.
+
+## Gloomling milestone (2026-12-02, branch `claude/feel-study`)
+Fourth species: the **Gloomling** (`content/gloomling.gd`: Claw Rake, Cackle Slam, Shadow Lunge lane that
+chains ×3 in rage; breakable horns + tail), CC0 Quaternius Blue Demon (`poly.pizza/m/S7jYW6Amye`, tinted
+ice-blue with code-built horns). Gloomling loot ids, the `spite` essence (perfects charge the ultimate ×1.5),
+`RANK_GATES` gloomling=3. Registry sector validation needs `radius_broken` on every sector (the Gloomling's
+swipe carries it unchanged). Bots: careless lost 95.7/95.0 s, skilled won 95.9/105.7 s (seeds 7/42).
+53 unit tests (4 new). **Released
+[v0.11.0-mf16](https://github.com/caspar5911/aetherhunt/releases/tag/v0.11.0-mf16)** (check.sh --export exit 0,
+APK SHA-256 `4bb2b22d…74af` verified against the downloaded asset).
+
+## Elder tier milestone (2026-12-02, branch `claude/feel-study`)
+Third difficulty above Alpha: Elder = 2.0× HP, 1.8× stagger, 1.5× damage, 1.2× speed, wind-ups ×0.75 with the
+0.5 s floor, shorter rests, purple tint; gated at **5 wins** (`Registry.TIER_GATES`, enforced by the reducer;
+Elder wins pay triple commons + 2 rares). First tuning was 2.4× HP and outlasted the skilled bot's 300 s window
+— retuned to 2.0×, bots then green (skilled won 245 s, careless lost ~70 s, seeds 7/42). Launcher now shows
+three tier cards with generic win-count unlocks. 49 unit tests (3 new). **Released
+[v0.10.0-mf15](https://github.com/caspar5911/aetherhunt/releases/tag/v0.10.0-mf15)** (check.sh --export exit 0,
+APK SHA-256 `c47d82c3…fcc9` verified against the downloaded asset).
+
+## Ambience + music milestone (2026-12-02, branch `claude/feel-study`)
+The looping bed: a 15 s forest ambience (wind, seeded bird chirps, crickets) and a 31 s slow four-chord pad
+loop, both original procedural audio from `tools/make_sfx.py`, crossfaded for seamless loops (~2 MB total).
+`client/fx/sound.gd` autoplays them only where a real audio device exists (headless runs cannot hear audio and
+leaked playback objects at exit, so headless stays silent by design); `set_volume(0..1)` drives the Master bus
+(mute at 0); the launcher's Settings panel has a Sound slider. 46 unit tests (loop configuration, bus wiring).
+**Released [v0.9.1-mf14](https://github.com/caspar5911/aetherhunt/releases/tag/v0.9.1-mf14)** (check.sh
+--export exit 0, APK SHA-256 `75873acc…078f` verified against the downloaded asset). Gotcha for future audio
+work: in headless `-s` runs, started AudioStreamPlayer playbacks leak at exit — never autoplay in headless.
+
+## Sound pass (2026-12-02, branch `claude/feel-study`)
+All 14 SFX are **original procedural audio** generated by the checked-in `tools/make_sfx.py` (sine/noise +
+envelopes, mono 22 kHz, ~160 KB; licence register lists them as original). `client/fx/sound.gd` is a pooled
+bank (polyphony 3, pitch jitter, per-sound dB mix, Dummy-driver safe); wired into combat events, swings/dodges,
+loot pickups (rare chime), notice roar and won/lost stings. 45 unit tests (2 new: every stream loads+plays).
+**Released [v0.9.0-mf13](https://github.com/caspar5911/aetherhunt/releases/tag/v0.9.0-mf13)** (check.sh
+--export exit 0, APK SHA-256 `5a7ab9fb…a35f` verified against the downloaded asset). The mix is untested by
+ears: first phone feedback should tune LEVELS. Music/ambience still missing (next sound step).
+
+## Beauty pass 2 (2026-12-02, branch `claude/feel-study`)
+Forest-floor undergrowth: ferns, tufts and mushrooms on the Emerald Forest's walkable ground (three MultiMesh
+draw calls, seeded, clear of camp/nest, no collision; `client/world/forest_view.gd _floor_decor()`), inspected
+in the meadow and Fern Hollow captures. **Released
+[v0.8.2-mf12](https://github.com/caspar5911/aetherhunt/releases/tag/v0.8.2-mf12)** (check.sh --export exit 0,
+APK SHA-256 `682c465c…1b41` verified against the downloaded asset). adb lists no device: the physical playtest
+is still pending owner action.
+
+## Beauty pass 1 (2026-12-02, branch `claude/feel-study`) — owner asked to "make the game beautiful like Mobile Legends"
+Owner direction: make the game beautiful, Mobile-Legends-like (clean-room: only visual-quality bar, nothing copied).
+Step 1 shipped: a living meadow in the clearing — seeded grass tufts + flower dots, two MultiMesh draw calls,
+clear of rocks/mud/camp (`client/world/clearing.gd _decor()`); inspected captures. **Released
+[v0.8.1-mf11](https://github.com/caspar5911/aetherhunt/releases/tag/v0.8.1-mf11)** (check.sh --export exit 0,
+APK SHA-256 `cb4b2234…d812` verified against the downloaded asset). Beauty backlog next: forest floor variety,
+hit/victory effects, UI polish, monster idle life, then a phone test for the real quality bar.
+
+## Bogfrog milestone (2026-12-02, branch `claude/feel-study`)
+Third species: the **Bogfrog** (`content/bogfrog.gd`: Tongue Lash with breakable throat, Hop Slam, Hop Lunge
+lane that chains ×3 in rage; breakable eyes), CC0 Quaternius Frog model (`poly.pizza/m/37wofOCOzG`, same rig as
+the shipped models, checksum-verified against the previous asset run; model tint now replaces the texture).
+Recipes, bogfrog loot ids, the `bounce` essence and `RANK_GATES` (Bogfrog after 2 wins, generic launcher
+message). Bots: careless lost 98.0/96.2 s, skilled won 101.6/105.9 s (seeds 7/42). 43 unit tests (4 new).
+**Released [v0.8.0-mf10](https://github.com/caspar5911/aetherhunt/releases/tag/v0.8.0-mf10)**: full
+`tools/check.sh --export` exit 0, APK SHA-256 `29f9150c…4ae5` matches the downloaded asset.
+
+## Alpha loot milestone (2026-12-02, branch `claude/feel-study`)
+Won Alpha hunts now pay double commons and a guaranteed rare (`progression_rules.gd`: begin carries an optional
+`tier`, old payloads and old saves default to standard, unknown tiers refused at begin; content version
+`combat-2+progression-2`). Rare pickups announce with a blue RARE banner; the end screen states the bonus.
+39 unit tests (4 new). **Released
+[v0.7.1-mf9](https://github.com/caspar5911/aetherhunt/releases/tag/v0.7.1-mf9)**: full `tools/check.sh --export`
+exit 0, APK SHA-256 `5663b837…0bc0` matches the downloaded asset.
+
+## Alpha tier milestone (2026-12-02, branch `claude/feel-study`)
+Monster tiers per the owner's "more to fight" direction: `content/monster_tiers.gd` turns any species into its
+**Alpha** variant (1.6× HP/stagger, 1.25× damage, 1.1× speed, wind-ups ×0.85 with a 0.5 s readable floor,
+shorter rests; deterministic pure data, species id unchanged so progression/saves/models keep working). Chosen
+on the home screen (Standard/Alpha, Alpha unlocks with a win), tinted rust-red in the view. Bots: careless lost
+faster (81 s), skilled still won (218 s); a seed-7 Alpha bot line is in check.sh. 35 unit tests (4 new).
+**Released [v0.7.0-mf8](https://github.com/caspar5911/aetherhunt/releases/tag/v0.7.0-mf8)**: full
+`tools/check.sh --export` exit 0, APK SHA-256 `57242cf8…664c` matches the downloaded asset.
+
+## Feel pass (2026-12-02, branch `claude/feel-study` from `claude/mechanics-foundation`)
+A clean-room feel study (`docs/FEEL_STUDY.md`: mobile-MOBA combat-feel targets observed from public gameplay
+knowledge, a gap table against Aetherhunt's current values, no copyrighted material) drove three commits:
+- **Stick**: dead zone 0.15 hard cut → 0.14 zone with a smoothstep ramp, full tilt at 0.85 of travel; the touch
+  stick now goes through the same filter as the gamepad stick (touch drift no longer moves the hunter).
+- **Chain buffering**: a tap during a chain wind-up queues the next swing (mashing never drops taps); buffered
+  presses expire after 0.5 s (`kit.chain_buffer`).
+- **Client polish**: cancel spot 0.62→0.8 attack-diameters; tap-vs-drag threshold scales with screen
+  (3% of short edge, 14–40 px); skill-ready rim flash (0.4 s); part-break hit-stop 90/120→100/110 ms; ult
+  120/160→110/130 ms; shake capped 0.6→0.35, decay 2.5→3.0/s; damage numbers pop on spawn; guarded hits show a
+  small grey number.
+Verification: `tools/check.sh` exit 0 (31 unit tests incl. 4 new RED→GREEN, smoke incl. a new touch-drift
+check, scene checks, seed-7 bots clearing+forest); five-seed bots: careless lost all, skilled won all in
+97–132 s, no faints; captures `build/verification/02-ultimate-aim.png` and `04-ultimate-slam-shield.png`
+inspected (bigger ✕, damage-number pop, shockwave intact). No phone test happened (no device attached).
+
+**Released [v0.6.0-mf7](https://github.com/caspar5911/aetherhunt/releases/tag/v0.6.0-mf7)** (pre-release, tag on
+`ec2c7ac`): full `tools/check.sh --export` exit 0; APK 29,729,761 bytes, arm64-v8a, debug-signed (v2/v3 verified),
+SHA-256 `64235974361eaaab325464143c3b7751bf79f116406bb830b055875459d156c5` — the downloaded GitHub asset matches.
+Copy left at `Desktop/Aetherhunt-v0.6.0-mf7-debug.apk`. Owner rule from now on: publish a checked pre-release at
+every finished milestone.
+
 
 ## Owner direction (2026-12-02): combat first
 "This game is about killing and collecting loot and upgrading and repeating; the fun part is the combat; only take

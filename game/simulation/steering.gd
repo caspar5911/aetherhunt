@@ -19,9 +19,15 @@ static func combine(a: Vector2, b: Vector2) -> Vector2:
 	return (a if a.length() >= b.length() else b).limit_length(1.0)
 
 
-## A dead zone with rescaling: tiny thumb drift is ignored, but full tilt is still full speed.
-static func dead_zone(v: Vector2, zone: float = 0.15) -> Vector2:
+## A dead zone with a smooth response curve (feel study docs/FEEL_STUDY.md 2.1): tiny thumb drift is ignored,
+## then the speed ramps in smoothly (no pop at the zone's edge), and full tilt arrives at ~85% of the travel so
+## the last bit of stick travel is forgiving rather than lost.
+const DEAD_ZONE := 0.14
+const FULL_AT := 0.85
+
+static func dead_zone(v: Vector2, zone: float = DEAD_ZONE) -> Vector2:
 	var l := v.length()
 	if l <= zone:
 		return Vector2.ZERO
-	return v.normalized() * clampf((l - zone) / (1.0 - zone), 0.0, 1.0)
+	var t := clampf((l - zone) / (FULL_AT - zone), 0.0, 1.0)
+	return v.normalized() * (t * t * (3.0 - 2.0 * t))

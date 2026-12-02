@@ -2,27 +2,53 @@ extends RefCounted
 
 const Sword := preload("res://content/sword_and_shield.gd")
 const Staff := preload("res://content/aether_staff.gd")
+const Rifle := preload("res://content/marksman.gd")
+const Hammer := preload("res://content/crusher.gd")
 const Beast := preload("res://content/bristleback.gd")
 const Golem := preload("res://content/moss_golem.gd")
+const Frog := preload("res://content/bogfrog.gd")
+const Imp := preload("res://content/gloomling.gd")
+const Wyvern := preload("res://content/emberwing.gd")
+const Shroom := preload("res://content/sporeling.gd")
+const Tiers := preload("res://content/monster_tiers.gd")
+
+const SPECIES := ["bristleback", "moss_golem", "bogfrog", "gloomling", "emberwing", "sporeling"]
+## Wins needed before a tier may be hunted ("" = always open).
+const TIER_GATES := {"": 0, "alpha": 1, "elder": 5}
+const WEAPON_IDS := ["sword_and_shield", "aether_staff", "marksman", "crusher"]
 
 static func weapon(id: String) -> Dictionary:
 	match id:
 		"sword_and_shield": return Sword.DATA.duplicate(true)
 		"aether_staff": return Staff.definition()
+		"marksman": return Rifle.definition()
+		"crusher": return Hammer.definition()
 	return {}
 
-static func monster(id: String) -> Dictionary:
+static func monster(id: String, tier: String = "") -> Dictionary:
+	var base: Dictionary = {}
 	match id:
-		"bristleback": return Beast.DATA.duplicate(true)
-		"moss_golem": return Golem.definition()
-	return {}
+		"bristleback": base = Beast.DATA.duplicate(true)
+		"moss_golem": base = Golem.definition()
+		"bogfrog": base = Frog.DATA.duplicate(true)
+		"gloomling": base = Imp.DATA.duplicate(true)
+		"emberwing": base = Wyvern.DATA.duplicate(true)
+		"sporeling": base = Shroom.DATA.duplicate(true)
+	return Tiers.apply(base, tier)
 
 static func validate() -> Array:
-	var issues := Beast.problems()
-	for id in ["sword_and_shield","aether_staff"]:
+	var issues: Array = Beast.problems()
+	issues.append_array(Frog.problems())
+	issues.append_array(Imp.problems())
+	issues.append_array(Wyvern.problems())
+	issues.append_array(Shroom.problems())
+	for id in WEAPON_IDS:
 		issues.append_array(weapon_errors(weapon(id)))
-	for id in ["bristleback","moss_golem"]:
-		issues.append_array(monster_errors(monster(id)))
+	for id in SPECIES:
+		for tier in Tiers.TIERS:
+			var d: Dictionary = monster(id, tier)
+			issues.append_array(monster_errors(d))
+			issues.append_array(Tiers.errors(d))
 	return issues
 
 static func weapon_errors(d: Dictionary) -> Array[String]:
@@ -69,6 +95,9 @@ static func weapon_errors(d: Dictionary) -> Array[String]:
 		if entry.has("status") and (not _id(entry.status) or not preload("res://content/status_rules.gd").DATA.has(entry.status) or not _positive(entry.get("buildup"))):
 			errors.append("invalid status reference")
 	return errors
+
+static func tier_errors(d: Dictionary) -> Array[String]:
+	return Tiers.errors(d)
 
 static func monster_errors(d: Dictionary) -> Array[String]:
 	var errors: Array[String] = []

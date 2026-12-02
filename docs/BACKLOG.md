@@ -62,4 +62,4 @@ Finished art, large object/monster rosters, shared public town and MMO populatio
 ## ART-02 Aether forest redesign
 - Scope: hunter costume and both weapons; Bristleback tusks/muzzle/crest; original stone/crystal Golem; blended clearing/forest terrain and mud; broadleaf trees, ferns, camp/nest/waystones; home portraits/theme, HUD/ability symbols; crescent hit trails and translucent rune spell fields.
 - Acceptance: actual rendered captures in Compatibility and Mobile Vulkan; model animation/part-break/armor-regrowth and staff source-scale regression; full check/export and signed Android preview.
-- Status: implementation and review complete; final combined validation/report at GRAPHICS_REDESIGN_REPORT.md. No physical Android performance claim. Future art iteration follows owner playtest feedback.
+- Status: implementation and review complete; completed combined validation/report at GRAPHICS_REDESIGN_REPORT.md. No physical Android performance claim. Future art iteration follows owner playtest feedback.

@@ -25,7 +25,8 @@ Methods and exact args:
   hunt instance ID. Clients present opaque tickets, never a claimed owner.
 
 Failure reply: `{ok:false, reason:string}` (no traceback or credentials). Unknown fields/methods rejected.
-Game WebSocket protocol is now `4`, content `combat-2+progression-1`. Join/input requests are unchanged;
+Game WebSocket protocol is now `4`, content `combat-2+progression-2` (progression-2: the begin operation carries
+an optional `tier`, "" = standard). Join/input requests are unchanged;
 a non-fixture server requires the above ticket redemption. Online joined replies add `progress:view`.
 Subsequent owner-only replies are exactly `{type:"progress",view}` after a committed revision changes.
 Views contain exactly `schema,owner,revision,inventory,items,equipped,essences,essence,mastery,book,wins,rank,last_rewards,variant`;
