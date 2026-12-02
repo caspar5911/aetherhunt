@@ -218,6 +218,12 @@ func _on_sim_event(e: Dictionary) -> void:
 		ability_view.on_sim_event(e)
 	if e.type == &"monster_dead" or e.type == &"hunt_over":
 		Controls.release_all()
+	if e.type == &"monster_dead":
+		# (the kill flash: a quick gold pulse when the monster falls — the payoff beat)
+		if fx.flash_rect != null:
+			fx.flash_rect.color = Color(1.0, 0.85, 0.35, 0.4)
+			var tw := create_tween()
+			tw.tween_property(fx.flash_rect, "color:a", 0.0, 0.5)
 	if e.type == &"hunt_over" and sound != null:
 		sound.play("won" if e.get("result", &"") == &"won" else "lost", 0.0)
 
