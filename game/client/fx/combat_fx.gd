@@ -31,7 +31,9 @@ func on_sim_event(e: Dictionary) -> void:
 		&"part_broken":
 			var at := Vector3(e.at.x, 1.8, e.at.y)
 			_sparks(at, Color(1.0, 0.95, 0.8), 22)
-			_banner(at + Vector3(0, 1.2, 0), {&"tusks": "Tusks broken!", &"mane": "Mane broken!"}.get(e.part, "Part broken!"), Color(1.0, 0.8, 0.3))
+			var names := {&"tusks": "Tusks broken!", &"mane": "Mane broken!", &"horns": "Horns broken!",
+				&"eyes": "Eyes popped!", &"wings": "Wing torn!", &"cap": "Cap split!", &"frills": "Frills wilted!"}
+			_banner(at + Vector3(0, 1.2, 0), names.get(e.part, "%s broken!" % String(e.part).capitalize()), Color(1.0, 0.8, 0.3))
 			hunter.hit_stop(100)
 			monster_view.hit_stop(110)
 			_add_shake(0.25)

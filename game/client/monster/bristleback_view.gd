@@ -44,6 +44,9 @@ var _telegraph: MeshInstance3D
 var _telegraph_fill: MeshInstance3D
 var _tele_mat: StandardMaterial3D
 var _fill_mat: StandardMaterial3D
+## The Emberwing's torn wing (sags the hover) and the Sporeling's split cap (droops the posture).
+var _wing_torn := false
+var _cap_torn := false
 var _tele_start := 0
 var _tele_ticks := 1
 var _tele_attack := &""
@@ -328,6 +331,13 @@ func on_sim_event(e: Dictionary, tick: int) -> void:
 			elif e.part == &"horns":
 				for horn in _horns:
 					horn.scale = Vector3(0.4, 0.2, 0.4) # (snapped to stumps)
+			elif e.part == &"wings":
+				# (the Emberwing's wing tears: it sagged to half span — the flyer visibly wounded)
+				_wing_torn = true
+			elif e.part == &"cap":
+				_cap_torn = true # (the Sporeling's cap splits: it lists to one side, dimmer)
+				for m in _mats:
+					m.albedo_color = (m.albedo_color as Color).darkened(0.25)
 		&"enraged":
 			_set_rage(true)
 		&"calmed":
@@ -391,7 +401,11 @@ func _pose(tick: int) -> void:
 	var bob := 0.0
 	var head_pitch := 0.0
 	var k := float(tick - _tele_start) / float(maxi(1, _tele_ticks))
+	if _cap_torn and s != &"dead":
+		roll = 0.12 # (a split cap: it lists to one side)
 	var hover := float(definition.get("hover", 0.0)) # (a flyer rides this high above the ground)
+	if _wing_torn:
+		hover *= 0.6 # (a torn wing: it flies lower, visibly wounded)
 	if sim.state == &"dead":
 		hover = 0.0 # (a fallen wyvern is on the ground)
 	if not sim.aware:
