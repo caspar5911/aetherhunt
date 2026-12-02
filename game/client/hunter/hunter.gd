@@ -341,6 +341,10 @@ func _attach_model() -> void:
 				var base := mi.mesh.surface_get_material(s)
 				if base is StandardMaterial3D:
 					var m: StandardMaterial3D = base.duplicate()
+					# (style pass: the same rim light the monster gets, so both fighters pop)
+					m.rim_enabled = true
+					m.rim = 0.7
+					m.rim_tint = 0.55
 					mi.set_surface_override_material(s, m)
 					_model_mats.append(m)
 	if _model_player != null:

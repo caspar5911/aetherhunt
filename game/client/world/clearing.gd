@@ -23,6 +23,7 @@ func _ready() -> void:
 	for rock in rocks:
 		_rock(Vector3(rock.centre.x, 0, rock.centre.y), rock.scale)
 	_mud_pool(Vector3(-9.0, 0.02, -6.0))
+	_grass_patches()
 	_decor()
 	_walls()
 
@@ -59,6 +60,12 @@ static func add_environment(parent: Node) -> void:
 	env.adjustment_contrast = 1.12
 	env.adjustment_saturation = 1.25
 	env.adjustment_brightness = 0.96
+	# (style pass: a soft glow so emissives — tier tints, eyes, telegraph flashes — bloom a little,
+	# the way effects read in a polished MOBA; kept faint so nothing washes out)
+	env.glow_enabled = true
+	env.glow_intensity = 0.55
+	env.glow_bloom = 0.04
+	env.glow_hdr_threshold = 1.05
 	env.fog_enabled = true
 	env.fog_light_color = Color("a6c2b8")
 	env.fog_density = 0.0035
@@ -143,6 +150,40 @@ func _rock(at: Vector3, s: float) -> void:
 	mesh.material_override = _flat(PALETTE[&"rock"])
 	body.add_child(mesh)
 	add_child(body)
+
+
+## Big soft patches of lighter and darker grass over the clearing (one MultiMesh, seeded): the ground reads as
+## terrain with variation instead of one flat colour, the way a polished MOBA arena does.
+func _grass_patches() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	var disc := CylinderMesh.new()
+	disc.top_radius = 1.0
+	disc.bottom_radius = 1.0
+	disc.height = 0.015
+	disc.radial_segments = 20
+	mm.mesh = disc
+	var count := 26
+	mm.instance_count = count
+	for i in count:
+		var p := Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.0, RADIUS - 2.0)
+		var light := rng.randf() < 0.5
+		var c := (PALETTE[&"leaves_light"] if light else PALETTE[&"grass_dark"]) \
+			.lerp(PALETTE[&"grass"], 0.55) # (soft: half-way to the base colour, no hard edges)
+		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(rng.randf_range(2.5, 5.5), 1.0, rng.randf_range(2.5, 5.5))),
+			Vector3(p.x, 0.008, p.y)))
+		mm.set_instance_color(i, c)
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 0.95
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 
 
 ## Scattered grass tufts and small flowers over the clearing (two MultiMesh draw calls, seeded so the same

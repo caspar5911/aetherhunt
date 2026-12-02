@@ -123,6 +123,14 @@ func _ready() -> void:
 	var ui := CanvasLayer.new()
 	ui.name = "UI"
 	add_child(ui)
+	# (a soft vignette: darkens only the screen's edges, so the eye stays on the fight in the middle)
+	var vignette := TextureRect.new()
+	vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vignette.stretch_mode = TextureRect.STRETCH_SCALE
+	vignette.texture = _vignette_texture()
+	vignette.modulate = Color(1, 1, 1, 0.55)
+	ui.add_child(vignette)
 	var flash := ColorRect.new()
 	flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -171,6 +179,21 @@ func _ready() -> void:
 	loot.hunter = hunter
 	loot.collected.connect(_on_loot_collected)
 	add_child(loot)
+
+
+## A radial vignette gradient, generated once (original; no texture asset needed).
+func _vignette_texture() -> GradientTexture2D:
+	var g := Gradient.new()
+	g.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0.5)])
+	g.offsets = PackedFloat32Array([0.55, 1.0])
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(0.5, 1.08) # (the dark rim starts well outside the centre and only bites at the corners)
+	t.width = 256
+	t.height = 256
+	return t
 
 
 func _on_sim_event(e: Dictionary) -> void:

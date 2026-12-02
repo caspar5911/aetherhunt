@@ -93,13 +93,23 @@ func _draw() -> void:
 		if won and String(m.data.get("tier","")) == "alpha":
 			_text(font, Vector2(size.x / 2.0, size.y * 0.38 + 108.0), "Alpha bonus: double commons and a rare material", 17, Color(0.55, 0.75, 1.0), true)
 		_restart_rect = Rect2(size.x / 2.0 - 120.0, size.y * 0.55, 240.0, 64.0)
-		draw_rect(_restart_rect, Color(0.95, 0.75, 0.3))
-		_text(font, _restart_rect.get_center() + Vector2(0, 9), "Hunt again", 26, Color(0.15, 0.1, 0.05), true)
+		# (the restart button: a dark panel with a gold trim and gold text, not a flat gold slab)
+		draw_rect(_restart_rect, Color(0.1, 0.07, 0.04, 0.95))
+		draw_rect(_restart_rect, GOLD, false, 3.0)
+		draw_rect(_restart_rect.grow(-4.0), Color(0.95, 0.78, 0.32, 0.25), false, 1.5)
+		_text(font, _restart_rect.get_center() + Vector2(0, 9), "Hunt again", 26, GOLD, true)
+
+
+const GOLD := Color(0.95, 0.78, 0.32)
 
 
 func _bar(r: Rect2, k: float, colour: Color) -> void:
-	draw_rect(r.grow(2.0), Color(0, 0, 0, 0.6))
-	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(k, 0.0, 1.0), r.size.y)), colour)
+	# (MOBA-style frame: a dark well, the fill with a bright top edge for depth, a gold trim around it)
+	draw_rect(r.grow(3.0), Color(0.07, 0.05, 0.03, 0.88))
+	var w := r.size.x * clampf(k, 0.0, 1.0)
+	draw_rect(Rect2(r.position, Vector2(w, r.size.y)), colour)
+	draw_rect(Rect2(r.position, Vector2(w, 2.5)), colour.lightened(0.35))
+	draw_rect(r.grow(3.0), GOLD, false, 2.0)
 
 
 func _text(font: Font, at: Vector2, s: String, fs: int, c: Color, centred: bool) -> void:

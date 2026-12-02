@@ -132,6 +132,11 @@ func _build_model(model: Dictionary) -> void:
 					m.emission_enabled = true
 					m.emission = (definition.tint as Color) * 0.55
 					m.emission_energy_multiplier = 0.7
+				# (style pass: a rim light so the silhouette pops off the background, the way a
+				# polished MOBA hero does — bright edges, no copy of anyone's assets)
+				m.rim_enabled = true
+				m.rim = 0.7
+				m.rim_tint = 0.55
 				mi.set_surface_override_material(s, m)
 				_mats.append(m)
 		elif n is AnimationPlayer:
