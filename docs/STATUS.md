@@ -1,6 +1,17 @@
 # Status
 Updated: 2026-12-02 | Milestone: **Playable combat preview v0.2.0-mf1 released; durable progression under review/fixes; physical Android playtest pending**
 
+## Sporeling milestone (2026-12-02, branch `claude/feel-study`)
+Sixth species: the **Sporeling** (`content/sporeling.gd`: Cap Slam arc, Spore Cloud chill zone at
+the farthest hunter, Gob Lob reaching 16.5 m so a kiting marksman cannot camp beyond it; breakable
+cap + frills), CC0 Quaternius Mushroom King (`poly.pizza/m/grnFTziU8u`, 43 bones, dino-rig animation
+names, tinted moss-green). The `rot` essence (cleave cooldown ×0.8), `RANK_GATES` sporeling=5.
+Honest tuning: the careless bot won twice during tuning (tank too soft; marksman camped beyond the
+lob's original 14 m) — damage/pace/lob-reach raised until the gates held on sword (seeds 7/42) and
+marksman (seed 7). 69 unit tests (4 new). **Released
+[v0.15.0-mf24](https://github.com/caspar5911/aetherhunt/releases/tag/v0.15.0-mf24)** (check.sh
+--export exit 0, APK SHA-256 `a0aef3f4…ec04` verified against the downloaded asset).
+
 ## Today's Trial milestone (2026-12-02, branch `claude/feel-study`)
 Daily comeback hook (`content/trials.gd`): three date-seeded modifiers — Swift (speed ×1.2,
 +2 commons), Armored (HP ×1.15, stagger ×1.5, +1 rare), Wary (notice ×1.6, +1 part);
