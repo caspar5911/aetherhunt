@@ -80,11 +80,16 @@ func finish(result: String, tick: int) -> void:
 	if not terminal.is_empty():
 		retry()
 		return
-	terminal = {"hunt":hunt,"result":result,"ticks":maxi(1,tick),"roll":posmod(hunt.hash(),10)}
+	terminal = {"hunt":hunt,"result":result,"ticks":maxi(1,tick),"roll":posmod(hunt.hash(),10),"date":Time.get_date_string_from_system()}
 	enqueue("finish","finish",terminal.duplicate(true))
 
 func carve() -> void:
 	enqueue("carve","carve",{"hunt":hunt,"monster":monster})
+
+## Claims a daily quest's reward (content/quests.gd); the launcher shows the button.
+func claim_quest(id: String) -> void:
+	var day: String = Time.get_date_string_from_system()
+	enqueue("quest:" + day + ":" + id,"claim",{"quest":id,"date":day})
 
 func abandon(tick: int) -> void:
 	# A pending victory must commit before deciding whether the hunt is still active.

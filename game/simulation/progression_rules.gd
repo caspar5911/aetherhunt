@@ -3,12 +3,14 @@ extends RefCounted
 const Content := preload("res://content/progression_content.gd")
 const Registry := preload("res://content/content_registry.gd")
 const Trials := preload("res://content/trials.gd")
+const Quests := preload("res://content/quests.gd")
 const Protocol := preload("res://network/protocol.gd")
-const SCHEMA := 2
+const SCHEMA := 3
 
 static func fresh(owner: String) -> Dictionary:
 	return {"schema":SCHEMA,"owner":owner,"revision":0,"inventory":{},"items":{},"equipped":{},"essences":[],"essence":"",
-		"mastery":{},"book":{},"wins":0,"rank":1,"hunts":{},"active":"","ledger":{},"last_rewards":{},"variant":""}
+		"mastery":{},"book":{},"wins":0,"rank":1,"hunts":{},"active":"","ledger":{},"last_rewards":{},"variant":"",
+		"quests":{"date":"","wins":0,"wins_species":"","parts":0,"parts_species":"","trial":0,"trial_species":"","claimed":[]}}
 
 static func fail(reason: String) -> Dictionary:
 	return {"ok":false,"reason":reason}
@@ -45,8 +47,16 @@ static func valid(p: Variant) -> bool:
 		return false
 	for key in ["revision","wins","rank"]:
 		if not Protocol.integer(p[key]): return false
-	for key in ["inventory","items","equipped","mastery","book","hunts","ledger","last_rewards"]:
+	for key in ["inventory","items","equipped","mastery","book","hunts","ledger","last_rewards","quests"]:
 		if not p[key] is Dictionary: return false
+	var q: Dictionary = p.quests
+	if not Protocol.keys_exact(q, fresh("x").quests.keys()) or not q.date is String or q.date.length() > 10: return false
+	for counter in ["wins","parts","trial"]:
+		if not Protocol.integer(q[counter]) or q[counter] < 0: return false
+		if not q[Quests.COUNTERS[counter]] is String: return false
+	for id in q.claimed:
+		if id is String and Quests.QUESTS.has(id): continue
+		return false
 	for key in ["active","essence","variant"]:
 		if not p[key] is String: return false
 	if not p.essences is Array or (p.essence != "" and p.essence not in p.essences): return false
@@ -93,10 +103,16 @@ static func migrate(raw: Variant) -> Dictionary:
 	if raw.schema > SCHEMA: return fail("newer_schema")
 	var p: Dictionary = raw.duplicate(true)
 	if p.schema == 1:
-		# v1 is this same primitive profile before skill-variant selection.
+		# v1 is this same primitive profile before skill-variant selection (and before quests).
 		if p.has("variant"): return fail("migration_error")
+		p.erase("quests")
 		p.variant = ""
 		p.schema = 2
+	if p.schema == 2:
+		# v2 is this profile before daily quests.
+		if p.has("quests"): return fail("migration_error")
+		p.quests = fresh("").quests
+		p.schema = 3
 	# progression-2: hunts record their tier; every save from before the Alpha tier hunted the standard monster.
 	for id in p.hunts:
 		if not (p.hunts[id] as Dictionary).has("tier"):
@@ -127,7 +143,7 @@ static func _grant(p: Dictionary, reward: Dictionary, id: String, count: int) ->
 
 static func _mutate(p: Dictionary, op: String, type: String, d: Dictionary, reward: Dictionary) -> Dictionary:
 	var fields: Array = {"begin":["hunt","monster","species","weapon","tier","trial"],"part":["hunt","monster","part"],"gather":["hunt","node"],
-		"finish":["hunt","result","ticks","roll"],"carve":["hunt","monster"],"craft":["recipe","source"],"equip":["slot","item"],"essence":["id"],"variant":["id","weapon"]}.get(type,[])
+		"finish":["hunt","result","ticks","roll","date"],"claim":["quest","date"],"carve":["hunt","monster"],"craft":["recipe","source"],"equip":["slot","item"],"essence":["id"],"variant":["id","weapon"]}.get(type,[])
 	if type == "begin" and not d.has("tier"):
 		# (payloads from before the Alpha tier had no tier field: a standard hunt)
 		d = d.duplicate()
@@ -136,6 +152,10 @@ static func _mutate(p: Dictionary, op: String, type: String, d: Dictionary, rewa
 		# (payloads from before the trials had no trial field: no trial)
 		d = d.duplicate()
 		d["trial"] = ""
+	if type == "finish" and not d.has("date"):
+		# (payloads from before the quests had no date field: no day is rolled)
+		d = d.duplicate()
+		d["date"] = ""
 	if fields.is_empty() or not Protocol.keys_exact(d,fields): return fail("schema")
 	for key in d:
 		if key in ["ticks","roll"]:
@@ -207,7 +227,38 @@ static func _mutate(p: Dictionary, op: String, type: String, d: Dictionary, rewa
 				p.wins += 1
 				p.rank = 2 if p.wins >= 1 else 1
 				p.mastery[h.weapon] = int(p.mastery.get(h.weapon,0)) + 1
+			# (daily quests: the finish rolls the day when the client dates it, then counts)
+			if not d.date.is_empty():
+				var q: Dictionary = p.quests
+				if q.date != d.date:
+					p.quests = fresh("").quests
+					p.quests.date = d.date
+					q = p.quests
+				if d.result == "won":
+					q.wins = int(q.wins) + 1
+					q.wins_species = species
+					if h.get("trial","") != "":
+						q.trial = int(q.trial) + 1
+						q.trial_species = species
+				q.parts = int(q.parts) + h.parts.size()
+				if h.parts.size() > 0:
+					q.parts_species = species
 			p.book[species] = b
+		for id in reward:
+			p.last_rewards[id] = int(p.last_rewards.get(id,0)) + int(reward[id])
+	elif type == "claim":
+		# (a daily quest's reward: paid once per day, in materials of the species that earned it)
+		if not Quests.QUESTS.has(d.quest): return fail("unknown_quest")
+		if p.quests.date != d.date: return fail("stale_day")
+		if d.quest in p.quests.claimed: return fail("already_claimed")
+		if int(p.quests[d.quest]) < int(Quests.QUESTS[d.quest].goal): return fail("not_complete")
+		var species: String = p.quests[Quests.COUNTERS[d.quest]]
+		if species.is_empty(): return fail("no_species")
+		var q: Dictionary = Quests.QUESTS[d.quest]
+		if q.has("commons"): _grant(p,reward,species+"_common",int(q.commons))
+		if q.has("parts"): _grant(p,reward,species+"_part",int(q.parts))
+		if q.has("rares"): _grant(p,reward,species+"_rare",int(q.rares))
+		p.quests.claimed.append(d.quest)
 		for id in reward:
 			p.last_rewards[id] = int(p.last_rewards.get(id,0)) + int(reward[id])
 	else:

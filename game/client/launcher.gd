@@ -12,6 +12,7 @@ const LocalStore := preload("res://network/local_progression_store.gd")
 const Worlds := preload("res://content/worlds.gd")
 const ThemeKit := preload("res://client/ui/theme_kit.gd")
 const Trials := preload("res://content/trials.gd")
+const Quests := preload("res://content/quests.gd")
 const Plan := preload("res://client/ui/upgrade_plan.gd")
 
 const WEAPONS := ["sword_and_shield", "aether_staff", "marksman"]
@@ -57,6 +58,8 @@ var _diorama_cam: Camera3D
 var _diorama_time := 0.0
 ## Today's Trial (content/trials.gd): the fiercer-monster-more-loot hunt of the day.
 var _trial_of_today: String = Trials.for_date(Time.get_date_string_from_system())
+## The daily-quest rows (id -> {text, have, button}), built once and refreshed from the profile.
+var quest_rows := {}
 
 
 func label(parent: Node, text: String, size: int = 18) -> Label:
@@ -211,6 +214,25 @@ func _build_home() -> void:
 	_styled(trial_card, "PrimaryButton")
 	trial_card.add_theme_font_size_override("font_size", 18)
 	loadout.add_child(trial_card)
+	# (daily quests: three goals that pay bonus materials, claimed from here)
+	_heading(loadout, "Daily quests")
+	for entry in Quests.progress(profile.get("quests", {})):
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		loadout.add_child(row)
+		var qtext := Label.new()
+		qtext.text = entry.text
+		qtext.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		qtext.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_styled(qtext, "Muted")
+		row.add_child(qtext)
+		var qhave := Label.new()
+		qhave.custom_minimum_size.x = 56.0
+		_styled(qhave, "Muted")
+		row.add_child(qhave)
+		var qclaim := button(row, "Claim", _claim_quest.bind(entry.id))
+		qclaim.custom_minimum_size = Vector2(110, 48)
+		quest_rows[entry.id] = {text = qtext, have = qhave, button = qclaim}
 	var tips_head := _heading(loadout, "How to hunt")
 	var tips := Label.new()
 	tips.text = "Hold ATTACK to keep hitting · Drag a skill to aim it\nDodge out of the orange warnings · Break parts for loot\nWalk over loot to grab it · Upgrade · Hunt again"
@@ -475,6 +497,18 @@ func mutate(type: String, payload: Dictionary) -> bool:
 	return r.ok
 
 
+## Claims a daily quest's reward. The op id carries the day, so a retried claim can never pay twice.
+func _claim_quest(id: String) -> void:
+	var day: String = Time.get_date_string_from_system()
+	var r: Dictionary = store.transact(profile, "quest:" + day + ":" + id, "claim", {quest = id, date = day})
+	if r.ok:
+		profile = r.profile
+		status.text = "Quest complete: " + String(Quests.QUESTS[id].text)
+		refresh()
+	else:
+		status.text = "Could not claim: " + r.reason
+
+
 func refresh() -> void:
 	recover_button.visible = profile.is_empty()
 	abandon_button.visible = not profile.is_empty() and profile.active != ""
@@ -495,6 +529,15 @@ func refresh() -> void:
 		var locked: bool = profile.wins < int(Registry.TIER_GATES.get(id, 0))
 		tier_cards[id].disabled = locked
 		tier_cards[id].set_pressed_no_signal(tier_id == id and not locked)
+	# (daily quests: progress counts, the Claim button lights when the goal is met)
+	var quests: Dictionary = profile.get("quests", {})
+	for id in quest_rows:
+		var have: int = int(quests.get(id, 0))
+		var goal: int = int(Quests.QUESTS[id].goal)
+		var claimed: bool = id in quests.get("claimed", [])
+		quest_rows[id].have.text = "%d/%d" % [mini(have, goal), goal]
+		quest_rows[id].button.disabled = claimed or have < goal
+		quest_rows[id].button.text = "Done" if claimed else "Claim"
 	if tier_id != "" and profile.wins < int(Registry.TIER_GATES.get(tier_id, 0)):
 		tier_id = "" # (a save rolled back below the unlock: fall back to the standard hunt)
 	_fill_row(weapon_row, Plan.next_weapon(profile, weapon_id), Plan.weapon_level(profile, weapon_id), Plan.weapon_max())
