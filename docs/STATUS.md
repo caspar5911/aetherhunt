@@ -1,6 +1,18 @@
 # Status
 Updated: 2026-12-02 | Milestone: **Playable combat preview v0.2.0-mf1 released; durable progression under review/fixes; physical Android playtest pending**
 
+## Crusher milestone (2026-12-02, branch `claude/feel-study`)
+Fourth weapon kit (`content/crusher.gd`): the heavy archetype — slowest swings (0.34–0.50 s wind-ups),
+biggest stagger (chain 52 / Quake Slam 90 / Meteor Drop 220), most HP (180), no guard. Meteor Drop
+falls for the sim's exact delay_ticks then bursts on the damage tick. Heavy-impact VFX in
+`combat_fx.gd`: `_dust` (lingering puffs) and `_meteor` (burning core + trail, burst timed to the
+strike); Quake Slam, Hammer Vault and Sunder kick dust. Hammer prop built from the model's sword node
+(haft + steel head, original geometry). Registry, gear recipes and launcher picker now cover 4 kits.
+Bot gates: careless loses / skilled wins on the Bristleback, 4 staggers per hunt. Meteor verified by
+mid-fall + impact captures (both inspected). 81 unit tests; **Released
+[v0.16.0-mf29](https://github.com/caspar5911/aetherhunt/releases/tag/v0.16.0-mf29)** (check.sh
+--export exit 0, APK SHA-256 `9a7ca2c7…cc2e` verified against the downloaded asset).
+
 ## Part-break drama milestone (2026-12-02, branch `claude/feel-study`)
 Every species reacts to a break (`bristleback_view.gd`): the Emberwing's torn wing **sags the hover
 40%** (verified by before/after captures at unprojected screen positions — the monster visibly
