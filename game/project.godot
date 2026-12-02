@@ -14,6 +14,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 Controls="*res://client/input/controls.gd"
+SoundBank="*res://client/fx/sound.gd"
 
 [display]
 

@@ -5,6 +5,28 @@ extends Node3D
 const World := preload("res://simulation/world_rules.gd")
 const RADIUS := World.CLEARING_RADIUS
 
+## Real stylised models (Quaternius Ultimate Nature Pack, CC0) replace the old cone-and-sphere
+## greybox: three tree shapes, three rocks, bushes with berries, plants and flowers.
+const TREE_SCENES: Array[PackedScene] = [
+	preload("res://assets/nature/CommonTree_1.fbx"),
+	preload("res://assets/nature/CommonTree_2.fbx"),
+	preload("res://assets/nature/CommonTree_3.fbx"),
+]
+const ROCK_SCENES: Array[PackedScene] = [
+	preload("res://assets/nature/Rock_1.fbx"),
+	preload("res://assets/nature/Rock_2.fbx"),
+	preload("res://assets/nature/Rock_Moss_1.fbx"),
+]
+const BUSH_SCENES: Array[PackedScene] = [
+	preload("res://assets/nature/Bush_1.fbx"),
+	preload("res://assets/nature/Bush_2.fbx"),
+	preload("res://assets/nature/BushBerries_1.fbx"),
+]
+const PLANT_SCENE: PackedScene = preload("res://assets/nature/Plant_1.fbx")
+const FLOWER_SCENE: PackedScene = preload("res://assets/nature/Flowers.fbx")
+## As loaded the trees are 2.5-3.5 m; the forest wall wants 5-6 m.
+const TREE_SCALE := 1.9
+
 ## The rocks as data ({centre: Vector2, radius}) so the monster simulation steers around them.
 var rocks: Array = []
 const PALETTE := {
@@ -23,6 +45,9 @@ func _ready() -> void:
 	for rock in rocks:
 		_rock(Vector3(rock.centre.x, 0, rock.centre.y), rock.scale)
 	_mud_pool(Vector3(-9.0, 0.02, -6.0))
+	_grass_patches()
+	_bush_ring()
+	_decor()
 	_walls()
 
 
@@ -58,6 +83,12 @@ static func add_environment(parent: Node) -> void:
 	env.adjustment_contrast = 1.12
 	env.adjustment_saturation = 1.25
 	env.adjustment_brightness = 0.96
+	# (style pass: a soft glow so emissives — tier tints, eyes, telegraph flashes — bloom a little,
+	# the way effects read in a polished MOBA; kept faint so nothing washes out)
+	env.glow_enabled = true
+	env.glow_intensity = 0.55
+	env.glow_bloom = 0.04
+	env.glow_hdr_threshold = 1.05
 	env.fog_enabled = true
 	env.fog_light_color = Color("a6c2b8")
 	env.fog_density = 0.0035
@@ -95,30 +126,11 @@ func _ground() -> void:
 
 
 func _tree(at: Vector3, s: float) -> void:
-	var tree := Node3D.new()
+	# (a real tree model, variant chosen deterministically from the position; the old cone tree is gone)
+	var tree: Node3D = TREE_SCENES[absi(int(at.x * 13.0 + at.z * 7.0)) % TREE_SCENES.size()].instantiate()
 	tree.position = at
-	tree.scale = Vector3.ONE * s
-	var trunk := MeshInstance3D.new()
-	var tm := CylinderMesh.new()
-	tm.top_radius = 0.25
-	tm.bottom_radius = 0.35
-	tm.height = 2.0
-	tm.radial_segments = 6
-	trunk.mesh = tm
-	trunk.position.y = 1.0
-	trunk.material_override = _flat(PALETTE[&"trunk"])
-	tree.add_child(trunk)
-	for k in 2:
-		var cone := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.0
-		cm.bottom_radius = 1.6 - k * 0.45
-		cm.height = 2.4 - k * 0.5
-		cm.radial_segments = 7
-		cone.mesh = cm
-		cone.position.y = 2.6 + k * 1.2
-		cone.material_override = _flat(PALETTE[&"leaves"] if k == 0 else PALETTE[&"leaves_light"])
-		tree.add_child(cone)
+	tree.rotation.y = absi(int(at.x)) * 1.7 + absi(int(at.z)) * 2.3
+	tree.scale = Vector3.ONE * s * TREE_SCALE
 	add_child(tree)
 
 
@@ -131,17 +143,133 @@ func _rock(at: Vector3, s: float) -> void:
 	shape.shape = sphere
 	shape.position.y = 0.3 * s
 	body.add_child(shape)
-	var mesh := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.8 * s
-	sm.height = 1.1 * s
-	sm.radial_segments = 7
-	sm.rings = 3
-	mesh.mesh = sm
-	mesh.position.y = 0.3 * s
-	mesh.material_override = _flat(PALETTE[&"rock"])
-	body.add_child(mesh)
+	# (a real rock model, scaled to match the collision sphere)
+	var model: Node3D = ROCK_SCENES[absi(int(at.x * 11.0 + at.z * 5.0)) % ROCK_SCENES.size()].instantiate()
+	model.rotation.y = absi(int(at.x)) * 2.1
+	model.scale = Vector3.ONE * s * 1.6
+	body.add_child(model)
 	add_child(body)
+
+
+## A ring of bushes and berry bushes just inside the tree line: the arena edge reads as a thicket
+## instead of a flat circle ending at cones. (Decor only — no collision, the walls below bound play.)
+func _bush_ring() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 23
+	for i in 26:
+		var a := TAU * float(i) / 26.0 + rng.randf_range(-0.1, 0.1)
+		var d := RADIUS - rng.randf_range(0.5, 3.5)
+		var bush: Node3D = BUSH_SCENES[rng.randi() % BUSH_SCENES.size()].instantiate()
+		bush.position = Vector3(cos(a) * d, 0, sin(a) * d)
+		bush.rotation.y = rng.randf() * TAU
+		bush.scale = Vector3.ONE * rng.randf_range(0.9, 1.7)
+		add_child(bush)
+
+
+## Big soft patches of lighter and darker grass over the clearing (one MultiMesh, seeded): the ground reads as
+## terrain with variation instead of one flat colour, the way a polished MOBA arena does.
+func _grass_patches() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	var disc := CylinderMesh.new()
+	disc.top_radius = 1.0
+	disc.bottom_radius = 1.0
+	disc.height = 0.015
+	disc.radial_segments = 20
+	mm.mesh = disc
+	var count := 26
+	mm.instance_count = count
+	for i in count:
+		var p := Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.0, RADIUS - 2.0)
+		var light := rng.randf() < 0.5
+		var c := (PALETTE[&"leaves_light"] if light else PALETTE[&"grass_dark"]) \
+			.lerp(PALETTE[&"grass"], 0.55) # (soft: half-way to the base colour, no hard edges)
+		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(rng.randf_range(2.5, 5.5), 1.0, rng.randf_range(2.5, 5.5))),
+			Vector3(p.x, 0.008, p.y)))
+		mm.set_instance_color(i, c)
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 0.95
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
+## Scattered grass tufts and small flowers over the clearing (two MultiMesh draw calls, seeded so the same
+## meadow every hunt). Keeps clear of the rocks, the mud pool and the camp.
+func _decor() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var mud := Vector2(-9.0, -6.0)
+	var spots := []
+	while spots.size() < 160:
+		var p := Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(3.0, RADIUS - 1.0)
+		if p.distance_to(mud) < 4.5:
+			continue
+		var blocked := false
+		for rock in rocks:
+			if p.distance_to(rock.centre) < float(rock.radius) + 1.0:
+				blocked = true
+				break
+		if not blocked:
+			spots.append(p)
+	var flower_spots := []
+	for i in spots.size():
+		if i % 3 == 0:
+			flower_spots.append(spots[i])
+	_tuft_ring(spots, rng, 0.16, PALETTE[&"grass_dark"], PALETTE[&"leaves_light"])
+	_tuft_ring(flower_spots, rng, 0.07, Color("f2ead0"), Color("f7d94c"))
+	# (real plants and flowers among the tufts: the meadow has recognizable life in it)
+	for i in spots.size():
+		if i % 5 == 0:
+			var plant: Node3D = PLANT_SCENE.instantiate()
+			var p: Vector2 = spots[i]
+			plant.position = Vector3(p.x, 0, p.y)
+			plant.rotation.y = rng.randf() * TAU
+			plant.scale = Vector3.ONE * rng.randf_range(0.5, 0.9)
+			add_child(plant)
+		elif i % 5 == 2:
+			var flower: Node3D = FLOWER_SCENE.instantiate()
+			var p: Vector2 = spots[i]
+			flower.position = Vector3(p.x, 0, p.y)
+			flower.rotation.y = rng.randf() * TAU
+			flower.scale = Vector3.ONE * rng.randf_range(0.5, 0.8)
+			add_child(flower)
+
+## One MultiMesh of tiny grass cones at the given points (and flowers as pale dots among them).
+func _tuft_ring(spots: Array, rng: RandomNumberGenerator, size: float, a: Color, b: Color) -> void:
+	if spots.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.0
+	cone.bottom_radius = size
+	cone.height = size * 1.4
+	cone.radial_segments = 4
+	cone.rings = 1
+	mm.mesh = cone
+	mm.instance_count = spots.size()
+	for i in spots.size():
+		var p: Vector2 = spots[i]
+		var t := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.6, 1.1)),
+			Vector3(p.x, cone.height * 0.5, p.y))
+		mm.set_instance_transform(i, t)
+		mm.set_instance_color(i, a.lerp(b, rng.randf()))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 0.95
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 
 
 func _mud_pool(at: Vector3) -> void:

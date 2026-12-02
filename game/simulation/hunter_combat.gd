@@ -26,6 +26,7 @@ var move: Dictionary = {} # (the move in progress: its data plus &"name")
 var chain_step := 0
 var chain_last := -1000
 var queued := &""
+var queued_at := -10000 # (when the queued press was made; it expires after kit.chain_buffer)
 var guarding := false
 var guard_start := -1000
 var invulnerable_until := -1
@@ -103,6 +104,9 @@ func step(tick: int, actions: Array, guard_held: bool) -> Array:
 	dodges.tick(TICK)
 	cleave_cd.tick(TICK)
 	charge_cd.tick(TICK)
+	# (a buffered press can never linger: it expires, so no forgotten swing fires much later)
+	if queued != &"" and tick - queued_at > ticks(float(kit.get("chain_buffer", 0.5))):
+		queued = &""
 	if state == &"downed":
 		return events
 	# guard (not while attacking)
@@ -126,6 +130,10 @@ func step(tick: int, actions: Array, guard_held: bool) -> Array:
 				_start(a, tick, events)
 			elif state == &"recover" and move.get(&"name", &"") == &"chain":
 				queued = a # (pressed during a chain step's recovery: plays next)
+				queued_at = tick
+			elif a == &"attack" and state == &"windup" and move.get(&"name", &"") == &"chain":
+				queued = a # (mashed during the wind-up: also queues the next swing, never dropped)
+				queued_at = tick
 	# advance the move in progress
 	if tick >= state_until:
 		match state:

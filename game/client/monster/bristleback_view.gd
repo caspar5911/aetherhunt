@@ -11,9 +11,21 @@ const Geo := preload("res://simulation/geometry.gd")
 ## the model's own animations. (A first spike with a cube-style pig was rejected.)
 const MONSTER_ANIMS := {graze = "Idle", idle = "Idle", walk = "Walk", run = "Run", sweep = "Weapon", stomp_up = "Jump",
 	stomp_down = "Jump_Land", throw = "Punch", stagger = "HitReact", rest = "Duck", death = "Death"}
+## The Emberwing flies: it hovers instead of standing and beats its wings instead of walking.
+const WYVERN_ANIMS := {graze = "Flying_Idle", idle = "Flying_Idle", walk = "Fast_Flying", run = "Fast_Flying",
+	sweep = "Headbutt", stomp_up = "Headbutt", stomp_down = "Headbutt", throw = "Punch",
+	stagger = "HitReact", rest = "Flying_Idle", death = "Death"}
 const MODELS := {
 	&"bristleback": {path = "res://assets/models/monster_dino.glb", scale = 1.6, anims = MONSTER_ANIMS},
 	&"moss_golem": {path = "res://assets/models/monster_orc.glb", scale = 1.9, anims = MONSTER_ANIMS},
+	&"bogfrog": {path = "res://assets/models/monster_frog.glb", scale = 2.3, anims = MONSTER_ANIMS, eyes = true,
+		tint = Color(0.62, 0.78, 0.5)},
+	&"gloomling": {path = "res://assets/models/monster_gloomling.glb", scale = 2.1, anims = MONSTER_ANIMS, horns = true,
+		tint = Color(0.52, 0.62, 0.9)},
+	&"emberwing": {path = "res://assets/models/monster_emberwing.glb", scale = 2.5, anims = WYVERN_ANIMS,
+		tint = Color(0.85, 0.45, 0.3), hover = 2.2},
+	&"sporeling": {path = "res://assets/models/monster_sporeling.glb", scale = 2.6, anims = MONSTER_ANIMS,
+		tint = Color(0.62, 0.72, 0.42)},
 }
 
 var definition: Dictionary = {}
@@ -23,6 +35,8 @@ var sim: RefCounted # (simulation/monster_sim.gd)
 var _rig: Node3D # (everything that poses: pitched, rolled, bobbed)
 var _head: Node3D
 var _tusks: Array[Node3D] = []
+var _frog_eyes: Array[Node3D] = []
+var _horns: Array[Node3D] = []
 var _mane: Node3D
 var _mats: Array[StandardMaterial3D] = []
 var _eyes: StandardMaterial3D
@@ -30,6 +44,9 @@ var _telegraph: MeshInstance3D
 var _telegraph_fill: MeshInstance3D
 var _tele_mat: StandardMaterial3D
 var _fill_mat: StandardMaterial3D
+## The Emberwing's torn wing (sags the hover) and the Sporeling's split cap (droops the posture).
+var _wing_torn := false
+var _cap_torn := false
 var _tele_start := 0
 var _tele_ticks := 1
 var _tele_attack := &""
@@ -114,6 +131,20 @@ func _build_model(model: Dictionary) -> void:
 				var m: StandardMaterial3D = (base.duplicate() if base is StandardMaterial3D else StandardMaterial3D.new())
 				if model.has("tint"):
 					m.albedo_color = model.tint
+					m.albedo_texture = null # (a tint replaces the model's own colour, not multiplies with it)
+				if definition.has("tint"): # (a tier variant, e.g. the Alpha: tinted so it reads at a glance)
+					m.albedo_color = (m.albedo_color as Color).lerp(definition.tint, 0.8)
+					m.emission_enabled = true
+					m.emission = (definition.tint as Color) * 0.55
+					m.emission_energy_multiplier = 0.7
+				# (style pass: a rim light so the silhouette pops off the background, the way a
+				# polished MOBA hero does — bright edges, no copy of anyone's assets)
+				m.rim_enabled = true
+				m.rim = 0.7
+				m.rim_tint = 0.55
+				# (ink outline: the same mesh drawn again slightly grown along its normals,
+				# back faces only — the standard cartoon look; original shader-free technique)
+				m.next_pass = _ink_pass()
 				mi.set_surface_override_material(s, m)
 				_mats.append(m)
 		elif n is AnimationPlayer:
@@ -132,22 +163,28 @@ func _build_model(model: Dictionary) -> void:
 	_mane = Node3D.new()
 	_rig.add_child(_mane)
 	_eyes = StandardMaterial3D.new() # (models have their own eyes: rage tints the whole body instead)
-	if skeleton == null or skeleton.find_bone("Head") < 0 or not model.get("tusks", false):
+	if skeleton == null or skeleton.find_bone("Head") < 0:
 		return
 	var head := BoneAttachment3D.new()
 	head.bone_name = "Head"
 	skeleton.add_child(head)
 	var s := 1.0 / float(model.scale) # (sizes below are in metres; the attachment is inside the scaled model)
-	for side in [-1.0, 1.0]:
-		var tusk := _box(head, Vector3(0.16, 0.16, 1.0) * s, Vector3(side * 0.42, -0.35, 0.95) * s, Color("ece3cf"))
-		tusk.rotation.x = 0.45 # (curving up and forward)
-		_tusks.append(tusk)
-		var eye := _box(head, Vector3(0.12, 0.12, 0.06) * s, Vector3(side * 0.3, 0.18, 0.55) * s, Color("1b1410"))
-		if _eyes == null:
-			_eyes = eye.material_override
-		else:
-			eye.material_override = _eyes
-	_mats.erase(_eyes)
+	if model.get("eyes", false):
+		for side in [-1.0, 1.0]:
+			# (the Bogfrog's eyes: the breakable part is these two, sitting on the head bone)
+			var eye := _box(head, Vector3(0.26, 0.26, 0.12) * s, Vector3(side * 0.34, 0.32, 0.55) * s, Color("f5e6a3"))
+			(eye.material_override as StandardMaterial3D).roughness = 0.6
+			_frog_eyes.append(eye)
+		for e in _frog_eyes: # (part visuals keep their own materials: no hit flash or rage glow on them)
+			_mats.erase(e.material_override)
+	if model.get("horns", false):
+		for side in [-1.0, 1.0]:
+			# (the Gloomling's horns: the breakable part, curving up from the head bone)
+			var horn := _box(head, Vector3(0.14, 0.5, 0.14) * s, Vector3(side * 0.3, 0.42, 0.05) * s, Color("d8d4e8"))
+			horn.rotation.z = -0.5 * side
+			_horns.append(horn)
+		for h in _horns: # (part visuals keep their own materials)
+			_mats.erase(h.material_override)
 
 
 ## The animation for what the simulation is doing (the leaning poses still come from _pose, on top).
@@ -170,7 +207,7 @@ func _animate(tick: int) -> void:
 				&"charge", &"root_line":
 					action = "run"
 					speed = 1.6
-				&"stomp", &"hammer_fist":
+				&"stomp", &"hammer_fist", &"hop_slam":
 					action = "stomp_down"
 				&"boulder_toss":
 					action = "throw"
@@ -178,10 +215,13 @@ func _animate(tick: int) -> void:
 					action = "sweep"
 		&"windup":
 			match sim.attack:
-				&"stomp", &"hammer_fist":
+				&"stomp", &"hammer_fist", &"hop_slam":
 					action = "stomp_up"
 				&"charge":
 					action = "idle" # (the hoof-scrape shudder comes from the pose)
+				&"tongue_lash":
+					action = "sweep"
+					speed = 0.4 # (the throat swells slowly: it reads as the warning)
 				_:
 					action = "sweep"
 					speed = 0.5 # (a slow wind-up of the same swing: it reads as the warning)
@@ -199,6 +239,20 @@ func _animate(tick: int) -> void:
 	if want != _playing and _anims.has(want):
 		_playing = want
 		_player.play(_anims[want], 0.15)
+
+
+## The shared ink-outline pass: the mesh re-drawn slightly grown along its normals, back faces only,
+## flat dark ink, unshaded. Cheap (one extra primitive per surface), the standard cartoon-ink look.
+## (StandardMaterial3D.grow renders on the Mobile/Vulkan renderer the game ships on; it draws nothing
+## under desktop Compatibility/llvmpipe, so captures must use --rendering-method mobile --rendering-driver vulkan.)
+static func _ink_pass() -> StandardMaterial3D:
+	var ink := StandardMaterial3D.new()
+	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ink.albedo_color = Color(0.08, 0.07, 0.09)
+	ink.cull_mode = BaseMaterial3D.CULL_FRONT
+	ink.grow_enabled = true
+	ink.grow_amount = 0.06
+	return ink
 
 
 static func _all(n: Node) -> Array:
@@ -271,6 +325,19 @@ func on_sim_event(e: Dictionary, tick: int) -> void:
 					t.scale = Vector3(1, 1, 0.35) # (snapped short)
 			elif e.part == &"mane":
 				_mane.scale = Vector3(0.8, 0.45, 0.8)
+			elif e.part == &"eyes":
+				for eye in _frog_eyes:
+					eye.visible = false # (the Bogfrog's eyes pop: the part is broken)
+			elif e.part == &"horns":
+				for horn in _horns:
+					horn.scale = Vector3(0.4, 0.2, 0.4) # (snapped to stumps)
+			elif e.part == &"wings":
+				# (the Emberwing's wing tears: it sagged to half span — the flyer visibly wounded)
+				_wing_torn = true
+			elif e.part == &"cap":
+				_cap_torn = true # (the Sporeling's cap splits: it lists to one side, dimmer)
+				for m in _mats:
+					m.albedo_color = (m.albedo_color as Color).darkened(0.25)
 		&"enraged":
 			_set_rage(true)
 		&"calmed":
@@ -285,7 +352,7 @@ func _set_rage(on: bool) -> void:
 		for m in _mats:
 			m.emission_enabled = on
 			m.emission = Color(1.0, 0.15, 0.05)
-			m.emission_energy_multiplier = 0.35
+			m.emission_energy_multiplier = 0.75
 		return
 	_eyes.emission_enabled = on
 	_eyes.emission = Color(1.0, 0.2, 0.1)
@@ -297,7 +364,7 @@ func _flash() -> void:
 	for m in _mats:
 		m.emission_enabled = true
 		m.emission = Color(1, 1, 1)
-		m.emission_energy_multiplier = 0.35
+		m.emission_energy_multiplier = 0.75
 	get_tree().create_timer(0.07).timeout.connect(func() -> void:
 		for m in _mats:
 			m.emission_enabled = false
@@ -334,6 +401,13 @@ func _pose(tick: int) -> void:
 	var bob := 0.0
 	var head_pitch := 0.0
 	var k := float(tick - _tele_start) / float(maxi(1, _tele_ticks))
+	if _cap_torn and s != &"dead":
+		roll = 0.12 # (a split cap: it lists to one side)
+	var hover := float(definition.get("hover", 0.0)) # (a flyer rides this high above the ground)
+	if _wing_torn:
+		hover *= 0.6 # (a torn wing: it flies lower, visibly wounded)
+	if sim.state == &"dead":
+		hover = 0.0 # (a fallen wyvern is on the ground)
 	if not sim.aware:
 		# (grazing: head down, rooting about)
 		head_pitch = 0.55 + sin(_t * 2.5) * 0.12
@@ -381,7 +455,7 @@ func _pose(tick: int) -> void:
 		_head.rotation.y = lerpf(_head.rotation.y, 0.0, 0.2)
 	_rig.rotation.x = lerpf(_rig.rotation.x, -pitch, 0.25)
 	_rig.rotation.z = roll if s == &"dead" else lerpf(_rig.rotation.z, roll, 0.4)
-	_rig.position.y = bob
+	_rig.position.y = bob + hover
 	_head.rotation.x = lerpf(_head.rotation.x, head_pitch, 0.25)
 
 

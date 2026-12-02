@@ -5,6 +5,7 @@ extends Node3D
 const Clearing := preload("res://client/world/clearing.gd")
 const ForestView := preload("res://client/world/forest_view.gd")
 const Worlds := preload("res://content/worlds.gd")
+const Trials := preload("res://content/trials.gd")
 const BristlebackView := preload("res://client/monster/bristleback_view.gd")
 const Hunter := preload("res://client/hunter/hunter.gd")
 const HuntCamera := preload("res://client/camera/hunt_camera.gd")
@@ -25,6 +26,8 @@ const HUNTER_EVENTS := [&"dodged_start", &"face", &"move_started", &"hit", &"gua
 @export var seed_value := 0
 @export var weapon_id := "sword_and_shield"
 @export var species_id := "bristleback"
+@export var tier_id := "" # ("" = standard, "alpha" = the Alpha variant: content/monster_tiers.gd)
+@export var trial_id := "" # ("" = no trial, else a Today's Trial modifier: content/trials.gd)
 ## The hunting ground: "clearing" (the round training ground; the default for tests and balance bots) or
 ## "emerald_forest" (the open map).
 @export var world_id := "clearing"
@@ -35,6 +38,8 @@ var training := false
 var progression: RefCounted
 var loot: Node3D # (client/fx/loot_drops.gd: loot on the ground, walk over to collect)
 var _loot_shown := {} # (item id -> count already dropped this hunt, so the win pile shows only what is new)
+## The first-hunt coach (client/ui/coach.gd), only for a hunter with no wins yet.
+var coach: Control
 var _save_retry_at := 0
 
 var hunter: Hunter
@@ -42,6 +47,7 @@ var camera: HuntCamera
 var monster_view: BristlebackView
 var controller: HuntController
 var fx: CombatFx
+var sound: Node # (client/fx/sound.gd: the sound bank; every sound goes through it)
 var hud: HuntHud
 var touch: TouchControls
 var _debug: Label
@@ -61,8 +67,8 @@ func _ready() -> void:
 		if saved.ok:
 			progression = preload("res://network/hunt_progression.gd").new(storage,saved.profile)
 			kit = preload("res://simulation/progression_rules.gd").resolve(saved.profile,weapon_id)
-			progression.begin(Crypto.new().generate_random_bytes(12).hex_encode(),species_id,weapon_id,training)
-	var species: Dictionary = Registry.monster(species_id)
+			progression.begin(Crypto.new().generate_random_bytes(12).hex_encode(),species_id,weapon_id,training,tier_id,trial_id)
+	var species: Dictionary = Trials.apply(Registry.monster(species_id, tier_id), trial_id)
 	if kit.is_empty() or species.is_empty():
 		push_error("Unknown selected content")
 		return
@@ -112,9 +118,28 @@ func _ready() -> void:
 	fx.hunter = hunter
 	fx.monster_view = monster_view
 	add_child(fx)
+	sound = get_node_or_null(^"/root/SoundBank")
+	if sound == null:
+		sound = preload("res://client/fx/sound.gd").new()
+		sound.name = "Sound"
+		add_child(sound)
+	fx.sound = sound
 	var ui := CanvasLayer.new()
 	ui.name = "UI"
 	add_child(ui)
+	# (a soft vignette: darkens only the screen's edges, so the eye stays on the fight in the middle)
+	var vignette := TextureRect.new()
+	vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vignette.stretch_mode = TextureRect.STRETCH_SCALE
+	vignette.texture = _vignette_texture()
+	vignette.modulate = Color(1, 1, 1, 0.55)
+	ui.add_child(vignette)
+	# (the first-hunt coach: five hints for a hunter with no wins yet)
+	var fresh: bool = progression == null or int(progression.profile.get("wins", 0)) == 0
+	if fresh:
+		coach = preload("res://client/ui/coach.gd").new()
+		ui.add_child(coach)
 	var flash := ColorRect.new()
 	flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -165,9 +190,26 @@ func _ready() -> void:
 	add_child(loot)
 
 
+## A radial vignette gradient, generated once (original; no texture asset needed).
+func _vignette_texture() -> GradientTexture2D:
+	var g := Gradient.new()
+	g.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0.5)])
+	g.offsets = PackedFloat32Array([0.55, 1.0])
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(0.5, 1.08) # (the dark rim starts well outside the centre and only bites at the corners)
+	t.width = 256
+	t.height = 256
+	return t
+
+
 func _on_sim_event(e: Dictionary) -> void:
 	if progression != null: progression.observe(e,controller.sim.tick)
 	_drop_loot(e)
+	if coach != null and is_instance_valid(coach):
+		coach.on_event(e, 1)
 	if e.type in HUNTER_EVENTS:
 		hunter.on_sim_event(e)
 	monster_view.on_sim_event(e, controller.sim.tick)
@@ -176,6 +218,14 @@ func _on_sim_event(e: Dictionary) -> void:
 		ability_view.on_sim_event(e)
 	if e.type == &"monster_dead" or e.type == &"hunt_over":
 		Controls.release_all()
+	if e.type == &"monster_dead":
+		# (the kill flash: a quick gold pulse when the monster falls — the payoff beat)
+		if fx.flash_rect != null:
+			fx.flash_rect.color = Color(1.0, 0.85, 0.35, 0.4)
+			var tw := create_tween()
+			tw.tween_property(fx.flash_rect, "color:a", 0.0, 0.5)
+	if e.type == &"hunt_over" and sound != null:
+		sound.play("won" if e.get("result", &"") == &"won" else "lost", 0.0)
 
 
 ## Loot on the ground (only in hunts that earn rewards): a shard where a part first breaks, and the fallen monster's
@@ -201,10 +251,18 @@ func _drop_loot(e: Dictionary) -> void:
 func _on_loot_collected(items: Dictionary, carcass: bool) -> void:
 	if carcass and progression != null:
 		progression.carve() # (the once-per-hunt bonus that the Carve button used to claim)
+	if coach != null and is_instance_valid(coach):
+		coach.observe_loot()
+	if sound != null:
+		sound.play("rare" if items.keys().any(func(id): return String(id).ends_with("_rare")) else "pickup")
 	var y := 2.8
 	for id in items:
-		var label := species_id.capitalize() + " common (bonus)" if id == "carve_bonus" else String(id).replace("_", " ").capitalize()
-		fx._banner(hunter.global_position + Vector3(0, y, 0), "+%d %s" % [int(items[id]), label], Color(1.0, 0.92, 0.55))
+		var rare: bool = id.ends_with("_rare")
+		var label := species_id.capitalize() + " common (bonus)" if id == "carve_bonus" \
+			else ("RARE " + String(id).trim_suffix("_rare").replace("_", " ").capitalize() if rare else String(id).replace("_", " ").capitalize())
+		# (a rare pickup announces itself in blue, like its gem and beam)
+		fx._banner(hunter.global_position + Vector3(0, y, 0), "+%d %s" % [int(items[id]), label],
+			Color(0.55, 0.75, 1.0) if rare else Color(1.0, 0.92, 0.55))
 		y += 0.55
 
 
@@ -270,6 +328,9 @@ func _process(delta: float) -> void:
 	_target_ring.global_position = monster_view.global_position + Vector3(0, 0.05, 0)
 	_debug.position = Vector2(12, get_viewport().get_visible_rect().size.y - 22)
 	_debug.text = "Combat preview · %d FPS · seed %d" % [Engine.get_frames_per_second(), controller.sim.monster.rng.seed]
+	if coach != null and is_instance_valid(coach):
+		var moving: bool = Vector2(hunter.velocity.x, hunter.velocity.z).length() > 1.0
+		coach.observe_motion(moving)
 
 
 func _make_target_ring() -> MeshInstance3D:

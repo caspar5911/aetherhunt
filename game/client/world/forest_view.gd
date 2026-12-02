@@ -42,6 +42,45 @@ func _ready() -> void:
 	for rock in world.obstacles:
 		_rock(rock.centre, float(rock.radius))
 	_trees(lo, hi)
+	_floor_decor(lo, hi)
+
+
+## Ferns, grass tufts and mushrooms scattered on the walkable ground (three MultiMesh draw calls, seeded so the
+## forest floor is the same every hunt). Keeps clear of the camp and the nest. No collision: everything is tiny.
+func _floor_decor(lo: Vector2, hi: Vector2) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 23
+	var ferns := []
+	var tufts := []
+	var mushrooms := []
+	while ferns.size() < 200 or tufts.size() < 260 or mushrooms.size() < 70:
+		var p := Vector2(rng.randf_range(lo.x, hi.x), rng.randf_range(lo.y, hi.y))
+		if not world.inside(p, 0.6) or p.distance_to(world.camp) < 5.0 or p.distance_to(world.nest) < 6.5:
+			continue
+		if ferns.size() < 200:
+			ferns.append({at = p, scale = rng.randf_range(0.7, 1.4), turn = rng.randf() * TAU})
+		elif tufts.size() < 260:
+			tufts.append({at = p, scale = rng.randf_range(0.6, 1.1), turn = rng.randf() * TAU})
+		else:
+			mushrooms.append({at = p, scale = rng.randf_range(0.6, 1.2), turn = rng.randf() * TAU})
+	var fern := CylinderMesh.new()
+	fern.top_radius = 0.0
+	fern.bottom_radius = 0.3
+	fern.height = 0.55
+	fern.radial_segments = 5
+	_multimesh(fern, PALETTE[&"leaves"], ferns, 0.27)
+	var tuft := CylinderMesh.new()
+	tuft.top_radius = 0.0
+	tuft.bottom_radius = 0.13
+	tuft.height = 0.2
+	tuft.radial_segments = 4
+	_multimesh(tuft, PALETTE[&"leaves_light"], tufts, 0.1)
+	var cap := SphereMesh.new()
+	cap.radius = 0.09
+	cap.height = 0.18
+	cap.radial_segments = 6
+	cap.rings = 3
+	_multimesh(cap, Color("e8dcc0"), mushrooms, 0.09)
 
 
 func _ground(lo: Vector2, hi: Vector2) -> void:

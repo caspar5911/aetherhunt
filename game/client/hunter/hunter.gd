@@ -32,6 +32,9 @@ var _body_mat: StandardMaterial3D
 ## The hunter's model (CC0 Quaternius "Hooded Adventurer", see docs/ASSET_LICENSES.md): replaces the capsule; the
 ## rules and every movement stay the same. Animations follow what the hunter does.
 const MODEL_PATH := "res://assets/models/hunter_hooded.glb"
+const VIEW := preload("res://client/monster/bristleback_view.gd") # (for the shared ink-outline pass)
+## The Marksman carries her own model (CC0 Quaternius "Animated Woman"): the rifle hero.
+const MODEL_PATHS := {"hunter_hooded.glb": ["sword_and_shield", "aether_staff"], "hunter_marksman.glb": ["marksman"]}
 const MODEL_SCALE := 1.4 # (a little larger than life: it reads better from the high MOBA camera)
 var _model: Node3D
 var _model_player: AnimationPlayer
@@ -76,12 +79,16 @@ func on_sim_event(e: Dictionary) -> void:
 	match e.type:
 		&"dodged_start":
 			_start_dodge()
+			if controller != null and controller.get("sound") != null:
+				controller.sound.play("dodge")
 		&"face":
 			var f: Vector2 = e.facing
 			rotation.y = atan2(-f.x, -f.y)
 		&"move_started":
 			_play_swing(e.move, int(e.get(&"step", 0)))
 			_model_oneshot(e.move, int(e.get(&"step", 0)))
+			if controller != null and controller.get("sound") != null and e.move != &"bulwark_slam":
+				controller.sound.play("swing")
 			if e.move == &"bulwark_slam":
 				_leap_t = 0.0
 				_dodge_left = 0.0
@@ -301,9 +308,13 @@ func _flash(c: Color) -> void:
 ## Puts the model on (once): hides the capsule, head and greybox weapon; a shield on the left wrist for Sword and
 ## Shield, the model's sword swapped for a staff for the Aether Staff.
 func _attach_model() -> void:
-	if _model != null or not ResourceLoader.exists(MODEL_PATH):
+	var path := MODEL_PATH
+	for file in MODEL_PATHS: # (the Marksman carries her own model)
+		if combat != null and combat.kit.get("geometry") != null and String(combat.kit.id) in MODEL_PATHS[file]:
+			path = "res://assets/models/" + file
+	if _model != null or not ResourceLoader.exists(path):
 		return
-	_model = (load(MODEL_PATH) as PackedScene).instantiate()
+	_model = (load(path) as PackedScene).instantiate()
 	_model.scale = Vector3.ONE * MODEL_SCALE
 	_model.rotation.y = PI # (the model faces +Z; the hunter's forward is -Z)
 	add_child(_model)
@@ -313,6 +324,7 @@ func _attach_model() -> void:
 	_sword.visible = false
 	_shield.visible = false
 	var staff: bool = combat != null and combat.kit.get("geometry") == &"staff"
+	var hammer: bool = combat != null and combat.kit.get("geometry") == &"hammer"
 	var skeleton: Skeleton3D = null
 	for n in _all_nodes(_model):
 		if n is AnimationPlayer:
@@ -321,6 +333,30 @@ func _attach_model() -> void:
 			skeleton = n
 		elif n is MeshInstance3D:
 			var mi := n as MeshInstance3D
+			if mi.name == "Sword" and hammer:
+				# (the Crusher's hammer: the model's sword becomes a haft with a massive head —
+				# original geometry, no asset needed)
+				var size := mi.mesh.get_aabb().size
+				var long_axis := size.y >= size.x and size.y >= size.z
+				var haft := BoxMesh.new()
+				haft.size = Vector3(size.x * 0.25, size.y * 1.3, size.z * 0.25) if long_axis else Vector3(size.x * 1.3, 0.06, size.z * 0.25)
+				mi.mesh = haft
+				var wood := StandardMaterial3D.new()
+				wood.albedo_color = Color("6b4a2f")
+				wood.roughness = 0.9
+				mi.material_override = wood
+				var head := MeshInstance3D.new()
+				var block := BoxMesh.new()
+				block.size = Vector3(0.34, 0.3, 0.5) if long_axis else Vector3(0.5, 0.3, 0.34)
+				head.mesh = block
+				var steel := StandardMaterial3D.new()
+				steel.albedo_color = Color("8b8f98")
+				steel.metallic = 0.55
+				steel.roughness = 0.4
+				head.material_override = steel
+				head.position = Vector3(0, size.y * 0.55, 0) if long_axis else Vector3(size.x * 0.55, 0, 0)
+				mi.add_child(head)
+				continue
 			if mi.name == "Sword" and staff:
 				var rod := BoxMesh.new()
 				var size := mi.mesh.get_aabb().size
@@ -337,6 +373,12 @@ func _attach_model() -> void:
 				var base := mi.mesh.surface_get_material(s)
 				if base is StandardMaterial3D:
 					var m: StandardMaterial3D = base.duplicate()
+					# (style pass: the same rim light the monster gets, so both fighters pop,
+					# plus the shared ink outline)
+					m.rim_enabled = true
+					m.rim = 0.7
+					m.rim_tint = 0.55
+					m.next_pass = VIEW._ink_pass()
 					mi.set_surface_override_material(s, m)
 					_model_mats.append(m)
 	if _model_player != null:
@@ -366,13 +408,27 @@ func _attach_model() -> void:
 		_model_shield.material_override = sm
 		_model_mats.append(sm)
 		wrist.add_child(_model_shield)
+	if skeleton != null and combat != null and combat.kit.get("geometry") == &"gun" and skeleton.find_bone("Wrist.R") >= 0:
+		# (the Marksman's rifle: a CC0 Quaternius Sniper Rifle bolted to the wrist bone)
+		var wrist := BoneAttachment3D.new()
+		wrist.bone_name = "Wrist.R"
+		skeleton.add_child(wrist)
+		var gun := MeshInstance3D.new()
+		var rifle := (load("res://assets/models/marksman_rifle.glb") as PackedScene).instantiate()
+		gun.add_child(rifle)
+		var k: float = wrist.global_transform.basis.get_scale().x if wrist.is_inside_tree() else MODEL_SCALE
+		# (the rifle asset carries an internal ×100 node: 7.24 m as loaded — total scale ≈0.15 gives a ~1.1 m rifle)
+		gun.scale = Vector3.ONE / maxf(k, 0.0001) * 0.15
+		gun.rotation = Vector3(0, PI / 2.0, 0) # (the barrel runs along the asset's X: turn it into the grip's forward)
+		gun.position = Vector3(0.02, 0.1, 0.16) / maxf(k, 0.0001)
+		wrist.add_child(gun)
 
 
 ## A one-off animation for a move (swing, bash, cast, roll, flinch); locomotion resumes after it.
 func _model_oneshot(move: StringName, step: int) -> void:
 	if _model_player == null:
 		return
-	var staff: bool = combat != null and combat.kit.get("geometry") == &"staff"
+	var gun: bool = combat != null and combat.kit.get("geometry") in [&"staff", &"gun"]
 	var name := "Sword_Slash"
 	match move:
 		&"hit":
@@ -380,15 +436,15 @@ func _model_oneshot(move: StringName, step: int) -> void:
 		&"dodge":
 			name = "Roll"
 		&"shield_charge":
-			name = "Punch_Left"
+			name = "Punch_Left" if not gun else "Gun_Shoot"
 		&"chain":
-			name = "Gun_Shoot" if staff else ("Punch_Left" if step == 2 else "Sword_Slash")
+			name = "Gun_Shoot" if gun else ("Punch_Left" if step == 2 else "Sword_Slash")
 		&"cleave":
-			name = "Gun_Shoot" if staff else "Sword_Slash"
+			name = "Gun_Shoot" if gun else "Sword_Slash"
 		&"bulwark_slam":
 			name = "Sword_Slash"
 		_:
-			name = "Gun_Shoot" if staff else "Sword_Slash"
+			name = "Gun_Shoot" if gun else "Sword_Slash"
 	if not _model_anims.has(name):
 		return
 	var length: float = _model_player.get_animation(_model_anims[name]).length
@@ -412,8 +468,8 @@ func _process(delta: float) -> void:
 		return
 	_oneshot = ""
 	var moving := Vector2(velocity.x, velocity.z).length() > 0.6
-	var staff: bool = combat.kit.get("geometry") == &"staff"
-	var want := "Run" if moving else ("Idle_Gun" if staff else "Idle_Sword")
+	var gun: bool = combat.kit.get("geometry") in [&"staff", &"gun"]
+	var want := "Run" if moving else ("Idle_Gun" if gun else "Idle_Sword")
 	if want != _model_playing and _model_anims.has(want):
 		_model_playing = want
 		_model_player.play(_model_anims[want], 0.12)
