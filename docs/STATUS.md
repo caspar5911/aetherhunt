@@ -1,6 +1,18 @@
 # Status
 Updated: 2026-12-02 | Milestone: **Playable combat preview v0.2.0-mf1 released; durable progression under review/fixes; physical Android playtest pending**
 
+## Daily quests milestone (2026-12-02, branch `claude/feel-study`)
+Retention loop (`content/quests.gd` + reducer schema 3): Win 2 hunts (+3 commons), Break 2 parts
+(+1 part), Win under Today's Trial (+1 rare) — paid in the earning species, once per day, ledger
+replay-safe. Finish carries an optional `date` (legacy undated payloads still finish, count for no
+day); v1/v2 migrations fill empty quests (v1 also erases stray `quests` — caught by the v1 migration
+test). **The authority integration caught the stale server schema check**
+(`services/progression/store.py` accepted only schema 2) — fixed to accept 2 and 3, exactly the
+AGENTS.md same-change server-validation rule. Launcher: quest rows with progress + Claim.
+77 unit tests (5 new). **Released
+[v0.15.2-mf26](https://github.com/caspar5911/aetherhunt/releases/tag/v0.15.2-mf26)** (check.sh
+--export exit 0, APK SHA-256 `55fd0446…1228` verified against the downloaded asset).
+
 ## First-hunt coach milestone (2026-12-02, branch `claude/feel-study`)
 Onboarding (`client/ui/coach.gd`): a gold banner + progress dots walking a zero-win hunter through
 move → attack → dodge → aim a skill → grab loot; each hint clears on the real action (motion polled,
