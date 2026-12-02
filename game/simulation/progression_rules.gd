@@ -55,7 +55,7 @@ static func valid(p: Variant) -> bool:
 		if not Content.ESSENCES.has(id): return false
 	for id in p.inventory:
 		if not id is String or not Protocol.integer(p.inventory[id]): return false
-		if id not in ["bristleback_common","bristleback_part","bristleback_rare","moss_golem_common","moss_golem_part","moss_golem_rare","bogfrog_common","bogfrog_part","bogfrog_rare","gloomling_common","gloomling_part","gloomling_rare","emberwing_common","emberwing_part","emberwing_rare","herb","ore"]: return false
+		if id not in ["bristleback_common","bristleback_part","bristleback_rare","moss_golem_common","moss_golem_part","moss_golem_rare","bogfrog_common","bogfrog_part","bogfrog_rare","gloomling_common","gloomling_part","gloomling_rare","emberwing_common","emberwing_part","emberwing_rare","sporeling_common","sporeling_part","sporeling_rare","herb","ore"]: return false
 	for id in p.last_rewards:
 		if not id is String or not Protocol.integer(p.last_rewards[id]) or (not Content.ESSENCES.has(id) and not p.inventory.has(id)): return false
 	var recipes := Content.recipes()
@@ -262,6 +262,8 @@ static func resolve(p: Dictionary, weapon: String) -> Dictionary:
 		kit.ultimate.per_perfect = float(kit.ultimate.per_perfect) * 1.5
 	if p.essence == "kindle":
 		kit.ultimate.per_damage = float(kit.ultimate.per_damage) * 1.25
+	if p.essence == "rot":
+		kit.cleave.cooldown = float(kit.cleave.cooldown) * 0.8
 	# Mastery sidegrade: longer skill commitment for more stagger; no raw stat levels.
 	if p.variant == "focused" and p.mastery.get(weapon,0) >= 3:
 		kit.cleave.stagger *= 1.5

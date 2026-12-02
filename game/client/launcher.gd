@@ -16,9 +16,9 @@ const Plan := preload("res://client/ui/upgrade_plan.gd")
 
 const WEAPONS := ["sword_and_shield", "aether_staff", "marksman"]
 const WEAPON_BLURB := {"sword_and_shield": "Close up · block and bash", "aether_staff": "Keep distance · spells", "marksman": "Longest range · heavy shots, fragile"}
-const MONSTERS := ["bristleback", "moss_golem", "bogfrog", "gloomling", "emberwing"]
-const MONSTER_BLURB := {"bristleback": "Giant boar · charges", "moss_golem": "Stone giant · armour plates", "bogfrog": "Bog toad · tongue and hops", "gloomling": "Blue imp · lunges and rakes", "emberwing": "Flying wyvern · dives and fire"}
-const MONSTER_GATES := {"moss_golem": 1, "bogfrog": 2, "gloomling": 3, "emberwing": 4} # (wins needed; matches progression_content.RANK_GATES)
+const MONSTERS := ["bristleback", "moss_golem", "bogfrog", "gloomling", "emberwing", "sporeling"]
+const MONSTER_BLURB := {"bristleback": "Giant boar · charges", "moss_golem": "Stone giant · armour plates", "bogfrog": "Bog toad · tongue and hops", "gloomling": "Blue imp · lunges and rakes", "emberwing": "Flying wyvern · dives and fire", "sporeling": "Fungal tyrant · spore clouds"}
+const MONSTER_GATES := {"moss_golem": 1, "bogfrog": 2, "gloomling": 3, "emberwing": 4, "sporeling": 5} # (wins needed; matches progression_content.RANK_GATES)
 
 var weapon_id := "sword_and_shield"
 var species_id := "bristleback"

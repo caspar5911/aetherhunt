@@ -8,9 +8,10 @@ const Golem := preload("res://content/moss_golem.gd")
 const Frog := preload("res://content/bogfrog.gd")
 const Imp := preload("res://content/gloomling.gd")
 const Wyvern := preload("res://content/emberwing.gd")
+const Shroom := preload("res://content/sporeling.gd")
 const Tiers := preload("res://content/monster_tiers.gd")
 
-const SPECIES := ["bristleback", "moss_golem", "bogfrog", "gloomling", "emberwing"]
+const SPECIES := ["bristleback", "moss_golem", "bogfrog", "gloomling", "emberwing", "sporeling"]
 ## Wins needed before a tier may be hunted ("" = always open).
 const TIER_GATES := {"": 0, "alpha": 1, "elder": 5}
 const WEAPON_IDS := ["sword_and_shield", "aether_staff", "marksman"]
@@ -30,6 +31,7 @@ static func monster(id: String, tier: String = "") -> Dictionary:
 		"bogfrog": base = Frog.DATA.duplicate(true)
 		"gloomling": base = Imp.DATA.duplicate(true)
 		"emberwing": base = Wyvern.DATA.duplicate(true)
+		"sporeling": base = Shroom.DATA.duplicate(true)
 	return Tiers.apply(base, tier)
 
 static func validate() -> Array:
@@ -37,6 +39,7 @@ static func validate() -> Array:
 	issues.append_array(Frog.problems())
 	issues.append_array(Imp.problems())
 	issues.append_array(Wyvern.problems())
+	issues.append_array(Shroom.problems())
 	for id in WEAPON_IDS:
 		issues.append_array(weapon_errors(weapon(id)))
 	for id in SPECIES:

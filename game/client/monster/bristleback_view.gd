@@ -24,6 +24,8 @@ const MODELS := {
 		tint = Color(0.52, 0.62, 0.9)},
 	&"emberwing": {path = "res://assets/models/monster_emberwing.glb", scale = 2.5, anims = WYVERN_ANIMS,
 		tint = Color(0.85, 0.45, 0.3), hover = 2.2},
+	&"sporeling": {path = "res://assets/models/monster_sporeling.glb", scale = 2.6, anims = MONSTER_ANIMS,
+		tint = Color(0.62, 0.72, 0.42)},
 }
 
 var definition: Dictionary = {}

@@ -1,9 +1,9 @@
 extends RefCounted
 const VERSION := "progression-1"
-const SPECIES := ["bristleback","moss_golem","bogfrog","gloomling","emberwing"]
-const ESSENCES := {"rampage":{"species":"bristleback","text":"Charge gains stagger; dodge recharge +0.4s"},"mossguard":{"species":"moss_golem","text":"Perfect defence grants a one-hit shell; move speed -8%"},"bounce":{"species":"bogfrog","text":"Dodge recharges 0.2 s faster"},"spite":{"species":"gloomling","text":"Perfect dodges charge the ultimate 50% faster"},"kindle":{"species":"emberwing","text":"Damage dealt charges the ultimate 25% faster"}}
+const SPECIES := ["bristleback","moss_golem","bogfrog","gloomling","emberwing","sporeling"]
+const ESSENCES := {"rampage":{"species":"bristleback","text":"Charge gains stagger; dodge recharge +0.4s"},"mossguard":{"species":"moss_golem","text":"Perfect defence grants a one-hit shell; move speed -8%"},"bounce":{"species":"bogfrog","text":"Dodge recharges 0.2 s faster"},"spite":{"species":"gloomling","text":"Perfect dodges charge the ultimate 50% faster"},"kindle":{"species":"emberwing","text":"Damage dealt charges the ultimate 25% faster"},"rot":{"species":"sporeling","text":"The first skill recharges 20% faster"}}
 ## Wins needed before a species may be hunted (absent = open from the start).
-const RANK_GATES := {"moss_golem":1,"bogfrog":2,"gloomling":3,"emberwing":4}
+const RANK_GATES := {"moss_golem":1,"bogfrog":2,"gloomling":3,"emberwing":4,"sporeling":5}
 
 static func recipes() -> Dictionary:
 	var out := {}
