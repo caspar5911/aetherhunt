@@ -153,7 +153,8 @@ func _build_home() -> void:
 	trow.add_theme_constant_override("separation", 12)
 	loadout.add_child(trow)
 	tier_cards = {"": _card(trow, "Standard", "The hunt as written", func() -> void: _choose_tier("")),
-		"alpha": _card(trow, "Alpha", "Fiercer · double commons + a rare on win · unlock: win once", func() -> void: _choose_tier("alpha"))}
+		"alpha": _card(trow, "Alpha", "Fiercer · double commons + a rare on win · unlock: 1 win", func() -> void: _choose_tier("alpha")),
+		"elder": _card(trow, "Elder", "Brutal · triple commons + 2 rares on win · unlock: 5 wins", func() -> void: _choose_tier("elder"))}
 	var tips_head := _heading(loadout, "How to hunt")
 	tips_head.add_theme_constant_override("line_spacing", 0)
 	var tips := Label.new()
@@ -356,8 +357,9 @@ func _choose_monster(id: String) -> void:
 
 
 func _choose_tier(id: String) -> void:
-	if id == "alpha" and not profile.is_empty() and profile.wins < 1:
-		status.text = "Defeat the Bristleback once to face the Alpha."
+	var wins_needed: int = Registry.TIER_GATES.get(id, 0)
+	if not profile.is_empty() and profile.wins < wins_needed:
+		status.text = "Win %d more %s to face the %s." % [wins_needed - profile.wins, "hunt" if wins_needed - profile.wins == 1 else "hunts", Registry.Tiers.TIERS[id].label]
 		refresh()
 		return
 	tier_id = id
@@ -434,11 +436,11 @@ func refresh() -> void:
 		monster_cards[id].disabled = locked
 		monster_cards[id].text = Registry.monster(id).name + "\n" + (("Win %d more to unlock" % (int(MONSTER_GATES.get(id,0)) - profile.wins)) if locked else MONSTER_BLURB[id])
 		monster_cards[id].set_pressed_no_signal(id == species_id)
-	var alpha_locked: bool = profile.wins < 1
-	tier_cards[""].set_pressed_no_signal(tier_id == "")
-	tier_cards["alpha"].disabled = alpha_locked
-	tier_cards["alpha"].set_pressed_no_signal(tier_id == "alpha" and not alpha_locked)
-	if tier_id == "alpha" and alpha_locked:
+	for id in tier_cards:
+		var locked: bool = profile.wins < int(Registry.TIER_GATES.get(id, 0))
+		tier_cards[id].disabled = locked
+		tier_cards[id].set_pressed_no_signal(tier_id == id and not locked)
+	if tier_id != "" and profile.wins < int(Registry.TIER_GATES.get(tier_id, 0)):
 		tier_id = "" # (a save rolled back below the unlock: fall back to the standard hunt)
 	_fill_row(weapon_row, Plan.next_weapon(profile, weapon_id), Plan.weapon_level(profile, weapon_id), Plan.weapon_max())
 	_fill_row(armor_row, Plan.next_armor(profile), Plan.armor_level(profile), Plan.armor_max())
@@ -549,8 +551,8 @@ func start_hunt(training: bool = false, world_override: String = "") -> void:
 	if not training and profile.wins < int(MONSTER_GATES.get(species_id, 0)):
 		status.text = "Win %d more %s to hunt the %s. Practice is always open." % [int(MONSTER_GATES.get(species_id, 0)) - profile.wins, "hunt" if int(MONSTER_GATES.get(species_id, 0)) - profile.wins == 1 else "hunts", Registry.monster(species_id).name]
 		return
-	if tier_id == "alpha" and profile.wins < 1:
-		status.text = "Defeat the Bristleback once to face the Alpha. Practice is always open."
+	if tier_id != "" and profile.wins < int(Registry.TIER_GATES.get(tier_id, 0)):
+		status.text = "Win %d more %s to face the %s. Practice is always open." % [int(Registry.TIER_GATES.get(tier_id, 0)) - profile.wins, "hunt" if int(Registry.TIER_GATES.get(tier_id, 0)) - profile.wins == 1 else "hunts", Registry.Tiers.TIERS[tier_id].label]
 		return
 	var hunt_scene: Node = load("res://client/main.tscn").instantiate()
 	hunt_scene.weapon_id = weapon_id

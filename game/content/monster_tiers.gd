@@ -12,8 +12,13 @@ const TIERS := {
 	"alpha": {label = "Alpha", prefix = "Alpha ", hp_mult = 1.6, stagger_mult = 1.6, damage_mult = 1.25,
 		speed_mult = 1.1, windup_mult = 0.85, rest_mult = 0.8, rest_min = 0.3,
 		tint = Color(0.78, 0.42, 0.32)},
+	"elder": {label = "Elder", prefix = "Elder ", hp_mult = 2.0, stagger_mult = 1.8, damage_mult = 1.5,
+		speed_mult = 1.2, windup_mult = 0.75, rest_mult = 0.65, rest_min = 0.25,
+		tint = Color(0.55, 0.38, 0.68)},
 }
 const ALIASES := {"standard": ""}
+## Wins needed before the tier may be hunted (absent = open).
+const TIER_GATES := {"alpha": 1, "elder": 5}
 
 
 static func has(tier: String) -> bool:

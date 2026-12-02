@@ -8,6 +8,8 @@ const Frog := preload("res://content/bogfrog.gd")
 const Tiers := preload("res://content/monster_tiers.gd")
 
 const SPECIES := ["bristleback", "moss_golem", "bogfrog"]
+## Wins needed before a tier may be hunted ("" = always open).
+const TIER_GATES := {"": 0, "alpha": 1, "elder": 5}
 
 static func weapon(id: String) -> Dictionary:
 	match id:

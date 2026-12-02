@@ -3,6 +3,7 @@ extends "res://tests/test_case.gd"
 ## commons and a guaranteed rare material. Standard hunts (no tier, the old payloads) keep their exact rewards.
 
 const Rules := preload("res://simulation/progression_rules.gd")
+const Registry := preload("res://content/content_registry.gd")
 
 
 class MemoryStore extends RefCounted:
@@ -18,7 +19,10 @@ class MemoryStore extends RefCounted:
 
 func _won_profile(tier: String, with_tier_field: bool = true) -> Dictionary:
 	var store := MemoryStore.new()
-	var prog := preload("res://network/hunt_progression.gd").new(store, Rules.fresh("hunter-1"))
+	var owner_profile: Dictionary = Rules.fresh("hunter-1")
+	owner_profile.wins = int(Registry.TIER_GATES.get(tier, 0)) # (the tier's gate, 0 for standard)
+	owner_profile.rank = 2 if owner_profile.wins >= 1 else 1
+	var prog := preload("res://network/hunt_progression.gd").new(store, owner_profile)
 	if with_tier_field:
 		check(prog.begin("hunt-1", "bristleback", "sword_and_shield", false, tier), "the %s hunt begins (%s)" % [tier if tier != "" else "standard", prog.error])
 	else:
@@ -27,6 +31,24 @@ func _won_profile(tier: String, with_tier_field: bool = true) -> Dictionary:
 	prog.finish("won", 600)
 	check(prog.error.is_empty(), "the hunt saves cleanly (%s)" % prog.error)
 	return prog.profile
+
+
+func test_an_elder_win_pays_triple_commons_and_two_rares_and_is_gated() -> void:
+	var store := MemoryStore.new()
+	var prog := preload("res://network/hunt_progression.gd").new(store, Rules.fresh("hunter-1"))
+	check(not prog.begin("hunt-1", "bristleback", "sword_and_shield", false, "elder"),
+		"a fresh hunter cannot hunt the Elder tier yet")
+	check_eq(prog.error, "rank_gate", "with the rank-gate reason")
+	var p2: Dictionary = Rules.fresh("hunter-1")
+	p2.wins = 5
+	p2.rank = 2
+	var prog2 := preload("res://network/hunt_progression.gd").new(store, p2)
+	check(prog2.begin("hunt-1", "bristleback", "sword_and_shield", false, "elder"), "a five-win hunter may hunt the Elder")
+	prog2.observe({type = &"part_broken", part = &"tusks", first_break = true}, 100)
+	prog2.finish("won", 600)
+	check(prog2.error.is_empty(), "the Elder hunt saves (%s)" % prog2.error)
+	check_eq(int(prog2.profile.inventory.get("bristleback_common", 0)), 9, "an Elder win grants triple commons (3+6)")
+	check(int(prog2.profile.inventory.get("bristleback_rare", 0)) >= 2, "and at least two rare materials")
 
 
 func test_an_alpha_win_pays_double_commons_and_a_guaranteed_rare() -> void:

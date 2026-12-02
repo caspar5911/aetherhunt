@@ -139,6 +139,7 @@ static func _mutate(p: Dictionary, op: String, type: String, d: Dictionary, rewa
 		if d.species == "moss_golem" and p.wins < 1: return fail("rank_gate")
 		if p.wins < int(Content.RANK_GATES.get(d.species,0)): return fail("rank_gate")
 		if Registry.monster(d.species, d.tier).is_empty(): return fail("unknown_tier")
+		if p.wins < int(Registry.TIER_GATES.get(d.tier, 0)): return fail("rank_gate")
 		p.hunts[d.hunt] = {"monster":d.monster,"species":d.species,"weapon":d.weapon,"tier":d.tier,"parts":{},"nodes":{},"result":"","carved":false}
 		p.active = d.hunt
 		p.last_rewards = {}
@@ -181,6 +182,10 @@ static func _mutate(p: Dictionary, op: String, type: String, d: Dictionary, rewa
 					# (an Alpha hunt is longer and harder: it pays double commons and a guaranteed rare)
 					_grant(p,reward,species+"_common",3)
 					_grant(p,reward,species+"_rare",1)
+				if h.get("tier","") == "elder":
+					# (an Elder hunt is the long grind: triple commons and two rares)
+					_grant(p,reward,species+"_common",6)
+					_grant(p,reward,species+"_rare",2)
 				for essence in Content.ESSENCES:
 					if Content.ESSENCES[essence].species == species and essence not in p.essences:
 						p.essences.append(essence)
