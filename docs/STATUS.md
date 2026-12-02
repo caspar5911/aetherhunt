@@ -1,6 +1,18 @@
 # Status
 Updated: 2026-12-02 | Milestone: **Playable combat preview v0.2.0-mf1 released; durable progression under review/fixes; physical Android playtest pending**
 
+## Ink outline milestone (2026-12-02, branch `claude/feel-study`)
+Cartoon-ink outlines on every character (`bristleback_view.gd _ink_pass`, shared by `hunter.gd`):
+a `next_pass` StandardMaterial3D — unshaded, `CULL_FRONT`, `grow_amount 0.06`, flat dark ink.
+Renderer findings recorded: `grow` renders on **Mobile/Vulkan** (what Android ships) but draws
+nothing under desktop Compatibility/llvmpipe; a custom vertex-displacement shader that works on
+static meshes **blacks out the scene on skinned meshes** under Compatibility. All future captures
+must use `--rendering-method mobile --rendering-driver vulkan` (lavapipe) — the same renderer
+phones use. Verified: clean ink on the Alpha Bristleback's horn/claw/back and the hunter at game
+distance. 60 unit tests green. **Released
+[v0.13.1-mf20](https://github.com/caspar5911/aetherhunt/releases/tag/v0.13.1-mf20)** (check.sh
+--export exit 0, APK SHA-256 `58c53b0c…9094` verified against the downloaded asset).
+
 ## Marksman milestone (2026-12-02, branch `claude/feel-study`)
 Third weapon kit: the **Marksman** (`content/marksman.gd`) — the owner's Layla-style request, built
 clean-room (original CC0 assets only; the owner asked to copy Mobile Legends' Layla and was declined).
