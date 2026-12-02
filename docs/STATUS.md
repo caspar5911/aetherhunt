@@ -1,6 +1,15 @@
 # Status
 Updated: 2026-12-02 | Milestone: **Playable combat preview v0.2.0-mf1 released; durable progression under review/fixes; physical Android playtest pending**
 
+## Alpha tier milestone (2026-12-02, branch `claude/feel-study`)
+Monster tiers per the owner's "more to fight" direction: `content/monster_tiers.gd` turns any species into its
+**Alpha** variant (1.6× HP/stagger, 1.25× damage, 1.1× speed, wind-ups ×0.85 with a 0.5 s readable floor,
+shorter rests; deterministic pure data, species id unchanged so progression/saves/models keep working). Chosen
+on the home screen (Standard/Alpha, Alpha unlocks with a win), tinted rust-red in the view. Bots: careless lost
+faster (81 s), skilled still won (218 s); a seed-7 Alpha bot line is in check.sh. 35 unit tests (4 new).
+**Released [v0.7.0-mf8](https://github.com/caspar5911/aetherhunt/releases/tag/v0.7.0-mf8)**: full
+`tools/check.sh --export` exit 0, APK SHA-256 `57242cf8…664c` matches the downloaded asset.
+
 ## Feel pass (2026-12-02, branch `claude/feel-study` from `claude/mechanics-foundation`)
 A clean-room feel study (`docs/FEEL_STUDY.md`: mobile-MOBA combat-feel targets observed from public gameplay
 knowledge, a gap table against Aetherhunt's current values, no copyrighted material) drove three commits:
