@@ -9,7 +9,10 @@ extends Control
 ## With `emulate_touch_from_mouse` on, a desktop mouse drives it too (for testing).
 
 const LEFT_ZONE := 0.5 # (a touch on the left half that misses every button starts the joystick)
-const DRAG_DEADZONE := 22.0 # (a skill dragged less than this many pixels is a tap: assisted aim)
+## A skill dragged less than this many pixels is a tap: assisted aim. Scaled with the screen (about 3% of the
+## short edge, clamped) so it feels the same on every device (feel study docs/FEEL_STUDY.md 2.3).
+const DRAG_DEADZONE_MIN := 14.0
+const DRAG_DEADZONE_MAX := 40.0
 
 ## Buttons: action, label, centre offset from the bottom-right corner and diameter, both in units of the ATTACK button's
 ## diameter (`_unit()`).
@@ -21,7 +24,7 @@ const BUTTONS := [
 	[&"dodge", "Dodge", Vector2(-2.85, -0.55), 0.6],
 	[&"guard", "Guard", Vector2(-2.6, -1.62), 0.56],
 ]
-const CANCEL := [Vector2(-1.0, -2.75), 0.62] # (shown only while aiming)
+const CANCEL := [Vector2(-1.0, -2.75), 0.8] # (shown only while aiming; big enough for a hurried thumb)
 
 ## Optional: returns readiness for an action: 1 = ready, 0..1 = cooling down (drawn as a ring), below 0 = locked.
 var readiness: Callable = Callable()
@@ -49,6 +52,8 @@ var _aim_finger := -1
 var _aim_action := &""
 var _aim_centre := Vector2.ZERO
 var _aim_pos := Vector2.ZERO
+var _ready_last := {} # action -> last readiness seen (to spot the moment a cooldown ends)
+var _ready_flash := {} # action -> wall-clock msec until which the ready flash is drawn
 
 
 func _ready() -> void:
@@ -63,6 +68,11 @@ func _unit() -> float:
 
 func stick_radius() -> float:
 	return _unit() * 0.55
+
+
+## The tap-vs-drag threshold in pixels, from the current screen size.
+func drag_deadzone() -> float:
+	return clampf(minf(size.x, size.y) * 0.03, DRAG_DEADZONE_MIN, DRAG_DEADZONE_MAX)
 
 
 ## [centre, radius] of button i.
@@ -99,7 +109,7 @@ func _ready_of(action: StringName) -> float:
 ## that far along its leap range). Zero while still within the tap dead zone.
 func _aim_dir() -> Vector2:
 	var v := _aim_pos - _aim_centre
-	return Vector2.ZERO if v.length() < DRAG_DEADZONE else (v / (_unit() * 1.1)).limit_length(1.0)
+	return Vector2.ZERO if v.length() < drag_deadzone() else (v / (_unit() * 1.1)).limit_length(1.0)
 
 
 func _over_cancel(p: Vector2) -> bool:
@@ -216,6 +226,11 @@ func _draw() -> void:
 			draw_arc(c, rad - 4.0, -PI / 2.0, -PI / 2.0 + TAU * ready, 48, Color(1, 0.86, 0.45, 0.95), 6.0, true)
 		var rim := Color(1, 0.86, 0.45, 0.95) if held else Color(1, 1, 1, 0.25 if locked else 0.65)
 		draw_arc(c, rad, 0.0, TAU, 48, rim, 3.5 if action == &"attack" else 3.0, true)
+		var flash_until: int = _ready_flash.get(action, 0)
+		if flash_until > 0:
+			# (just ready again: a fading bright rim)
+			var k := clampf(float(flash_until - Time.get_ticks_msec()) / 400.0, 0.0, 1.0)
+			draw_arc(c, rad + 4.0, 0.0, TAU, 48, Color(1.0, 0.95, 0.6, 0.85 * k), 5.0, true)
 		if action == &"ultimate" and ready >= 1.0:
 			# (ready: a pulsing gold glow, so a full gauge is noticed mid-fight)
 			var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 160.0)
@@ -276,10 +291,24 @@ func _on_action_changed(_action: StringName) -> void:
 
 
 func _process(_delta: float) -> void:
-	# (only while something is cooling down, so the rings fill smoothly; otherwise no redraws)
-	if readiness.is_valid():
-		for b in BUTTONS:
-			var r := float(readiness.call(b[0]))
-			if (r >= 0.0 and r < 1.0) or (b[0] == &"ultimate" and r >= 1.0): # (charging rings, and the ready glow pulses)
-				queue_redraw()
-				return
+	# (only while something is cooling down or flashing, so the rings fill smoothly; otherwise no redraws)
+	if not readiness.is_valid():
+		return
+	var redraw := false
+	for b in BUTTONS:
+		var a: StringName = b[0]
+		var r := float(readiness.call(a))
+		if a != &"ultimate" and float(_ready_last.get(a, r)) < 1.0 and r >= 1.0:
+			# (a skill just came back: a quick rim flash, so the player notices without looking)
+			_ready_flash[a] = Time.get_ticks_msec() + 400
+		_ready_last[a] = r
+		if (r >= 0.0 and r < 1.0) or (a == &"ultimate" and r >= 1.0): # (charging rings, and the ready glow pulses)
+			redraw = true
+	var now := Time.get_ticks_msec()
+	for a in _ready_flash.keys():
+		if now > int(_ready_flash[a]):
+			_ready_flash.erase(a)
+		else:
+			redraw = true
+	if redraw:
+		queue_redraw()

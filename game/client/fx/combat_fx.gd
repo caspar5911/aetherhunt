@@ -25,8 +25,8 @@ func on_sim_event(e: Dictionary) -> void:
 			var at := Vector3(e.at.x, 1.8, e.at.y)
 			_sparks(at, Color(1.0, 0.95, 0.8), 22)
 			_banner(at + Vector3(0, 1.2, 0), {&"tusks": "Tusks broken!", &"mane": "Mane broken!"}.get(e.part, "Part broken!"), Color(1.0, 0.8, 0.3))
-			hunter.hit_stop(90)
-			monster_view.hit_stop(120)
+			hunter.hit_stop(100)
+			monster_view.hit_stop(110)
 			_add_shake(0.25)
 		&"noticed":
 			_banner(monster_view.global_position + Vector3(0, 4.4, 0), "It noticed you!", Color(1.0, 0.7, 0.4))
@@ -58,6 +58,7 @@ func on_sim_event(e: Dictionary) -> void:
 			_edge_flash(Color(1.0, 0.1, 0.05, 0.35))
 		&"guarded":
 			_add_shake(0.12)
+			_number(hunter.global_position + Vector3(0, 1.4, 0), int(round(e.damage)), Color(0.78, 0.8, 0.85), false) # (a small grey number: blocked)
 			_sparks(hunter.global_position + Vector3(0, 1.2, 0) - hunter.global_transform.basis.z * 0.6, Color(0.85, 0.9, 1.0), 7)
 		&"strike":
 			if e.move == &"bulwark_slam":
@@ -67,8 +68,8 @@ func on_sim_event(e: Dictionary) -> void:
 				_sparks(at + Vector3(0, 0.6, 0), Color(1.0, 0.85, 0.45), 26)
 				_banner(at + Vector3(0, 3.0, 0), "Bulwark Slam!", Color(1.0, 0.82, 0.35))
 				_add_shake(0.6)
-				hunter.hit_stop(120)
-				monster_view.hit_stop(160)
+				hunter.hit_stop(110)
+				monster_view.hit_stop(130)
 		&"shield_absorbed":
 			_sparks(hunter.global_position + Vector3(0, 1.2, 0), Color(0.6, 0.85, 1.0), 10)
 		&"attack_active":
@@ -81,7 +82,7 @@ func _process(delta: float) -> void:
 		var s := _shake * shake_strength
 		camera.h_offset = randf_range(-s, s) * 0.5
 		camera.v_offset = randf_range(-s, s) * 0.5
-		_shake = maxf(0.0, _shake - delta * 2.5)
+		_shake = maxf(0.0, _shake - delta * 3.0)
 	elif camera:
 		camera.h_offset = 0.0
 		camera.v_offset = 0.0
@@ -110,7 +111,7 @@ func _shockwave(at: Vector3, radius: float) -> void:
 
 
 func _add_shake(amount: float) -> void:
-	_shake = minf(0.6, _shake + amount)
+	_shake = minf(0.35, _shake + amount) # (capped: a big slam shakes, it never jars)
 
 
 func _number(at: Vector3, value: int, colour: Color, big: bool) -> void:
@@ -124,7 +125,9 @@ func _number(at: Vector3, value: int, colour: Color, big: bool) -> void:
 	l.pixel_size = 0.006
 	add_child(l)
 	l.global_position = at + Vector3(randf_range(-0.4, 0.4), 0, randf_range(-0.4, 0.4))
+	l.scale = Vector3.ONE * 0.5 # (a spawn pop: it snaps up to size, so the number is read at a glance)
 	var tw := l.create_tween().set_parallel()
+	tw.tween_property(l, ^"scale", Vector3.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(l, ^"global_position:y", at.y + 1.2, 0.6).set_ease(Tween.EASE_OUT)
 	tw.tween_property(l, ^"modulate:a", 0.0, 0.6).set_delay(0.25)
 	tw.chain().tween_callback(l.queue_free)

@@ -93,6 +93,7 @@ func _run() -> void:
 	_check(absf(hunter.rotation.y - (-PI / 2.0)) < 0.25, "the hunter turned to face where it ran (yaw %.2f)" % hunter.rotation.y)
 
 	# touch drift under the dead zone must not move the hunter (the same filter as the gamepad stick)
+	await _frames(20) # (let the glide from the full-tilt run above finish first)
 	var still := hunter.global_position
 	controls.touch_move = Vector2(0.05, 0)
 	await _frames(30)
