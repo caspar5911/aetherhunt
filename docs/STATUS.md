@@ -1,6 +1,17 @@
 # Status
 Updated: 2026-12-02 | Milestone: **Playable combat preview v0.2.0-mf1 released; durable progression under review/fixes; physical Android playtest pending**
 
+## Style pass milestone (2026-12-02, branch `claude/feel-study`)
+MOBA-grade presentation, studied from official Mobile Legends screenshots (observation only; all assets
+original — clean-room). Rim light (`rim 0.7, rim_tint 0.55`) on every monster material
+(`bristleback_view.gd`) and hunter material (`hunter.gd`); soft glow (`glow_intensity 0.55, hdr_threshold
+1.05`) in `clearing.gd add_environment`; hunt HUD bars as dark wells with bright top edge + gold frame and
+a dark/gold "Hunt again" panel (`ui/hunt_hud.gd`); seeded grass patches (`clearing.gd _grass_patches`);
+centre-focus vignette (`main.gd _vignette_texture`, modulate alpha 0.55). Captures inspected:
+`build/verification/style-closeup.png` (rim-lit Alpha, gold bars). **Released
+[v0.12.1-mf18](https://github.com/caspar5911/aetherhunt/releases/tag/v0.12.1-mf18)** (check.sh --export exit 0,
+APK SHA-256 `20c11bc9…5ebf` verified against the downloaded asset).
+
 ## Emberwing milestone (2026-12-02, branch `claude/feel-study`)
 Fifth species: the **Emberwing** (`content/emberwing.gd`: Wing Slap, Fire Bomb lobbed at the farthest hunter,
 Dive lane that chains ×2 in rage; breakable horns + wings), CC0 Quaternius Dragon (`poly.pizza/m/3rUm1cN3yp`,
