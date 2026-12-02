@@ -1,6 +1,17 @@
 # Status
 Updated: 2026-12-02 | Milestone: **Playable combat preview v0.2.0-mf1 released; durable progression under review/fixes; physical Android playtest pending**
 
+## Emberwing milestone (2026-12-02, branch `claude/feel-study`)
+Fifth species: the **Emberwing** (`content/emberwing.gd`: Wing Slap, Fire Bomb lobbed at the farthest hunter,
+Dive lane that chains ×2 in rage; breakable horns + wings), CC0 Quaternius Dragon (`poly.pizza/m/3rUm1cN3yp`,
+tinted ember-red, `WYVERN_ANIMS` flyer map + a 2.2 m `hover` that ends on death). Emberwing loot ids, the
+`kindle` essence (per_damage ×1.25), `RANK_GATES` emberwing=4. Bots: careless lost 95.5/94.4 s, skilled won
+134.7/143.5 s (seeds 7/42). 57 unit tests (4 new). **Released
+[v0.12.0-mf17](https://github.com/caspar5911/aetherhunt/releases/tag/v0.12.0-mf17)** (check.sh --export exit 0,
+APK SHA-256 `d7b2320f…d3b5` verified against the downloaded asset). Asset-fetching note: poly.pizza model pages
+expose the direct `static.poly.pizza/<uuid>.glb` URL to curl with a browser User-Agent (the page HTML embeds it);
+some pack models (Cactoro) ship with a reduced 4-bone rig — inspect before committing to one.
+
 ## Gloomling milestone (2026-12-02, branch `claude/feel-study`)
 Fourth species: the **Gloomling** (`content/gloomling.gd`: Claw Rake, Cackle Slam, Shadow Lunge lane that
 chains ×3 in rage; breakable horns + tail), CC0 Quaternius Blue Demon (`poly.pizza/m/S7jYW6Amye`, tinted
