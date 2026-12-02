@@ -1,6 +1,14 @@
 # Status
 Updated: 2026-12-02 | Milestone: **Playable combat preview v0.2.0-mf1 released; durable progression under review/fixes; physical Android playtest pending**
 
+## Beauty pass 2 (2026-12-02, branch `claude/feel-study`)
+Forest-floor undergrowth: ferns, tufts and mushrooms on the Emerald Forest's walkable ground (three MultiMesh
+draw calls, seeded, clear of camp/nest, no collision; `client/world/forest_view.gd _floor_decor()`), inspected
+in the meadow and Fern Hollow captures. **Released
+[v0.8.2-mf12](https://github.com/caspar5911/aetherhunt/releases/tag/v0.8.2-mf12)** (check.sh --export exit 0,
+APK SHA-256 `682c465c…1b41` verified against the downloaded asset). adb lists no device: the physical playtest
+is still pending owner action.
+
 ## Beauty pass 1 (2026-12-02, branch `claude/feel-study`) — owner asked to "make the game beautiful like Mobile Legends"
 Owner direction: make the game beautiful, Mobile-Legends-like (clean-room: only visual-quality bar, nothing copied).
 Step 1 shipped: a living meadow in the clearing — seeded grass tufts + flower dots, two MultiMesh draw calls,
