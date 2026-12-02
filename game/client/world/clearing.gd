@@ -23,6 +23,7 @@ func _ready() -> void:
 	for rock in rocks:
 		_rock(Vector3(rock.centre.x, 0, rock.centre.y), rock.scale)
 	_mud_pool(Vector3(-9.0, 0.02, -6.0))
+	_decor()
 	_walls()
 
 
@@ -142,6 +143,62 @@ func _rock(at: Vector3, s: float) -> void:
 	mesh.material_override = _flat(PALETTE[&"rock"])
 	body.add_child(mesh)
 	add_child(body)
+
+
+## Scattered grass tufts and small flowers over the clearing (two MultiMesh draw calls, seeded so the same
+## meadow every hunt). Keeps clear of the rocks, the mud pool and the camp.
+func _decor() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var mud := Vector2(-9.0, -6.0)
+	var spots := []
+	while spots.size() < 160:
+		var p := Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(3.0, RADIUS - 1.0)
+		if p.distance_to(mud) < 4.5:
+			continue
+		var blocked := false
+		for rock in rocks:
+			if p.distance_to(rock.centre) < float(rock.radius) + 1.0:
+				blocked = true
+				break
+		if not blocked:
+			spots.append(p)
+	var flower_spots := []
+	for i in spots.size():
+		if i % 3 == 0:
+			flower_spots.append(spots[i])
+	_tuft_ring(spots, rng, 0.16, PALETTE[&"grass_dark"], PALETTE[&"leaves_light"])
+	_tuft_ring(flower_spots, rng, 0.07, Color("f2ead0"), Color("f7d94c"))
+
+## One MultiMesh of tiny grass cones at the given points (and flowers as pale dots among them).
+func _tuft_ring(spots: Array, rng: RandomNumberGenerator, size: float, a: Color, b: Color) -> void:
+	if spots.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.0
+	cone.bottom_radius = size
+	cone.height = size * 1.4
+	cone.radial_segments = 4
+	cone.rings = 1
+	mm.mesh = cone
+	mm.instance_count = spots.size()
+	for i in spots.size():
+		var p: Vector2 = spots[i]
+		var t := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.6, 1.1)),
+			Vector3(p.x, cone.height * 0.5, p.y))
+		mm.set_instance_transform(i, t)
+		mm.set_instance_color(i, a.lerp(b, rng.randf()))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 0.95
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 
 
 func _mud_pool(at: Vector3) -> void:
