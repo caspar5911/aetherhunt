@@ -14,6 +14,7 @@ const DATA := {
 		{windup = 0.2, recovery = 0.38, damage = 40, stagger = 34, radius = 1.9, half_angle_deg = 35.0},
 	],
 	chain_reset = 0.6, # (a pause longer than this after a step starts the chain again)
+	chain_buffer = 0.5, # (a press buffered during a swing plays next, but expires after this long)
 	cleave = {label="Cleave", cooldown = 5.0, windup = 0.22, recovery = 0.32, damage = 70, stagger = 30, radius = 2.8, half_angle_deg = 65.0},
 	shield_charge = {label="Shield Charge", status = &"stun", buildup = 55, cooldown = 9.0, dash = 3.6, dash_time = 0.22, recovery = 0.3, damage = 46, stagger = 70, radius = 1.4},
 	guard = {move_scale = 0.35, block_ratio = 0.25, front_dot = 0.25, knockback_scale = 0.3},

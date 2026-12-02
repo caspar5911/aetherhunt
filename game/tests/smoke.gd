@@ -92,6 +92,13 @@ func _run() -> void:
 	_check(moved.x > 3.0 and absf(moved.z) < 0.6, "the stick moves the hunter right (%s)" % str(moved))
 	_check(absf(hunter.rotation.y - (-PI / 2.0)) < 0.25, "the hunter turned to face where it ran (yaw %.2f)" % hunter.rotation.y)
 
+	# touch drift under the dead zone must not move the hunter (the same filter as the gamepad stick)
+	var still := hunter.global_position
+	controls.touch_move = Vector2(0.05, 0)
+	await _frames(30)
+	_check(hunter.global_position.distance_to(still) < 0.3, "touch drift under the dead zone does not move the hunter (%.2f m)" % hunter.global_position.distance_to(still))
+	controls.touch_move = Vector2.ZERO
+
 	# dodges go through the simulation: two, then a third is refused until a charge comes back
 	await _frames(30)
 	var before := hunter.global_position

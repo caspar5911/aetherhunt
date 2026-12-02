@@ -59,3 +59,18 @@ func test_dead_zone_and_combine() -> void:
 	check_near(Steering.dead_zone(Vector2(1.0, 0.0)).length(), 1.0, 0.001, "full tilt stays full")
 	check_near(Steering.combine(Vector2(0.3, 0), Vector2(0, 0.9)).length(), 0.9, 0.001, "stronger source wins")
 	check_near(Steering.combine(Vector2(2, 0), Vector2.ZERO).length(), 1.0, 0.001, "clamped")
+
+
+func test_the_stick_curve_is_dead_then_smooth_then_full() -> void:
+	# (feel study docs/FEEL_STUDY.md 2.1: a dead zone, then a smooth ramp with no speed pop, full speed by ~85%)
+	check_eq(Steering.dead_zone(Vector2(0.13, 0.0)), Vector2.ZERO, "drift ignored")
+	check_near(Steering.dead_zone(Vector2(0.14, 0.0)).length(), 0.0, 0.001, "at the zone's edge still nothing")
+	var just_out := Steering.dead_zone(Vector2(0.17, 0.0)).length()
+	check(just_out > 0.0 and just_out < 0.05, "just outside the zone the speed is tiny (%.3f)" % just_out)
+	check_near(Steering.dead_zone(Vector2(0.85, 0.0)).length(), 1.0, 0.01, "full speed well before the rim")
+	check_near(Steering.dead_zone(Vector2(1.0, 0.0)).length(), 1.0, 0.001, "full tilt stays full")
+	var prev := 0.0
+	for i in range(1, 21):
+		var k := Steering.dead_zone(Vector2(0.05 * i, 0.0)).length()
+		check(k >= prev - 0.0001, "the response never dips or jumps (%.2f -> %.3f)" % [0.05 * i, k])
+		prev = k

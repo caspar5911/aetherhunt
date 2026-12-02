@@ -74,6 +74,47 @@ func test_skills_have_cooldowns() -> void:
 	check_eq(refused, 1, "the second Cleave is refused while on cooldown")
 
 
+func test_a_tap_during_a_windup_queues_the_next_swing() -> void:
+	# (feel study docs/FEEL_STUDY.md 2.5: mashing attack never drops a tap that lands mid-swing)
+	var h := HunterCombat.new(SnS.DATA, 1)
+	var strikes: Array = []
+	var t := 0
+	t += 1
+	for e in h.step(t, [&"attack"], false):
+		if e.type == &"strike":
+			strikes.append(e)
+	t += 1 # (the second tap lands while the first swing is still winding up)
+	for e in h.step(t, [&"attack"], false):
+		if e.type == &"strike":
+			strikes.append(e)
+	for k in 120:
+		t += 1
+		for e in h.step(t, [], false):
+			if e.type == &"strike":
+				strikes.append(e)
+	check_eq(strikes.size(), 2, "the mashed tap during the wind-up still plays the next swing")
+	if strikes.size() == 2:
+		check(strikes[1].tick - strikes[0].tick <= h.ticks(0.12) + h.ticks(0.22) + 2,
+			"the queued swing follows the first without a dead gap (%d ticks apart)" % (strikes[1].tick - strikes[0].tick))
+
+
+func test_a_queued_swing_expires() -> void:
+	# (a buffered press can never linger and fire much later: the buffer is 0.5 s)
+	var h := HunterCombat.new(SnS.DATA, 1)
+	var t := 100
+	h.state = &"recover"
+	h.move = {name = &"chain", recovery = 10.0}
+	h.state_until = t + 600
+	h.queued = &"attack"
+	h.queued_at = t - 31
+	var strikes := 0
+	for k in 700:
+		t += 1
+		for e in h.step(t, [], false):
+			strikes += 1 if e.type == &"strike" else 0
+	check_eq(strikes, 0, "a queued swing older than the buffer never fires")
+
+
 func test_dodge_i_frames_and_perfect_dodge() -> void:
 	var h := HunterCombat.new(SnS.DATA, 1)
 	var hit := {name = &"tusk_sweep", damage = 26.0, knockback = 4.0}
