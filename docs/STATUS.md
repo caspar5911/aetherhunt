@@ -1,6 +1,16 @@
 # Status
 Updated: 2026-12-02 | Milestone: **Playable combat preview v0.2.0-mf1 released; durable progression under review/fixes; physical Android playtest pending**
 
+## Gloomling milestone (2026-12-02, branch `claude/feel-study`)
+Fourth species: the **Gloomling** (`content/gloomling.gd`: Claw Rake, Cackle Slam, Shadow Lunge lane that
+chains ×3 in rage; breakable horns + tail), CC0 Quaternius Blue Demon (`poly.pizza/m/S7jYW6Amye`, tinted
+ice-blue with code-built horns). Gloomling loot ids, the `spite` essence (perfects charge the ultimate ×1.5),
+`RANK_GATES` gloomling=3. Registry sector validation needs `radius_broken` on every sector (the Gloomling's
+swipe carries it unchanged). Bots: careless lost 95.7/95.0 s, skilled won 95.9/105.7 s (seeds 7/42).
+53 unit tests (4 new). **Released
+[v0.11.0-mf16](https://github.com/caspar5911/aetherhunt/releases/tag/v0.11.0-mf16)** (check.sh --export exit 0,
+APK SHA-256 `4bb2b22d…74af` verified against the downloaded asset).
+
 ## Elder tier milestone (2026-12-02, branch `claude/feel-study`)
 Third difficulty above Alpha: Elder = 2.0× HP, 1.8× stagger, 1.5× damage, 1.2× speed, wind-ups ×0.75 with the
 0.5 s floor, shorter rests, purple tint; gated at **5 wins** (`Registry.TIER_GATES`, enforced by the reducer;
