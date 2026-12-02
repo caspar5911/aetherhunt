@@ -38,6 +38,8 @@ var training := false
 var progression: RefCounted
 var loot: Node3D # (client/fx/loot_drops.gd: loot on the ground, walk over to collect)
 var _loot_shown := {} # (item id -> count already dropped this hunt, so the win pile shows only what is new)
+## The first-hunt coach (client/ui/coach.gd), only for a hunter with no wins yet.
+var coach: Control
 var _save_retry_at := 0
 
 var hunter: Hunter
@@ -133,6 +135,11 @@ func _ready() -> void:
 	vignette.texture = _vignette_texture()
 	vignette.modulate = Color(1, 1, 1, 0.55)
 	ui.add_child(vignette)
+	# (the first-hunt coach: five hints for a hunter with no wins yet)
+	var fresh: bool = progression == null or int(progression.profile.get("wins", 0)) == 0
+	if fresh:
+		coach = preload("res://client/ui/coach.gd").new()
+		ui.add_child(coach)
 	var flash := ColorRect.new()
 	flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -201,6 +208,8 @@ func _vignette_texture() -> GradientTexture2D:
 func _on_sim_event(e: Dictionary) -> void:
 	if progression != null: progression.observe(e,controller.sim.tick)
 	_drop_loot(e)
+	if coach != null and is_instance_valid(coach):
+		coach.on_event(e, 1)
 	if e.type in HUNTER_EVENTS:
 		hunter.on_sim_event(e)
 	monster_view.on_sim_event(e, controller.sim.tick)
@@ -236,6 +245,8 @@ func _drop_loot(e: Dictionary) -> void:
 func _on_loot_collected(items: Dictionary, carcass: bool) -> void:
 	if carcass and progression != null:
 		progression.carve() # (the once-per-hunt bonus that the Carve button used to claim)
+	if coach != null and is_instance_valid(coach):
+		coach.observe_loot()
 	if sound != null:
 		sound.play("rare" if items.keys().any(func(id): return String(id).ends_with("_rare")) else "pickup")
 	var y := 2.8
@@ -311,6 +322,9 @@ func _process(delta: float) -> void:
 	_target_ring.global_position = monster_view.global_position + Vector3(0, 0.05, 0)
 	_debug.position = Vector2(12, get_viewport().get_visible_rect().size.y - 22)
 	_debug.text = "Combat preview · %d FPS · seed %d" % [Engine.get_frames_per_second(), controller.sim.monster.rng.seed]
+	if coach != null and is_instance_valid(coach):
+		var moving: bool = Vector2(hunter.velocity.x, hunter.velocity.z).length() > 1.0
+		coach.observe_motion(moving)
 
 
 func _make_target_ring() -> MeshInstance3D:
