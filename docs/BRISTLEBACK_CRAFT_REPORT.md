@@ -14,7 +14,10 @@ Planted stance matches body travel through a reviewed planar IK helper. Run/walk
 ## Final build acceptance
 Final `tools/check.sh --export`: exit 0, all checks passed after the review fixes. Included 89 unit tests, 5 motion geometry tests, all scene/content/art/progression checks, three bot scenarios, actual 2/4-client authority checks, 6 Python storage tests and actual process restart/retry recovery.
 
-Android 0.18.1-quality2/code34 debug APK: 33,252,250 bytes; v2/v3 signature verified. SHA-256 `8341a509a8583fe277402717524beebbbf2e8ce6d4f788ad806b01982c2c32c9`. Source and release publication are recorded in STATUS.md. Physical phone performance remains unverified.
+Android 0.18.1-quality2/code34 debug APK: 33,252,250 bytes; v2/v3 signature verified. SHA-256 `8341a509a8583fe277402717524beebbbf2e8ce6d4f788ad806b01982c2c32c9`. Published preview source c9a73c4; downloaded APK hash matched. Release and draft PR are recorded in STATUS.md. Physical phone performance remains unverified.
+
+## Authoring reproducibility
+An extra Blender rebuild changed the binary hash. Comparison verified identical JSON scene/rig/clip metadata, oriented triangle sets, positions, normals, weights/joints, inverse binds and animation samples; triangle ordering differed and unused UV values varied by less than 1e-6. The exact tested committed GLB was restored for publication. Semantic geometry/motion reproduction is verified; byte-identical exporter output is not claimed.
 
 ## Remaining quality work
 This is a representative monster craft improvement, not commercial-quality completion. POCO F9 Ultra touch/frame-time/heat evidence and player repeat-hunt feedback remain pending. Map composition, hunter movement/weapon animation and encounter presentation still need substantial iteration. No runtime AI, paid assets/services, infrastructure changes or main merge.

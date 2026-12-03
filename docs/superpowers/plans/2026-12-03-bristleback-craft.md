@@ -6,10 +6,10 @@ Owner requested comprehensive visual quality, delegated implementation and reque
 Broad shoulder-led ochre body, lowered wedge head, curved ivory tusks, dark layered bristle ridge, four split hooves and small tail. Measured anatomy follows existing part zones; meshes for tusks/mane remain independently breakable. Author geometry and a semantic quadruped rig in Blender; controlled ring profiles define the body rather than reusing a dinosaur base. Use solved leg poses for planted walk stance, separate charge/sweep/stomp anticipation/contact/recovery clips. Synchronize one-shot poses to simulation phases so visual impact does not trail the damage tick.
 
 - [x] Bounded GLM leg-trajectory/IK proposal, independently checked for reach, stance and loop continuity; coordinator fixes/fallback.
-- [x] Original boar geometry/rig, deterministic export, runtime break-part and four-leg animation checks.
+- [x] Original boar geometry/rig, repeatable geometry/rig export (exporter binary ordering is not byte-stable; see report), runtime break-part and four-leg animation checks.
 - [x] Phase-aligned attack presentation without simulation change, real regression checks.
 - [x] Inspect actual front/side/in-game/attack/broken-part renders and refine silhouette.
 - [x] Independent review and final full checks/export, signed APK preview.
-- [ ] Publish and verify downloaded APK.
+- [x] Publish and verify downloaded APK.
 
 POCO F9 Ultra physical validation remains separate and pending. No commercial-quality completion or valuation is inferred from procedural generation or automated tests.
