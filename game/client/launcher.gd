@@ -55,9 +55,25 @@ var recover_button: Button
 var abandon_button: Button
 var advanced: Control
 var player_settings_panel: Control
-## The menu backdrop's orbiting camera (see _build_diorama).
-var _diorama_cam: Camera3D
-var _diorama_time := 0.0
+var _home_title: Label
+var _practice_button: Button
+var _trial_card: Button
+var _showcase: Control
+var _home_margin: MarginContainer
+var _home_body: HBoxContainer
+var _preview_panel: PanelContainer
+var _home_pages := {}
+var _page_scrolls := {}
+var _nav_buttons := {}
+var _weapon_grid: GridContainer
+var _monster_grid: GridContainer
+var _home_action_row: BoxContainer
+var _hunt_summary: Label
+var _safe_poll := 0.0
+var _home_safe := Rect2()
+var _home_page := "loadout"
+const HomeLayout := preload("res://client/ui/home_layout.gd")
+const SafeArea := preload("res://client/ui/safe_area.gd")
 ## Today's Trial (content/trials.gd): the fiercer-monster-more-loot hunt of the day.
 var _trial_of_today: String = Trials.for_date(Time.get_date_string_from_system())
 ## The daily-quest rows (id -> {text, have, button}), built once and refreshed from the profile.
@@ -105,7 +121,7 @@ func _ready() -> void:
 	if loaded.ok: profile = loaded.profile
 	theme = ThemeKit.make()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_build_diorama() # (the live world behind the menu, below every control)
+	_build_diorama()
 	var bg := ColorRect.new()
 	bg.color = Color(ThemeKit.BG, 0.18) # (a whisper of a veil; the world should feel present behind the menu)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -120,7 +136,11 @@ func _ready() -> void:
 	player_settings_panel.developer_requested.connect(func() -> void: advanced.visible=true)
 	if not loaded.ok: status.text = "Your save could not be read (" + loaded.reason + "). Your files are kept safe."
 	refresh()
-	if focus_upgrades:
+	_apply_home_bounds(SafeArea.current(get_viewport()))
+	get_viewport().size_changed.connect(_refresh_home_bounds)
+	if profile.is_empty():recover_button.grab_focus()
+	elif focus_upgrades:
+		select_home_page("forge")
 		var target: Button=weapon_row.button if not weapon_row.button.disabled else armor_row.button
 		if target.disabled:target=hunt_button
 		target.grab_focus.call_deferred()
@@ -128,163 +148,115 @@ func _ready() -> void:
 	else:hunt_button.grab_focus()
 
 
-## The main menu's backdrop: the actual hunting clearing rendered live in a SubViewport, the camera
-## slowly orbiting it. The first thing a player sees is the world they are about to hunt in.
+## Static backdrop and isolated hunter preview replace the continuously rendered forest background.
 func _build_diorama() -> void:
-	var container := SubViewportContainer.new()
-	container.stretch = true
-	container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(container)
-	var viewport := SubViewport.new()
-	viewport.size = Vector2i(1280, 720)
-	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	container.add_child(viewport)
-	var world: Node3D = preload("res://client/world/clearing.gd").new()
-	viewport.add_child(world)
-	var cam := Camera3D.new()
-	viewport.add_child(cam)
-	cam.position = Vector3(0, 15.0, 9.0)
-	cam.rotation_degrees = Vector3(-62, 0, 0)
-	_diorama_cam = cam
-
+	add_child(preload("res://client/ui/home_backdrop.gd").new())
 
 func _process(delta: float) -> void:
-	if _diorama_cam != null:
-		_diorama_time += delta * 0.05 # (one slow lap every ~2 minutes)
-		var a := _diorama_time * TAU
-		_diorama_cam.position = Vector3(sin(a) * 9.0, 15.0, cos(a) * 9.0)
-		_diorama_cam.rotation = Vector3(-1.08, a + PI, 0)
+	_safe_poll-=delta
+	if _safe_poll<=0:
+		_safe_poll=.5
+		_refresh_home_bounds()
 
+func _refresh_home_bounds() -> void:
+	var bounds := SafeArea.current(get_viewport())
+	if bounds!=_home_safe:_apply_home_bounds(bounds)
+
+func _apply_home_bounds(bounds: Rect2) -> void:
+	if not is_instance_valid(_home_margin):return
+	var layout := HomeLayout.calculate(bounds.size)
+	if layout.is_empty():return
+	_home_safe=bounds
+	rank_label.visible=bounds.size.x>=700
+	_home_title.add_theme_font_size_override("font_size",28 if bounds.size.x<900 else 40)
+	SafeArea.apply(_home_margin,bounds,get_viewport_rect().size)
+	for side in ["left","top","right","bottom"]:_home_margin.add_theme_constant_override("margin_"+side,int(layout.padding))
+	_home_body.add_theme_constant_override("separation",int(layout.gap))
+	_preview_panel.custom_minimum_size.x=float(layout.preview_width)
+	_preview_panel.visible=bool(layout.show_preview)
+	_showcase.set_active(bool(layout.show_preview))
+	_weapon_grid.columns=int(layout.weapon_columns)
+	_monster_grid.columns=int(layout.monster_columns)
+	_home_action_row.vertical=bool(layout.compact_footer)
+	if is_instance_valid(player_settings_panel):SafeArea.apply(player_settings_panel,bounds,get_viewport_rect().size)
+	if is_instance_valid(advanced):SafeArea.apply(advanced,bounds,get_viewport_rect().size)
+
+func _home_page_container(parent: Control,id: String) -> VBoxContainer:
+	var scroll := ScrollContainer.new();scroll.name=id.capitalize()+"Page"
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;scroll.follow_focus=true
+	parent.add_child(scroll)
+	var page := VBoxContainer.new();page.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	page.add_theme_constant_override("separation",12);scroll.add_child(page)
+	_home_pages[id]=page;_page_scrolls[id]=scroll
+	return page
+
+func select_home_page(id: String) -> void:
+	if not _home_pages.has(id):return
+	_home_page=id
+	for key in _page_scrolls:
+		_page_scrolls[key].visible=key==id
+		_nav_buttons[key].set_pressed_no_signal(key==id)
 
 func _build_home() -> void:
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["left","top","right","bottom"]: margin.add_theme_constant_override("margin_"+side, 22)
-	add_child(margin)
-	var page := VBoxContainer.new()
-	page.add_theme_constant_override("separation",14)
-	margin.add_child(page)
-	# top bar: title, rank, settings
-	var top := HBoxContainer.new()
-	page.add_child(top)
-	var title := Label.new()
-	title.text = "AETHERHUNT"
-	_styled(title, "Title")
-	top.add_child(title)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(spacer)
-	rank_label = Label.new()
-	_styled(rank_label, "Muted")
-	rank_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(rank_label)
-	var settings := button(top, "Settings", func() -> void: player_settings_panel.open_panel())
-	settings.custom_minimum_size = Vector2(130, 50)
-	# Keep title and HUNT fixed; only the growing content region scrolls.
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	page.add_child(scroll)
-	# middle: loadout and upgrades
-	var middle := HBoxContainer.new()
-	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	middle.add_theme_constant_override("separation", 18)
-	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(middle)
-	var loadout := _panel(middle, 1.0)
-	_heading(loadout, "Weapon")
-	var wrow := GridContainer.new()
-	wrow.columns = 2
-	wrow.add_theme_constant_override("separation", 12)
-	loadout.add_child(wrow)
+	_home_margin=MarginContainer.new();_home_margin.name="HomeSafeBounds"
+	_home_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);add_child(_home_margin)
+	var page := VBoxContainer.new();page.add_theme_constant_override("separation",12);_home_margin.add_child(page)
+	var top := HBoxContainer.new();page.add_child(top)
+	_home_title=Label.new();_home_title.text="AETHERHUNT";_styled(_home_title,"Title");top.add_child(_home_title)
+	var spacer := Control.new();spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL;top.add_child(spacer)
+	rank_label=Label.new();_styled(rank_label,"Muted");rank_label.size_flags_vertical=Control.SIZE_SHRINK_CENTER;top.add_child(rank_label)
+	var settings := button(top,"Settings",func() -> void:player_settings_panel.open_panel());settings.custom_minimum_size=Vector2(120,50)
+	var navigation := HBoxContainer.new();navigation.add_theme_constant_override("separation",10);page.add_child(navigation)
+	for id in ["loadout","target","forge","quests"]:
+		var tab := button(navigation,id.capitalize(),select_home_page.bind(id));tab.toggle_mode=true;tab.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		_styled(tab,"CardButton");_nav_buttons[id]=tab
+	_home_body=HBoxContainer.new();_home_body.size_flags_vertical=Control.SIZE_EXPAND_FILL;page.add_child(_home_body)
+	_preview_panel=PanelContainer.new();_preview_panel.custom_minimum_size.x=300;_home_body.add_child(_preview_panel)
+	_showcase=preload("res://client/ui/hunter_showcase.gd").new();_preview_panel.add_child(_showcase)
+	var content := PanelContainer.new();content.size_flags_horizontal=Control.SIZE_EXPAND_FILL;_home_body.add_child(content)
+	var host := Control.new();host.size_flags_vertical=Control.SIZE_EXPAND_FILL;content.add_child(host)
+	var loadout := _home_page_container(host,"loadout");_heading(loadout,"Choose your weapon")
+	_weapon_grid=GridContainer.new();_weapon_grid.columns=2;_weapon_grid.add_theme_constant_override("separation",12);loadout.add_child(_weapon_grid)
 	for id in WEAPONS:
-		weapon_cards[id] = _card(wrow, Registry.weapon(id).name, WEAPON_BLURB[id], func() -> void: _choose_weapon(id), {"sword_and_shield":"hunter","aether_staff":"staff","marksman":"marksman","crusher":"crusher"}[id])
-	_heading(loadout, "Monster")
-	var mrow := GridContainer.new()
-	mrow.columns = 3
-	mrow.add_theme_constant_override("separation", 12)
-	loadout.add_child(mrow)
-	for id in MONSTERS:
-		monster_cards[id] = _card(mrow, Registry.monster(id).name, MONSTER_BLURB[id], func() -> void: _choose_monster(id), id)
-	var tier_head := _heading(loadout, "Difficulty")
-	var trow := HBoxContainer.new()
-	trow.add_theme_constant_override("separation", 12)
-	loadout.add_child(trow)
-	tier_cards = {"": _card(trow, "Standard", "The hunt as written", func() -> void: _choose_tier("")),
-		"alpha": _card(trow, "Alpha", "Fiercer · better loot · 1 win", func() -> void: _choose_tier("alpha")),
-		"elder": _card(trow, "Elder", "Brutal · best loot · 5 wins", func() -> void: _choose_tier("elder"))}
-	# (Today's Trial: the fiercer-monster-more-loot hunt of the day, before the tips)
-	var trial: Dictionary = Trials.MODIFIERS[_trial_of_today]
-	var trial_card := Button.new()
-	trial_card.toggle_mode = false
-	trial_card.text = "TODAY'S TRIAL — %s\n%s · %s" % [trial.name, trial.text, trial.loot_text]
-	trial_card.custom_minimum_size = Vector2(0, 84)
-	trial_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	trial_card.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	trial_card.pressed.connect(func() -> void: start_hunt(false))
-	_styled(trial_card, "PrimaryButton")
-	trial_card.add_theme_font_size_override("font_size", 18)
-	loadout.add_child(trial_card)
-	# (daily quests: three goals that pay bonus materials, claimed from here)
-	_heading(loadout, "Daily quests")
-	for entry in Quests.progress(profile.get("quests", {})):
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		loadout.add_child(row)
-		var qtext := Label.new()
-		qtext.text = entry.text
-		qtext.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		qtext.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_styled(qtext, "Muted")
-		row.add_child(qtext)
-		var qhave := Label.new()
-		qhave.custom_minimum_size.x = 56.0
-		_styled(qhave, "Muted")
-		row.add_child(qhave)
-		var qclaim := button(row, "Claim", _claim_quest.bind(entry.id))
-		qclaim.custom_minimum_size = Vector2(110, 48)
-		quest_rows[entry.id] = {text = qtext, have = qhave, button = qclaim}
-	var tips_head := _heading(loadout, "How to hunt")
-	var tips := Label.new()
-	tips.text = "Hold ATTACK to keep hitting · Drag a skill to aim it\nDodge out of the orange warnings · Break parts for loot\nWalk over loot to grab it · Upgrade · Hunt again"
-	tips.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_styled(tips, "Muted")
-	loadout.add_child(tips)
-	var upgrades := _panel(middle, 1.15)
-	var head := HBoxContainer.new()
-	upgrades.add_child(head)
-	_heading(head, "Upgrades")
-	var hs := Control.new()
-	hs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(hs)
-	stats_label = Label.new()
-	_styled(stats_label, "Muted")
-	head.add_child(stats_label)
-	weapon_row = _upgrade_row(upgrades, "Weapon", func() -> void: upgrade("weapon"))
-	armor_row = _upgrade_row(upgrades, "Armor", func() -> void: upgrade("armor"))
-	_heading(upgrades, "Bag")
-	bag = HFlowContainer.new()
-	bag.add_theme_constant_override("h_separation", 8)
-	bag.add_theme_constant_override("v_separation", 8)
-	upgrades.add_child(bag)
-	# bottom: messages, practice, HUNT
-	var bottom := HBoxContainer.new()
-	bottom.add_theme_constant_override("separation", 14)
-	page.add_child(bottom)
-	status = Label.new()
-	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	status.add_theme_color_override("font_color", ThemeKit.GOLD)
-	bottom.add_child(status)
-	recover_button = button(bottom, "Recover backup", recover)
-	abandon_button = button(bottom, "Close unfinished hunt", abandon)
-	var practice := button(bottom, "Practice", func() -> void: start_hunt(true, "clearing"))
-	practice.custom_minimum_size = Vector2(150, 84)
-	hunt_button = button(bottom, "HUNT", start_hunt)
-	_styled(hunt_button, "PrimaryButton")
-	hunt_button.custom_minimum_size = Vector2(300, 84)
+		weapon_cards[id]=_card(_weapon_grid,Registry.weapon(id).name,WEAPON_BLURB[id],func() -> void:_choose_weapon(id),{"sword_and_shield":"hunter","aether_staff":"staff","marksman":"marksman","crusher":"crusher"}[id])
+		weapon_cards[id].custom_minimum_size.y=124
+	var target := _home_page_container(host,"target");target.add_theme_constant_override("separation",8);_heading(target,"Choose your target")
+	_monster_grid=GridContainer.new();_monster_grid.columns=3;_monster_grid.add_theme_constant_override("separation",12);target.add_child(_monster_grid)
+	for id in MONSTERS:monster_cards[id]=_card(_monster_grid,Registry.monster(id).name,MONSTER_BLURB[id],func() -> void:_choose_monster(id),id)
+	_heading(target,"Difficulty")
+	var tiers := HBoxContainer.new();tiers.add_theme_constant_override("separation",10);target.add_child(tiers)
+	tier_cards={"":_card(tiers,"Standard","The regular hunt",func() -> void:_choose_tier("")),"alpha":_card(tiers,"Alpha","Fiercer / 1 win",func() -> void:_choose_tier("alpha")),"elder":_card(tiers,"Elder","Brutal / 5 wins",func() -> void:_choose_tier("elder"))}
+	for card in tier_cards.values():card.custom_minimum_size.y=56;card.add_theme_font_size_override("font_size",16)
+	var upgrades := _home_page_container(host,"forge")
+	var head := HBoxContainer.new();upgrades.add_child(head);_heading(head,"Forge")
+	var hs := Control.new();hs.size_flags_horizontal=Control.SIZE_EXPAND_FILL;head.add_child(hs)
+	stats_label=Label.new();_styled(stats_label,"Muted");head.add_child(stats_label)
+	weapon_row=_upgrade_row(upgrades,"Weapon",func() -> void:upgrade("weapon"))
+	armor_row=_upgrade_row(upgrades,"Armor",func() -> void:upgrade("armor"))
+	_heading(upgrades,"Materials")
+	bag=HFlowContainer.new();bag.add_theme_constant_override("h_separation",8);bag.add_theme_constant_override("v_separation",8);upgrades.add_child(bag)
+	var quests := _home_page_container(host,"quests");_heading(quests,"Today's Trial")
+	var trial: Dictionary=Trials.MODIFIERS[_trial_of_today]
+	_trial_card=button(quests,"%s\n%s / %s" % [trial.name,trial.text,trial.loot_text],func() -> void:start_hunt(false))
+	_trial_card.add_theme_font_size_override("font_size",20);_trial_card.custom_minimum_size.y=84;_trial_card.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;_styled(_trial_card,"PrimaryButton")
+	_heading(quests,"Daily quests")
+	for entry in Quests.progress(profile.get("quests",{})):
+		var row := HBoxContainer.new();row.add_theme_constant_override("separation",12);quests.add_child(row)
+		var text := label(row,entry.text,17);text.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		var have := label(row,"",17);have.custom_minimum_size.x=56
+		var claim := button(row,"Claim",_claim_quest.bind(entry.id));claim.custom_minimum_size=Vector2(110,48)
+		quest_rows[entry.id]={text=text,have=have,button=claim}
+	_heading(quests,"How to hunt")
+	label(quests,"Hold ATTACK to keep hitting. Drag a skill to aim.\nDodge orange warnings and break parts for loot.\nCollect materials, upgrade your gear, hunt again.",17)
+	_hunt_summary=Label.new();_hunt_summary.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;_hunt_summary.add_theme_font_size_override("font_size",17);page.add_child(_hunt_summary)
+	_home_action_row=BoxContainer.new();_home_action_row.add_theme_constant_override("separation",12);page.add_child(_home_action_row)
+	recover_button=button(_home_action_row,"Recover backup",recover)
+	abandon_button=button(_home_action_row,"Close unfinished hunt",abandon)
+	_practice_button=button(_home_action_row,"Practice",func() -> void:start_hunt(true,"clearing"));_practice_button.custom_minimum_size=Vector2(140,64);_practice_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	hunt_button=button(_home_action_row,"HUNT",start_hunt);_styled(hunt_button,"PrimaryButton");hunt_button.custom_minimum_size=Vector2(220,64);hunt_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	status=Label.new();status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;status.add_theme_font_size_override("font_size",16);status.add_theme_color_override("font_color",ThemeKit.GOLD);page.add_child(status)
+	select_home_page("loadout")
 
 
 func _panel(parent: Node, stretch: float) -> VBoxContainer:
@@ -316,8 +288,8 @@ func _card(parent: Node, name: String, blurb: String, action: Callable, art_id: 
 		b.icon = load("res://assets/ui/portraits/"+art_id+".png")
 		b.expand_icon = true
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.add_theme_constant_override("icon_max_width", 48)
-		b.add_theme_font_size_override("font_size", 15)
+		b.add_theme_constant_override("icon_max_width", 84)
+		b.add_theme_font_size_override("font_size", 17)
 
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -515,8 +487,19 @@ func _claim_quest(id: String) -> void:
 func refresh() -> void:
 	recover_button.visible = profile.is_empty()
 	abandon_button.visible = not profile.is_empty() and profile.active != ""
-	if profile.is_empty(): return
+	hunt_button.disabled=profile.is_empty();_practice_button.disabled=profile.is_empty();_trial_card.disabled=profile.is_empty()
+	if profile.is_empty():
+		_hunt_summary.text="Save unavailable / Recover your backup to continue"
+		stats_label.text="Save unavailable"
+		_showcase.present(weapon_id,Registry.weapon(weapon_id),"Character preview")
+		for row in [weapon_row,armor_row]:
+			row.button.disabled=true;row.name.text=String(row.title)+" / save unavailable"
+		for card in monster_cards.values():card.disabled=true
+		for card in tier_cards.values():card.disabled=true
+		for row in quest_rows.values():row.button.disabled=true
+		return
 	var kit := Rules.resolve(profile, weapon_id)
+	_showcase.present(weapon_id,kit,String(WEAPON_BLURB[weapon_id]))
 	# home
 	rank_label.text = "Hunter Rank %d  ·  %d %s   " % [profile.rank, profile.wins, "win" if profile.wins == 1 else "wins"]
 	var base := Registry.weapon(weapon_id)
@@ -528,6 +511,8 @@ func refresh() -> void:
 		monster_cards[id].disabled = locked
 		monster_cards[id].text = Registry.monster(id).name + "\n" + (("Win %d more to unlock" % (int(MONSTER_GATES.get(id,0)) - profile.wins)) if locked else MONSTER_BLURB[id])
 		monster_cards[id].set_pressed_no_signal(id == species_id)
+	if tier_id != "" and profile.wins < int(Registry.TIER_GATES.get(tier_id, 0)):
+		tier_id = "" # (a save rolled back below the unlock: fall back to the standard hunt)
 	for id in tier_cards:
 		var locked: bool = profile.wins < int(Registry.TIER_GATES.get(id, 0))
 		tier_cards[id].disabled = locked
@@ -541,8 +526,7 @@ func refresh() -> void:
 		quest_rows[id].have.text = "%d/%d" % [mini(have, goal), goal]
 		quest_rows[id].button.disabled = claimed or have < goal
 		quest_rows[id].button.text = "Done" if claimed else "Claim"
-	if tier_id != "" and profile.wins < int(Registry.TIER_GATES.get(tier_id, 0)):
-		tier_id = "" # (a save rolled back below the unlock: fall back to the standard hunt)
+	_hunt_summary.text="%s / %s / %s" % [Registry.weapon(weapon_id).name,Registry.monster(species_id).name,"Standard" if tier_id=="" else tier_id.capitalize()]
 	_fill_row(weapon_row, Plan.next_weapon(profile, weapon_id), Plan.weapon_level(profile, weapon_id), Plan.weapon_max())
 	_fill_row(armor_row, Plan.next_armor(profile), Plan.armor_level(profile), Plan.armor_max())
 	for c in bag.get_children():
@@ -636,6 +620,7 @@ func recover() -> void:
 	if result.ok:
 		profile = result.profile
 		refresh()
+		hunt_button.grab_focus()
 	status.text = "Backup recovered and saved." if result.ok else "Recovery refused: "+result.reason
 
 
