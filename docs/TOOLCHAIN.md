@@ -148,3 +148,6 @@ Pinned Godot4.7.2 runs tests/ground_footprint.gd and ground_indicators.gd in too
 
 ## Terrain surface authoring
 Existing Python/Pillow 12.1.1: `python3 tools/art/build_terrain_surfaces.py`. Tracked packed data maps rebuild without Blender or new packages. `test_tile_noise2.py` and `test_terrain_surfaces.py` cover periodicity, seams/channels/normals and clean rebuilds; actual imported maps are checked by game/tests/terrain_surfaces.gd in tools/check.sh. capture_terrain_surfaces.gd uses --compat to label Compatibility runs separately, and supports --wide and a --before label for baselines captured before changing source. Surface data use VRAM compression, generated mips and linear custom samplers; source metadata/provenance are in TERRAIN_SURFACES_REPORT.md.
+
+## Hunt preparation QA
+Pinned Godot 4.7.2: home_layout.gd and hunt_preparation.gd are in tools/check.sh. Actual UI tests include isolated valid profile/backup fixtures and real Forge button transactions, safe layout/focus sweeps and preview lifecycle. capture_hunt_preparation.gd accepts --wide/--cutout/--compact/--portrait/--error; --compat gives renderer-specific filenames. Synthetic insets are labelled. No new tool dependency; existing shipped models/portraits are reused.

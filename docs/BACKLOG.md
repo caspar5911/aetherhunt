@@ -128,3 +128,7 @@ Finished art, large object/monster rosters, shared public town and MMO populatio
 ## Q-15 Terrain surface craft
 - Original seamless moss, soil and leaf-litter data with height-derived shallow world normals, shared by clearing/forest materials. Existing region/path/boundary masks and all physical geometry/authority preserved. Two 512-square data maps, two shader samples, explicit costs; no FPS claim.
 - Periodicity, seams, channel/normal/storage and clean-rebake checks pass; actual imported mip/size checks and default/wide/far/forest/warning renders inspected. Fresh review and matched-renderer QA correction complete; full build/export/signature passed, v0.26.0-quality14 preview published with downloaded checksum verified: TERRAIN_SURFACES_REPORT.md. POCO unavailable; native and human acceptance remain open.
+
+## Q-16 Hunt preparation presentation
+- Deliberate Loadout/Target/Forge/Quests pages, selected-kit 3D showcase, larger art and fixed truthful hunt summary/actions. Isolated preview/no gameplay processing, shared safe bounds and responsive columns/preview folding. Existing progression/actions/gates preserved.
+- Actual four-kit signals, five layouts/all pages, recovery/save/gate states, real Forge button craft/equip/persistence and modal directional/Tab focus checks pass; new render family inspected and fresh review fix completed. Final full build/export/signature passed; preview download verification pending: HUNT_PREPARATION_REPORT.md. POCO unavailable; native feel/FPS/heat and wider quality/player/art gates stay open.

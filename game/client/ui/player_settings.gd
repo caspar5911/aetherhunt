@@ -16,6 +16,10 @@ var _status: Label
 var _was_paused := false
 var _previous_focus: Control
 var _dragging := {}
+var _panel: PanelContainer
+var _page: VBoxContainer
+var _scroll: ScrollContainer
+var _layout_queued := false
 
 func _ready() -> void:
 	process_mode=Node.PROCESS_MODE_ALWAYS
@@ -34,15 +38,22 @@ func _ready() -> void:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size=Vector2(640,0)
 	center.add_child(panel)
+	_panel=panel
+	_scroll=ScrollContainer.new()
+	_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.follow_focus=true
+	panel.add_child(_scroll)
 	var page := VBoxContainer.new()
+	_page=page;page.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	page.add_theme_constant_override("separation",18)
-	panel.add_child(page)
+	_scroll.add_child(page)
 	var title := Label.new()
 	title.text="Settings"
 	title.add_theme_font_size_override("font_size",30)
 	page.add_child(title)
 	var subtitle := Label.new()
 	subtitle.text="Make the hunt comfortable for you."
+	subtitle.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	subtitle.add_theme_color_override("font_color",ThemeKit.MUTED)
 	page.add_child(subtitle)
 	var volume := _slider_row(page,"Master volume")
@@ -57,6 +68,7 @@ func _ready() -> void:
 	page.add_child(flash_toggle)
 	var hint := Label.new()
 	hint.text="Keeps attack warnings and hit indicators visible."
+	hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_font_size_override("font_size",16)
 	hint.add_theme_color_override("font_color",ThemeKit.MUTED)
 	page.add_child(hint)
@@ -82,6 +94,7 @@ func _ready() -> void:
 	close_button.custom_minimum_size=Vector2(180,56)
 	close_button.pressed.connect(close_panel)
 	row.add_child(close_button)
+	var focus_controls: Array[Control]=[volume_slider,shake_slider,flash_toggle,reset,close_button]
 	if show_developer_tools:
 		var developer := Button.new()
 		developer.text="Developer tools"
@@ -90,6 +103,14 @@ func _ready() -> void:
 			close_panel()
 			developer_requested.emit())
 		page.add_child(developer)
+		focus_controls.append(developer)
+	for i in focus_controls.size():
+		var previous: Control=focus_controls[posmod(i-1,focus_controls.size())]
+		var next: Control=focus_controls[(i+1)%focus_controls.size()]
+		focus_controls[i].focus_previous=previous.get_path();focus_controls[i].focus_next=next.get_path()
+		focus_controls[i].focus_neighbor_top=previous.get_path();focus_controls[i].focus_neighbor_bottom=next.get_path()
+		focus_controls[i].focus_neighbor_left=focus_controls[i].get_path();focus_controls[i].focus_neighbor_right=focus_controls[i].get_path()
+	reset.focus_neighbor_right=close_button.get_path();close_button.focus_neighbor_left=reset.get_path()
 	volume_slider.drag_started.connect(func() -> void: _dragging["volume"]=true)
 	shake_slider.drag_started.connect(func() -> void: _dragging["shake"]=true)
 	volume_slider.drag_ended.connect(func(_changed: bool) -> void: _finish_drag("volume"))
@@ -98,8 +119,26 @@ func _ready() -> void:
 	shake_slider.value_changed.connect(func(v: float) -> void: _update("shake",v))
 	flash_toggle.toggled.connect(func(v: bool) -> void: _update("reduce_flashes",v))
 	if preference_source!=null:preference_source.changed.connect(_refresh)
+	resized.connect(_queue_layout)
+	page.minimum_size_changed.connect(_queue_layout)
+	_queue_layout()
 	visible=false
 	_refresh()
+
+func _queue_layout() -> void:
+	if _layout_queued:return
+	_layout_queued=true
+	_settle_layout.call_deferred()
+func _settle_layout() -> void:
+	_layout_queued=false
+	if not is_inside_tree() or _panel==null:return
+	var style := _panel.get_theme_stylebox("panel")
+	var vertical := style.get_content_margin(SIDE_TOP)+style.get_content_margin(SIDE_BOTTOM)
+	var width := minf(640,maxf(1,size.x-32))
+	var height := minf(_page.get_combined_minimum_size().y,maxf(80,size.y-32-vertical))
+	_panel.custom_minimum_size=Vector2(width,0)
+	_scroll.custom_minimum_size=Vector2(0,height)
+	_panel.size=_panel.get_combined_minimum_size()
 
 func _slider_row(parent: Node, text: String) -> Dictionary:
 	var group := VBoxContainer.new()
@@ -117,7 +156,8 @@ func _slider_row(parent: Node, text: String) -> Dictionary:
 	slider.min_value=0.0
 	slider.max_value=1.0
 	slider.step=.05
-	slider.custom_minimum_size=Vector2(560,48)
+	slider.custom_minimum_size=Vector2(0,48)
+	slider.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	group.add_child(slider)
 	return {slider=slider,value=value}
 

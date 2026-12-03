@@ -53,6 +53,7 @@ static func make() -> Theme:
 	t.set_stylebox("pressed", "PrimaryButton", box(Color("d99a26"), 18))
 	t.set_stylebox("disabled", "PrimaryButton", box(Color("5b4a25"), 18))
 	t.set_color("font_color", "PrimaryButton", Color("2a1a05"))
+	t.set_color("font_focus_color", "PrimaryButton", Color("2a1a05"))
 	t.set_color("font_hover_color", "PrimaryButton", Color("2a1a05"))
 	t.set_color("font_pressed_color", "PrimaryButton", Color("2a1a05"))
 	t.set_font_size("font_size", "PrimaryButton", 34)
