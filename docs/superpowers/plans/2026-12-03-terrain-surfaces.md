@@ -11,6 +11,6 @@
 - [x] Capture baseline standard clearing and forest camp/meadow/grove/hollow/nest. Ask local gx10-current for bounded periodic-noise helper, review/test; define tile dimensions/scale and source provenance.
 - [x] Genuine RED seam/channel/budget/normal/clean-rebuild checks, then author baked data/normal family and shader integration. Actual importer verifies linear/mip/VRAM/repeat settings in clearing and forest. Existing source path/walk/collision contracts remain green.
 - [x] Inspect repeat sheet and actual before/after default/wide/forest/near/far Mobile and Compatibility renders, plus warning visibility. Adjust artwork rather than claiming tests imply finished art. Fresh independent review, fix important findings.
-- [ ] Full checks/export/signature and published preview/download verification; record exact costs, worker role and native/player limits. No endpoint/service/main changes.
+- [x] Full checks/export/signature and published preview/download verification; record exact costs, worker role and native/player limits. No endpoint/service/main changes.
 
 Native POCO remains unavailable. No desktop inference of native FPS/heat or claim the full quality goal is met.
