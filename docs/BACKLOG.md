@@ -85,4 +85,4 @@ Finished art, large object/monster rosters, shared public town and MMO populatio
 ## Q-06 Hunt debrief and upgrade loop
 - Structured truthful reward cards, actual focused buttons, settled-save/collection status and direct upgrade route with preserved weapon context.
 - Actual per-kit win/craft/equip/persistence, failed finish/carve retry, early departure bonus, mouse/touch replay, practice isolation and size/focus checks pass. All six existing monsters' materials support upgrade suggestions.
-- Final full check/export/review and preview artifact evidence: HUNT_DEBRIEF_REPORT.md. Physical POCO/user acceptance still pending.
+- Published v0.19.1-quality5 with downloaded APK hash verified; final full check/export/review and preview artifact evidence: HUNT_DEBRIEF_REPORT.md. Physical POCO/user acceptance still pending.
