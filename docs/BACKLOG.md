@@ -106,3 +106,8 @@ Finished art, large object/monster rosters, shared public town and MMO populatio
 - Original offline scales/dorsal/wing/scute albedo and varied organic roughness over the recorded model. UV-only unwrap, source-hashed cache and exact remap preserve rig/skin/motion/geometry.
 - Source/vertex/UV/seam/channel/clean-build/mip and1472 imported bone-pose checks pass after reproduced failures. Actual renders, review fixes and final full check/export passed; published v0.22.0-quality9 with downloaded APK checksum verified: EMBERWING_SURFACE_REPORT.md.
 - Increased UV seam vertices and two1024-square texture maps are explicit costs; native POCO performance/heat and art acceptance remain unmeasured. Original anatomy and broader world/monster artistry continue.
+
+## Q-11 Combat interface craft
+-19 original weapon/ability SVG glyphs, measured two-row labels, kit/shield/Resolve/faint identity, truthful party-max boss HP and breakable-part progress/broken/regrowth feedback.
+- Input targets and gestures preserved. Returning head guard clears new header; all4-kit/aspect/state checks and original420+120 returning motion checks pass. Actual normal/wide/state captures and fresh review complete; final full check/export passed.
+- Signature/publication evidence follows in COMBAT_INTERFACE_REPORT.md. Native cutout/readability/touch/performance/heat and real-player acceptance remain pending, with original art craft continuing.

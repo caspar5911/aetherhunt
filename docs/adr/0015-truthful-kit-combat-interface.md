@@ -1,0 +1,4 @@
+# 0015 - Truthful kit combat interface
+Status: accepted under owner continuous redesign delegation,2026-12-03.
+
+Use original semantic glyphs for actual kit actions while preserving touch geometry and gestures. Measure labels with minimum14px/two rows for current content. Show breakable-only part progress/check states from simulation and divide boss HP by real max_hp, retaining party scaling truth. Use read-only status snapshots to include part/regrowth changes even when HP is constant. Preserve selected-kit/shield/faint identity and guarding-only Resolve. New header ends at84px, returning head guard reserves92 while coach reserves180. Actual state/layout/input/projection/render checks precede a preview. Native safe-area/touch/performance and player acceptance remain open; this UI work does not change simulation, rewards, progression or model serving.

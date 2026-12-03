@@ -356,7 +356,7 @@ func return_to_selection(focus_upgrades: bool=false) -> void:
 
 
 func _process(delta: float) -> void:
-	if is_instance_valid(camera):camera.hud_top_clearance=180.0 if is_instance_valid(coach) and coach.visible and not coach.done else 0.0
+	if is_instance_valid(camera):camera.hud_top_clearance=180.0 if is_instance_valid(coach) and coach.visible and not coach.done else HuntHud.HEAD_CLEARANCE
 	if progression != null:
 		if Time.get_ticks_msec() >= _save_retry_at and not progression.pending.is_empty():
 			progression.retry()
