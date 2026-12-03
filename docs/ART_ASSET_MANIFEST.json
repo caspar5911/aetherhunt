@@ -1,7 +1,7 @@
 {
   "date": "2026-12-03",
   "base_gameplay": "v0.16.1-mf30 / 87385d4",
-  "version": "0.18.2-quality3 / code35",
+  "version": "0.19.0-quality4 / code36",
   "direction": "Jade aether woodland, ivory/gold armor and cyan crystal",
   "tool": "Blender5.0.1 and Godot4.7.2; reviewed GLM motion helper; no paid generation service",
   "entries": [
@@ -42,7 +42,7 @@
     },
     {
       "path": "game/assets/ui/portraits/crusher.png",
-      "sha256": "6552757ecc4357029d6086161ce0d60954b18554f79767fc2ce50887957f70e5",
+      "sha256": "9fe6b28607cd8ec12697b3a48bb70a0a7ae840bd7d85ad558bbb9a92cf1ae589",
       "source": "game/tests/capture_art_portraits.gd",
       "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
       "technical_checks_passed": true
@@ -63,14 +63,14 @@
     },
     {
       "path": "game/assets/ui/portraits/hunter.png",
-      "sha256": "b766c0d74383bda489f3e24b8a66d1e3311da7356ddc8bf6a07ab8cfabfa0e35",
+      "sha256": "dd149f6f1978af327c874e1e2de92a3152b9553f6fdceb7b098efded7840f8fa",
       "source": "game/tests/capture_art_portraits.gd",
       "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
       "technical_checks_passed": true
     },
     {
       "path": "game/assets/ui/portraits/marksman.png",
-      "sha256": "34916420aca6a0f80ef953a38858d1498ca7402b43cc6395c5b6f548beadc174",
+      "sha256": "967e5e31b55314f9731747c37a17f70aebd66e6bd2539104e9cf9aa0398d7152",
       "source": "game/tests/capture_art_portraits.gd",
       "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
       "technical_checks_passed": true
@@ -91,7 +91,7 @@
     },
     {
       "path": "game/assets/ui/portraits/staff.png",
-      "sha256": "1e784932132dfcf7550219084e5b50df4b3da32661f0f5c187d57ed536639006",
+      "sha256": "4e1953ed83e4c9ccc8c7e7833498d0e439170da4fd31609c68743376a68e0876",
       "source": "game/tests/capture_art_portraits.gd",
       "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
       "technical_checks_passed": true
@@ -122,6 +122,34 @@
       "sha256": "3b048d70fe44abdd66d4dd58ded4c0546774b305412d9634813d34135943d8a0",
       "source": "Original project-authored procedural geometry/shading; see FOREST_CRAFT_REPORT.md",
       "license": "Original project source; no new third-party asset.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/models/aether/hunter_sword_and_shield.glb",
+      "sha256": "2d327dee419054dd5ab9faa522fbd1279bfe6f3bcc961b7d0fe3dc2a8350c56a",
+      "source": "tools/art/build_hunter_motion.py",
+      "license": "Recorded CC0 body/rig/source clips; original project weapons, armor additions and combat/ready keys. See ASSET_LICENSES.md.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/models/aether/hunter_aether_staff.glb",
+      "sha256": "6ed2af51ab5e5f71aceee5ef73a0478ab37d51c57234a3eed64d2da905e03a66",
+      "source": "tools/art/build_hunter_motion.py",
+      "license": "Recorded CC0 body/rig/source clips; original project weapons, armor additions and combat/ready keys. See ASSET_LICENSES.md.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/models/aether/hunter_crusher.glb",
+      "sha256": "bc7884ee1fd6a16b9071f7ed073ac37fc8a144c2ba4500b3899863e430bf2910",
+      "source": "tools/art/build_hunter_motion.py",
+      "license": "Recorded CC0 body/rig/source clips; original project weapons, armor additions and combat/ready keys. See ASSET_LICENSES.md.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/models/aether/hunter_marksman.glb",
+      "sha256": "ea8204910e2462ce0e57d10274bf79590fd076a79d10e66094cbbce6221e2dc5",
+      "source": "tools/art/build_hunter_motion.py",
+      "license": "Recorded CC0 body/rig/source clips; original project weapons, armor additions and combat/ready keys. See ASSET_LICENSES.md.",
       "technical_checks_passed": true
     }
   ]

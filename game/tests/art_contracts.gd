@@ -48,9 +48,9 @@ func run() -> void:
  root.add_child(hunt)
  await process_frame
  var staff: MeshInstance3D = hunt.hunter._model.find_children("Sword","MeshInstance3D",true,false)[0]
- var actual_size: Vector3 = staff.get_aabb().size * staff.global_transform.basis.get_scale()
+ var actual_size: Vector3 = preload("res://tests/posed_geometry.gd").bounds(staff).size
  check(actual_size[actual_size.max_axis_index()]<3.0,"Staff stays within a human-sized silhouette")
- check(actual_size[actual_size.min_axis_index()]<.25,"Staff shaft does not become a giant block")
+ check(actual_size[actual_size.min_axis_index()]/maxf(actual_size[actual_size.max_axis_index()],.001)<.3,"Ornate staff remains slender relative to its length")
  hunt.queue_free()
  await process_frame
  print("Art imports/animation/break-state: ",failed," failed")

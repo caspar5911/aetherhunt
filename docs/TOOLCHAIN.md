@@ -117,3 +117,6 @@ godot --path game --rendering-method mobile --audio-driver Dummy --fixed-fps 60 
 godot --path game --rendering-method mobile --audio-driver Dummy --fixed-fps 60 -s res://tests/capture_forest_overview.gd
 ```
 The final command disables fog only for a whole-map QA view; gameplay keeps its normal camera/environment. Software Vulkan evidence does not establish native phone performance.
+
+## Hunter motion authoring
+After generating the recorded base character assets, run Blender 5.0.1 headlessly with `--python tools/art/build_hunter_motion.py`; optional `-- --role=crusher` rebuilds one role and merges its generated motion catalog. Run sequentially. Godot import follows export. `hunter_motion_assets.gd` validates actual skinned bounds/grips; `hunter_motion_scene.gd` checks authoritative timing/visible pose lifecycle. Both run in tools/check.sh. Render scripts: capture_hunter_motion.gd, capture_hunter_combat.gd, and capture_art_portraits.gd with `-- --hunters-only`.
