@@ -1,0 +1,4 @@
+# 0014 ? Baked Emberwing surfaces without rig roundtrip
+Status: accepted under continuous owner redesign delegation,2026-12-03.
+
+Use UV-only Blender unwrap of an unrigged temporary mesh and raw GLB attribute remap for original offline albedo/roughness art. Preserve source node/skin/animation/accessor bytes and each indexed triangle's non-UV attributes. Track source-hashed UV data for Blender-free repeatable bakes; reject stale sources and UV overlaps. Conservative chart dilation, VRAM compression and actual imported mip checks protect minified composition. Preserve authored texture channels in material styling. Keep original shape/animations and fixed camera while judging surfacing at actual combat scale. Source vertex splitting and two1024-square maps are measured costs; native performance and human art acceptance remain open. Future anatomy/normal details are separate craft work, not implied complete by this pass.

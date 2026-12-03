@@ -49,3 +49,7 @@ No valuation or commercial success is claimed. Quality acceptance remains govern
 - Task: bounded exact-name semantic material colour/roughness proposal for four blanket-tinted monsters.
 - Actual fixed served model gx10-current through the existing OpenCode configuration;253 prompt/864 completion tokens (15 reasoning),19.04s. Raw proposal/metadata remain in private worker storage.
 - Parent reviewed, changed roughness/contrast, corrected guessed Sporeling cap/body mapping from actual renders, wrote integration/tests, and retained all release authority. No automatic worker application, runtime AI or endpoint/config change.
+
+## 20261203-emberwing-patterns
+- Actual gx10-current proposal request:161 prompt/1567 completion tokens (419 reasoning),38.54s through existing OpenCode provider config. No endpoint/config change.
+- Proposed groove helper returned0.4787/0.0 for its own expected<0.02/>0.85 samples. Rejected. Coordinator takeover produced continuous nearest-cell field, genuine failing-stub groove tests, UV-only/baked artwork, source-preserving integration and acceptance. Raw proposal/metadata stay in private worker storage; no automatic application or runtime AI.

@@ -1,5 +1,8 @@
 # Status
 
+## Emberwing authored surfaces (2026-12-03, codex/emberwing-surfaces)
+Original baked scales/wing/scute markings and roughness over unchanged source geometry/rig/motion. UV-only unwrap and exact attribute remap retain source animation/skin bytes;1472 imported bone samples match. Source/tier/material/mip/clean-bake checks pass after reproduced fixes. Actual standard/wide/pose/rage/break/portrait renders and Compatibility map check completed. Review findings fixed; final full checks/export passed (96 units,20 Python checks plus scene/gameplay/network/progression). Android0.22.0-quality9/code41 signature verified; publication pending; see EMBERWING_SURFACE_REPORT.md. Native POCO/player evidence and further original art remain open.
+
 ## Monster material identity (2026-12-03, codex/monster-material-identity)
 Four blanket-tinted monsters now retain distinct eyes, body/secondary regions, horns and props. Actual source names and all18 species/tier combinations pass material/feedback/break checks; boar/golem source surfacing preserved. Local GLM supplied a reviewed palette proposal. Standard/wide gameplay, rage/break states and portraits inspected; fresh review and final full check/export passed (96 units,12 Python checks plus scene/gameplay/network/progression). Published [v0.21.1-quality8](https://github.com/caspar5911/aetherhunt/releases/tag/v0.21.1-quality8), sourcece9cc7b, [draft PR14](https://github.com/caspar5911/aetherhunt/pull/14) stacked on PR13. Android0.21.1-quality8/code40 signature verified and downloaded SHA-256 matched `035ed94abe9f10eb824427f016de09bc98d1f320cf0df5f45d8b5f85985e7e4d`; see MONSTER_MATERIAL_REPORT.md. Native POCO/player acceptance and broader art craft remain open.
 

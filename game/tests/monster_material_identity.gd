@@ -3,6 +3,17 @@ var failed := 0
 func check(ok: bool,label: String) -> void:
  if not ok:failed+=1;push_error(label)
 func _initialize() -> void:run.call_deferred()
+func surface_colour(mesh: MeshInstance3D,surface: int) -> Color:
+ var material: StandardMaterial3D=mesh.get_active_material(surface)
+ if material.albedo_texture==null:return material.albedo_color
+ var image := material.albedo_texture.get_image()
+ if image.is_compressed():image.decompress()
+ var uv: PackedVector2Array=mesh.mesh.surface_get_arrays(surface)[Mesh.ARRAY_TEX_UV]
+ var total := Color(0,0,0,0)
+ for at in uv:
+  var pixel := image.get_pixel(clampi(int(at.x*image.get_width()),0,image.get_width()-1),clampi(int(at.y*image.get_height()),0,image.get_height()-1))
+  total+=pixel*material.albedo_color
+ return total/float(uv.size())
 func run() -> void:
  var Style := preload("res://client/monster/material_identity.gd")
  var prototype := StandardMaterial3D.new();prototype.resource_name="Unknown future material";prototype.albedo_color=Color("436375");prototype.roughness=.67;prototype.metallic=.12
@@ -10,6 +21,7 @@ func run() -> void:
  var preserved := Style.make(prototype,"emberwing",{tint=Color.RED})
  check(preserved!=prototype and preserved.albedo_texture==texture and preserved.albedo_color==prototype.albedo_color and preserved.roughness==prototype.roughness and preserved.metallic==prototype.metallic,"unknown surfaces preserve prototype channels and textures")
  prototype.resource_name="Dragon_Main"
+ check(Style.make(prototype,"emberwing",{}).albedo_texture==texture,"known authored textures survive semantic palette styling")
  var first := Style.make(prototype,"emberwing",{});var second := Style.make(prototype,"emberwing",{})
  first.albedo_color=Color.BLUE
  check(second.albedo_color!=Color.BLUE and prototype.albedo_color==Color("436375"),"per-instance feedback cannot mutate another instance or prototype")
@@ -20,13 +32,15 @@ func run() -> void:
  for species in ["bogfrog","gloomling","emberwing","sporeling"]:
   var main: Node=load("res://client/main.tscn").instantiate();main.species_id=species;main.training=true
   root.add_child(main);main.set_process(false);main.controller.set_physics_process(false)
-  var materials := {}
+  var materials := {};var colours := {}
   for node in main.monster_view._all(main.monster_view._model):
    if not node is MeshInstance3D:continue
    for surface in node.mesh.get_surface_count():
     var source: Material=node.mesh.surface_get_material(surface)
     var actual: StandardMaterial3D=node.get_active_material(surface)
-    if source!=null:materials[source.resource_name]=actual
+    if source!=null:
+     materials[source.resource_name]=actual
+     colours[source.resource_name]=surface_colour(node,surface)
   print(species," source materials ",materials.keys())
   check(materials.has("Eye_Black") and materials.has("Eye_White"),species+" actual eye surfaces exist")
   if materials.has("Eye_Black") and materials.has("Eye_White"):
@@ -37,7 +51,7 @@ func run() -> void:
   var secondary: String={"bogfrog":"Frog_Secondary","gloomling":"BlueDemon_Secondary","emberwing":"Dragon_Secondary","sporeling":"MushroomKing_Secondary"}[species]
   check(materials.has(body) and materials.has(secondary),species+" authored body regions exist")
   if materials.has(body) and materials.has(secondary):
-   var a: Color=materials[body].albedo_color;var b: Color=materials[secondary].albedo_color
+   var a: Color=colours[body];var b: Color=colours[secondary]
    check(Vector3(a.r,a.g,a.b).distance_to(Vector3(b.r,b.g,b.b))>.25,species+" body/secondary regions remain distinct")
   var eye: StandardMaterial3D=materials.Eye_Black
   var eye_colour := eye.albedo_color;var eye_emission := eye.emission_enabled

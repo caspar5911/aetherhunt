@@ -15,7 +15,7 @@ static func make(source: Material,species: String,definition: Dictionary) -> Sta
  var result: StandardMaterial3D=source.duplicate() if source is StandardMaterial3D else StandardMaterial3D.new()
  var name := source.resource_name if source!=null else ""
  var palette: Dictionary=PALETTES.get(species,{})
- if palette.has(name):
+ if palette.has(name) and result.albedo_texture==null:
   result.albedo_color=Color(palette[name][0]);result.albedo_texture=null
   result.roughness=float(palette[name][1]);result.metallic=0.0
  elif name in ["Eye_White","Eye_Black"]:

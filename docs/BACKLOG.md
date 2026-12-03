@@ -101,3 +101,8 @@ Finished art, large object/monster rosters, shared public town and MMO populatio
 - Replace blanket colour on four monsters with semantic organic/eye/horn/prop palettes and roughness; tier tint body only, protected eye contrast through feedback.
 - Preserve authored boar/golem source channels, geometry, rigs, motion, framing metadata and simulation. Actual18 species/tier scenes, source/texture/instance isolation and feedback/break checks pass.
 - Published v0.21.1-quality8 with downloaded APK hash verified; full check/export/render/review evidence: MONSTER_MATERIAL_REPORT.md. Further original anatomy/textures and physical POCO/player evidence remain open.
+
+## Q-10 Emberwing authored surfaces
+- Original offline scales/dorsal/wing/scute albedo and varied organic roughness over the recorded model. UV-only unwrap, source-hashed cache and exact remap preserve rig/skin/motion/geometry.
+- Source/vertex/UV/seam/channel/clean-build/mip and1472 imported bone-pose checks pass after reproduced failures. Actual renders, review fixes and final full check/export passed; preview publication pending: EMBERWING_SURFACE_REPORT.md.
+- Increased UV seam vertices and two1024-square texture maps are explicit costs; native POCO performance/heat and art acceptance remain unmeasured. Original anatomy and broader world/monster artistry continue.

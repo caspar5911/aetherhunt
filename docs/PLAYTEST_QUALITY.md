@@ -16,3 +16,6 @@ For the combat-framing preview, compare ordinary close fights and17m ranged shot
 
 ## Monster material pass ? POCO acceptance
 Compare0.21.1-quality8 to0.21.0-quality7 at the same brightness. Check pupil/eye-white visibility, body/underside separation, Emberwing horns/membranes, Gloomling club/straps and Sporeling cap/body in normal/rage/hit states. Confirm cues remain clear in motion and after part breaks. Portrait and gameplay colours should agree. Current WSL ADB device query on2026-12-03 returned no attached device, so no installation, physical frame-time, touch or thermal result is claimed.
+
+## Emberwing baked surfaces ? POCO acceptance
+On0.22.0-quality9, orbit/move through close and17m approaches, watch scale/wing shimmer during fast flight and headbutt, compare normal/rage/torn-wing cues, and repeat a20-minute hunt/heat session. Record frame times/thermal/touch on the actual POCO. UV seams add vertices and two1024-square maps; desktop compressed/mip inspection does not establish Android residency or FPS. Current native gate remains unrun.
