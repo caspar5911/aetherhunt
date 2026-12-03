@@ -27,6 +27,23 @@ const DEF := {
 		{centre = Vector2(-40, -6), radius = 1.1}, {centre = Vector2(-30, -26), radius = 0.9},
 		{centre = Vector2(37, -10), radius = 1.0}, {centre = Vector2(36, -26), radius = 1.3},
 		{centre = Vector2(-6, -52), radius = 1.2}, {centre = Vector2(12, -50), radius = 1.0},
+		# Solid shelter shares the same blocker on server and client; central exit stays open.
+		{centre = Vector2(-5, 39), radius = 2.4, kind = &"camp_shelter"},
+	],
+	# Authored landmark islands: off the centre-to-centre routes, shared by scene and authority.
+	landmarks = [
+		{area=&"meadow",centre=Vector2(-11,10),radius=3.3,kind=&"arch",blockers=[
+			{offset=Vector2(-2,0),radius=1.15,height=4.6},{offset=Vector2(2,0),radius=1.15,height=4.6},
+			{offset=Vector2(0,-.6),radius=1.45,height=1.5},{offset=Vector2(.1,.8),radius=.8,height=.6}]},
+		{area=&"grove",centre=Vector2(-40,-14),radius=3.3,kind=&"old_tree",blockers=[
+			{offset=Vector2(0,0),radius=1.0,height=10.5},
+			{offset=Vector2(-1.2,.45),radius=.45,height=.9},{offset=Vector2(-2.15,.8),radius=.35,height=.65},
+			{offset=Vector2(1.2,.45),radius=.45,height=.9},{offset=Vector2(2.15,.8),radius=.35,height=.65}]},
+		{area=&"hollow",centre=Vector2(37,-20),radius=3.1,kind=&"spring",blockers=[
+			{offset=Vector2(0,1),radius=2.0,height=.55},{offset=Vector2(.65,-.25),radius=.9,height=4.4},
+			{offset=Vector2(-1,-.3),radius=1.3,height=1.2}]},
+		{area=&"nest",centre=Vector2(2,-54),radius=3.3,kind=&"stump",blockers=[
+			{offset=Vector2(0,0),radius=1.1,height=4.0}]},
 	],
 	camp_area = &"camp",
 	nest_area = &"nest",

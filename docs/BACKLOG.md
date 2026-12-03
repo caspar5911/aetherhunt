@@ -70,3 +70,9 @@ Finished art, large object/monster rosters, shared public town and MMO populatio
 | Q-01 | Player comfort and impact feedback | Persist separate preferences, safely pause/release input, smooth bounded shake, reduced damage/victory flashes; reviewed worker code, actual scene/render checks, signed preview | Published v0.18.0-quality1; downloaded APK hash verified |
 | Q-02 | Representative original monster craft | Quadruped Bristleback silhouette, readable anatomy and breakable parts, animation aligned with combat, rendered inspection and gameplay contracts | Published v0.18.1-quality2; downloaded APK hash verified |
 | Q-03 | Target-device acceptance | POCO F9 Ultra installation/touch, frame times, 20-minute heat session and repeat-hunt player feedback | Pending physical device |
+
+## Q-04 Emerald Forest craft
+- Regional ground and walk-boundary treatment, paired fern fronds, batched licensed broadleaf trees, original camp/ruin/tree/spring/nest landmarks.
+- Authored islands use shared component footprints; real physics and authority agree, visually empty ground remains free. Roaming rejects blocked goals and cached obstacle-aware movement reaches legal destinations around landmarks. View-aware cutaway keeps the hunter visible behind tall scenery.
+- Actual front/rear/whole-map captures and fresh review completed; final full checks/export and APK signature passed. Publication is recorded in FOREST_CRAFT_REPORT.md and STATUS.md.
+- The map remains part of the ongoing quality goal. Next craft priority: hunter/weapon motion and first-hunt presentation, with native POCO testing still pending.

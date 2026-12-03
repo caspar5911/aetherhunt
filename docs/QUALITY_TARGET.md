@@ -11,3 +11,5 @@ Worker contract: bounded input/files and acceptance criteria; no uncontrolled co
 First milestone: accessible combat presentation: persistent player audio/shake/reduced-flash settings, smooth shake that always returns to neutral, and a clean Settings screen distinct from developer tools. Keep hit timing, damage, camera angle and touch targets unchanged. Verify settings round-trip/clamping/corruption defaults, overlapping/disabled feedback reset, existing combat checks and actual renders. Physical phone performance/comfort remains a separate owner/device acceptance gate.
 
 Longer-term acceptance requires real playtests, sustained device performance, stable saves/network behavior and evidence people want another hunt; no automated test or AI review alone proves product-market fit or commercial value.
+
+Progress is recorded in STATUS.md and the individual quality reports. Comfort/persistence, original quadruped Bristleback and forest craft/navigation are implemented as checked previews. The goal remains active; hunter/weapon motion, first-hunt presentation, additional art iteration and real-device/player acceptance are not replaced by these milestones.

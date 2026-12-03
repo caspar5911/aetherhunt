@@ -242,7 +242,20 @@ func _roam(tick: int, events: Array) -> void:
 		if choices.is_empty():
 			return
 		var a: Dictionary = choices[rng.randi_range(0, choices.size() - 1)]
-		roam_to = (a.centre as Vector2) + Vector2.from_angle(rng.randf() * TAU) * float(a.radius) * 0.4
+		var selected := false
+		for attempt in range(16):
+			var candidate: Vector2=(a.centre as Vector2)+Vector2.from_angle(rng.randf()*TAU)*float(a.radius)*.4
+			if not world.inside(candidate,float(data.body_radius)):continue
+			var blocked := false
+			for obstacle in obstacles:
+				if candidate.distance_to(obstacle.centre)<float(data.body_radius)+float(obstacle.radius):blocked=true;break
+			if blocked:continue
+			roam_to=candidate
+			selected=true
+			break
+		if not selected:
+			_graze(tick)
+			return
 		state = &"roam"
 		_still_ticks = 0
 		events.append({type = &"roaming", to = roam_to})
