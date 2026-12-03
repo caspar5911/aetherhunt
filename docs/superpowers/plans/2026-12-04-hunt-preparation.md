@@ -11,6 +11,6 @@
 - [x] Baseline menu capture and source/progression/focus audit. Bounded local GLM pure responsive-layout policy proposal, review/RED-GREEN tests. Create actual launcher regressions for named pages, direct Forge focus, truthful selection/gates and bounded safe geometry.
 - [x] Author static backdrop and isolated selected-kit 3D showcase; implement home pages/navigation/larger cards/footer and mobile safe bounds. Preserve existing actions/profile/IDs; preview loading only on kit change, independent world and no authority/input.
 - [x] Check all four kits, pages, unlock/save-failure/recovery/active-hunt states, resize/cutout/portrait layouts and focus. Inspect same-renderer normal/wide/cutout/Forge/Quests/selected-kit captures; source-level cost and no native-FPS inference. Fresh review and fix important issues.
-- [ ] Full checks/export/signature/published preview/download verification; source/provenance/layout limits documented. No main merge, paid service, runtime AI, model endpoint or live deployment changes.
+- [x] Full checks/export/signature/published preview/download verification; source/provenance/layout limits documented. No main merge, paid service, runtime AI, model endpoint or live deployment changes.
 
 Native POCO unavailable; phone/gamepad feel, FPS/heat, player acceptance and final original-art quality remain open.
