@@ -1,69 +1,126 @@
 extends Camera3D
-## The hunt camera, MOBA style: a fixed angle from above (it never turns, so "up" on the stick and on a skill drag is
-## always "up" on screen), following the hunter smoothly. With a target (the monster, set automatically by the hunt)
-## it frames both: the focus leans towards the target and the camera pulls back for big monsters and long distances
-## (each target node has a "size" meta in metres). Zoom with the mouse wheel; clamped to a comfortable range.
-
-@export var distance := 12.0
-@export var pitch_degrees := 55.0
+## Fixed MOBA orientation; pose-aware perspective fitting reserves space for the HUD and thumbs.
+signal framed
+const Fit := preload("res://client/camera/perspective_fit.gd")
+const HERO_SAFE := Rect2(.27,.32,.31,.51)
+const MONSTER_SAFE := Rect2(.02,.08,.96,.84)
+const HEAD_SAFE := Rect2(.05,.18,.90,.60)
+const FOOTPRINT_SAFE := Rect2(.06,.22,.88,.61)
+@export var distance := 10.5
+@export var pitch_degrees := 42.0
 @export var follow_speed := 8.0
-@export var min_zoom := 0.7
+@export var min_zoom := .7
 @export var max_zoom := 1.4
-## Beyond this distance the target no longer pulls the framing (the hunter stays centred).
 @export var frame_range := 22.0
-## The hunting ground (simulation/world_map.gd): the camera stays over its walkable area (plus a margin) so the
-## trees never hide the hunter. Null = no limit.
+var hud_top_clearance := 0.0 # logical pixels reserved by an active coach
 var world: RefCounted
-
-var follow: Node3D = null
-var target: Node3D = null
+var follow: Node3D
+var target: Node3D
 var zoom := 1.0
 var _focus := Vector3.ZERO
-var _dist := 12.0
-
+var _dist := 10.5
+var _last_follow := Vector3.ZERO
+var target_weight := 0.0
+var desired_distance := 10.5
+var _clock := 0.0
+var _held_distance := 10.5
+var _hold_until := 0.0
 
 func _ready() -> void:
-	fov = 50.0
-	if follow:
-		_focus = follow.global_position
-		_place(1.0)
-
+ process_priority=100 # after Main, manual hunter poses, animation players and shake
+ fov=50.0
+ if is_instance_valid(follow):
+  _last_follow=follow.global_position
+  _place(1.0)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			zoom = clampf(zoom - 0.08, min_zoom, max_zoom)
-		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			zoom = clampf(zoom + 0.08, min_zoom, max_zoom)
+ if event is InputEventMouseButton and event.pressed:
+  if event.button_index==MOUSE_BUTTON_WHEEL_UP:zoom=clampf(zoom-.08,min_zoom,max_zoom)
+  elif event.button_index==MOUSE_BUTTON_WHEEL_DOWN:zoom=clampf(zoom+.08,min_zoom,max_zoom)
 
+func _process(delta: float) -> void:
+ _advance(delta)
+ framed.emit()
 
-func _physics_process(delta: float) -> void:
-	_place(clampf(follow_speed * delta, 0.0, 1.0))
-
+func _advance(delta: float) -> void:
+ if not is_instance_valid(follow):return
+ _clock+=maxf(delta,0)
+ var snapped := follow.global_position.distance_to(_last_follow)>12.0
+ _last_follow=follow.global_position
+ _place(1.0 if snapped else 1.0-exp(-follow_speed*maxf(delta,0)))
 
 func _place(blend: float) -> void:
-	if follow == null:
-		return
-	var want_focus := follow.global_position + Vector3(0, 1.0, 0)
-	var want_dist := distance * zoom
-	if is_instance_valid(target):
-		var to_target := target.global_position - follow.global_position
-		to_target.y = 0.0
-		var d := to_target.length()
-		if d < frame_range:
-			# (lean towards the monster and pull back so both fit; less lean as it gets far, so the hunter stays on screen)
-			var size := float(target.get_meta(&"size", 2.0))
-			var lean := 0.35 * clampf(1.0 - d / frame_range, 0.0, 1.0) + 0.1
-			want_focus = follow.global_position.lerp(target.global_position, lean) + Vector3(0, 1.0 + size * 0.1, 0)
-			want_dist = maxf(want_dist, (8.0 + size * 1.6 + d * 0.3) * zoom)
-	_focus = _focus.lerp(want_focus, blend)
-	_dist = lerpf(_dist, want_dist, blend * 0.5)
-	var pitch := deg_to_rad(pitch_degrees)
-	var back := Vector3(0.0, 0.0, 1.0) # (fixed: the camera always looks north, down -Z)
-	var p := _focus + back * cos(pitch) * _dist + Vector3.UP * sin(pitch) * _dist
-	# (stay inside the tree line: near the edge the camera comes in over the hunter instead of hiding behind trees)
-	if world != null:
-		var flat: Vector2 = world.camera_point(Vector2(p.x, p.z))
-		p = Vector3(flat.x, p.y, flat.y)
-	global_position = p
-	look_at(_focus, Vector3.UP)
+ if not is_instance_valid(follow):return
+ var pitch := deg_to_rad(pitch_degrees)
+ var back := Vector3(0,sin(pitch),cos(pitch))
+ var up := Vector3(0,cos(pitch),-sin(pitch))
+ var reference := follow.global_position+Vector3.UP*1.5
+ var points: Array[Vector3]=[]
+ var regions: Array[Rect2]=[]
+ var critical_points: Array[Vector3]=[]
+ var head_region := _head_region()
+ # Skin bounds include current weapon poses and the actual leap lift without vertex scans.
+ if follow.has_method("get_framing_points"):
+  for point in follow.get_framing_points():points.append(point);regions.append(MONSTER_SAFE)
+ else:
+  var hero_box := AABB(follow.global_position+Vector3(-.65,0,-.65),Vector3(1.3,2.8,1.3))
+  for i in 8:points.append(hero_box.get_endpoint(i));regions.append(MONSTER_SAFE)
+ for direction in [Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:
+  points.append(follow.global_position+direction*.45);regions.append(HERO_SAFE)
+ if follow.has_method("get_head_framing_points"):
+  for point in follow.get_head_framing_points():points.append(point);regions.append(head_region);critical_points.append(point)
+ target_weight=0.0
+ if is_instance_valid(target):
+  var flat := target.global_position-follow.global_position;flat.y=0
+  target_weight=1.0-smoothstep(frame_range*.82,frame_range,flat.length())
+  if target_weight>0:
+   var target_points: Array[Vector3]=[]
+   if target.has_method("get_framing_points"):target_points=target.get_framing_points()
+   else:
+    var radius: float=float(target.get_meta("size",3.0))*.5
+    var box := AABB(target.global_position-Vector3(radius,0,radius),Vector3(radius*2,radius*2,radius*2))
+    for i in 8:target_points.append(box.get_endpoint(i))
+   for i in target_points.size():
+    points.append(reference.lerp(target_points[i],target_weight))
+    regions.append(MONSTER_SAFE if i<8 else FOOTPRINT_SAFE)
+   if target.has_method("get_head_framing_points"):
+    for point in target.get_head_framing_points():
+     points.append(reference.lerp(point,target_weight));regions.append(head_region)
+     if target_weight>=.999:critical_points.append(point)
+ var local_points: Array[Vector3]=[]
+ for point in points:
+  var relative := point-reference
+  local_points.append(Vector3(relative.x,relative.dot(up),relative.dot(back)))
+ var minimum_z := INF;var maximum_z := -INF
+ for point in local_points:minimum_z=minf(minimum_z,point.z);maximum_z=maxf(maximum_z,point.z)
+ var depth_center := (minimum_z+maximum_z)*.5
+ for i in local_points.size():local_points[i].z-=depth_center
+ var viewport_size := get_viewport().get_visible_rect().size
+ var aspect := viewport_size.x/maxf(viewport_size.y,1)
+ var result: Dictionary=Fit.fit(local_points,fov,aspect,MONSTER_SAFE,distance,regions)
+ var center: Vector2=result.center
+ var want_focus := reference+Vector3.RIGHT*center.x+up*center.y+back*depth_center
+ desired_distance=float(result.distance)*clampf(zoom,min_zoom,max_zoom)
+ # Retain a recent larger pose briefly instead of zooming in/out on every wing beat or swing.
+ if blend>=1.0 or desired_distance>_held_distance:
+  _held_distance=desired_distance;_hold_until=_clock+.6
+ elif _clock<_hold_until:desired_distance=_held_distance
+ else:_held_distance=desired_distance
+ _focus=_focus.lerp(want_focus,clampf(blend,0,1))
+ _dist=lerpf(_dist,desired_distance,clampf(blend,0,1))
+ if zoom>=.999 and not critical_points.is_empty():
+  var guard_points: Array[Vector3]=[]
+  for point in critical_points:
+   var relative := point-_focus
+   guard_points.append(Vector3(relative.x-h_offset,relative.dot(up)-v_offset,relative.dot(back)))
+  var safety_top := clampf(maxf(.10,(hud_top_clearance-4)/maxf(viewport_size.y,1)),.10,.45)
+  _dist=Fit.minimum_for_center(guard_points,fov,aspect,Rect2(.02,safety_top,.96,.94-safety_top),_dist)
+ global_position=_focus+back*_dist
+ # Clamp-free lens orientation keeps screen-space input fixed even beside irregular forest edges.
+ rotation=Vector3(-pitch,0,0)
+
+
+func _head_region() -> Rect2:
+ var height := maxf(get_viewport().get_visible_rect().size.y,1)
+ var top := clampf(maxf(HEAD_SAFE.position.y,hud_top_clearance/height),HEAD_SAFE.position.y,.45)
+ return Rect2(HEAD_SAFE.position.x,top,HEAD_SAFE.size.x,HEAD_SAFE.end.y-top)

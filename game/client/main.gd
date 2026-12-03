@@ -141,6 +141,8 @@ func _ready() -> void:
 	if fresh:
 		coach = preload("res://client/ui/coach.gd").new()
 		ui.add_child(coach)
+		camera.hud_top_clearance=180.0
+		camera._place(1.0)
 	var flash := ColorRect.new()
 	flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -354,6 +356,7 @@ func return_to_selection(focus_upgrades: bool=false) -> void:
 
 
 func _process(delta: float) -> void:
+	if is_instance_valid(camera):camera.hud_top_clearance=180.0 if is_instance_valid(coach) and coach.visible and not coach.done else 0.0
 	if progression != null:
 		if Time.get_ticks_msec() >= _save_retry_at and not progression.pending.is_empty():
 			progression.retry()

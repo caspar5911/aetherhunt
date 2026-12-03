@@ -61,6 +61,7 @@ var _playing := ""
 var _anim_map := {} # (game action -> this model's animation short name)
 var _raging := false
 var _quadruped := false
+var _framing_bounds: RefCounted
 var _skeleton: Skeleton3D
 var _blend_from: Array[Transform3D] = []
 var _blend_age := 0.0
@@ -126,6 +127,29 @@ func _ready() -> void:
 	_telegraph_fill.top_level = true
 	_telegraph_fill.visible = false
 	add_child(_telegraph_fill)
+
+	if _model!=null and _skeleton!=null:
+		var profiles := preload("res://client/camera/monster_framing.gd")
+		var id := String(definition.get("id","bristleback"))
+		if profiles.DATA.has(id):_framing_bounds=preload("res://client/camera/framing_bounds.gd").new(_model,_skeleton,profiles.DATA[id])
+
+
+func get_framing_points() -> Array[Vector3]:
+	var points: Array[Vector3]=[]
+	var size: float=float(get_meta("size",3.0))
+	var box: AABB=_framing_bounds.world_bounds() if _framing_bounds!=null else AABB(global_position-Vector3(size*.5,0,size*.5),Vector3(size,size,size))
+	for i in 8:points.append(box.get_endpoint(i))
+	var radius: float=float(definition.get("body_radius",1.5))+1.0
+	for dir in [Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:points.append(global_position+dir*radius)
+	return points
+
+
+func get_head_framing_points() -> Array[Vector3]:
+	var points: Array[Vector3]=[]
+	if _framing_bounds==null:return points
+	var box: AABB=_framing_bounds.head_bounds()
+	for i in 8:points.append(box.get_endpoint(i))
+	return points
 
 
 ## Imports the original metre-scale Bristleback or the licensed shared species models.
@@ -198,7 +222,11 @@ func _build_model(model: Dictionary) -> void:
 	var head := BoneAttachment3D.new()
 	head.bone_name = "Head"
 	skeleton.add_child(head)
-	var s := 1.0 / float(model.scale) # (sizes below are in metres; the attachment is inside the scaled model)
+	# Imported rigs carry a separate 100x armature scale. Compensate the actual bone-world scale,
+	# not just the model scale, so metre-sized breakable parts stay on the animated head.
+	var bone_world := skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("Head"))
+	var scale_world := bone_world.basis.get_scale().abs()
+	var s := Vector3(1.0/maxf(scale_world.x,.000001),1.0/maxf(scale_world.y,.000001),1.0/maxf(scale_world.z,.000001))
 	if model.get("eyes", false):
 		for side in [-1.0, 1.0]:
 			# (the Bogfrog's eyes: the breakable part is these two, sitting on the head bone)
