@@ -115,6 +115,7 @@ func _ground() -> void:
 	mesh.mesh = plane
 	var terrain := ShaderMaterial.new()
 	terrain.shader = preload("res://client/art/terrain.gdshader")
+	preload("res://client/art/terrain_surface.gd").apply(terrain)
 	terrain.set_shader_parameter("pool_size", 3.2)
 	mesh.material_override = terrain
 	add_child(mesh)
