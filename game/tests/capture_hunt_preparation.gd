@@ -36,7 +36,8 @@ func run() -> void:
    menu.select_home_page("loadout");menu._choose_weapon(kit);await frames();menu._showcase.hunter.set_process(false)
    await shot("loadout-"+kit)
   for page in ["target","forge","quests"]:menu.select_home_page(page);await shot(page)
-  menu.profile.wins=5;menu.profile.inventory={"bristleback_common":20,"bristleback_part":10,"bristleback_rare":4};menu.refresh()
+  menu.profile.wins=5;menu.profile.rank=2;menu.profile.inventory={"bristleback_common":20,"bristleback_part":10,"bristleback_rare":4};menu.refresh()
+  if not preload("res://simulation/progression_rules.gd").valid(menu.profile):push_error("invalid presentation fixture");quit(1);return
   menu._choose_monster("emberwing");menu._choose_tier("elder");menu.select_home_page("target");await shot("target-unlocked")
   menu.select_home_page("forge");await shot("forge-ready")
  menu.player_settings_panel.open_panel();await shot("settings");menu.player_settings_panel.close_panel()
