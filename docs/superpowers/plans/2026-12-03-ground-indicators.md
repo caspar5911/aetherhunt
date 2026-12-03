@@ -13,6 +13,6 @@
 - [x] Establish original target/windup captures for circle/sector/lane/cross. Read actual attack_shape and lifecycle; create failing actual-view tests for boundary dimensions, world transform, windup progress and cancellation/death, shared material/mesh isolation and mesh reuse across changing position/facing.
 - [x] Ask/review/test local gx10-current polygon helper; parent takeover if incorrect. Implement warning/target geometry and shader, integrate in main/monster view. Validate triangle winding/bounds and source footprint correspondence, all species attacks at initial/mid/final progress and dynamic target/facing/cross changes.
 - [x] Inspect actual standard/wide danger/target/combat renders in Mobile and Compatibility. Refine readable widths/colour/fill; meaningful shader diagnostics checks. Fresh independent review and fix important findings.
-- [ ] Full checks/export, signed preview and downloaded checksum verification; source/provenance/explicit draw/triangle costs and unresolved native/player gates recorded. No main merge or service changes.
+- [x] Full checks/export, signed preview and downloaded checksum verification; source/provenance/explicit draw/triangle costs and unresolved native/player gates recorded. No main merge or service changes.
 
 Acceptance does not equate passing tests with premium quality: actual ground presentation must read better than old captures and still communicate full danger footprint before impact.
