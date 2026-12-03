@@ -115,4 +115,4 @@ Finished art, large object/monster rosters, shared public town and MMO populatio
 ## Q-12 Hunt usable-screen integration
 - Pure physical window/safe-area mapping, mobile adapter and shared hunt bounds; transformed touches/aim/cancel and geometry-change gameplay reset, matching camera/head/foot/pointer regions.
 - Forest caption separated from part row; modal content reflow settles within usable area. New mapping/input/4320-tick posed camera/modal tests pass after reproduced failures; independent review complete.
-- Final capture/full check/export/artifact verification in progress: HUNT_SAFE_AREA_REPORT.md. POCO unavailable now; native boundary/feel/performance/heat, launcher-wide safe layout and broader original craft remain open.
+- Published v0.23.1-quality11 with full check/export, signature and downloaded APK checksum verified: HUNT_SAFE_AREA_REPORT.md. POCO unavailable now; native boundary/feel/performance/heat, launcher-wide safe layout and broader original craft remain open.

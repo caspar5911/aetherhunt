@@ -9,4 +9,4 @@ Approaches considered: move only HUD (leaves incorrect touch/camera coordinates)
 - [x] Bounded local GLM pure mapping proposal; RED/GREEN scaled/origin/intersection/invalid coordinate tests.
 - [x] Actual scene translated touch/aim/cancel/release/exclusion and geometry-change reset regressions; integrate mobile adapter and shared hunt layout while preserving node paths.
 - [x] Match camera/head/feet/pointer framing to synthetic cutouts; verify HUD/settings/debrief/coach controls and standard/wide captures, then independent review.
-- [ ] Full existing checks/export/signature and downloaded preview verification. Record synthetic versus physical evidence explicitly; keep native phone acceptance open.
+- [x] Full existing checks/export/signature and downloaded preview verification. Record synthetic versus physical evidence explicitly; keep native phone acceptance open.
