@@ -42,6 +42,7 @@ const MODEL_PATHS := {"aether/hunter.glb": ["sword_and_shield", "aether_staff", 
 const MODEL_SCALE := 1.4 # (a little larger than life: it reads better from the high MOBA camera)
 var _motion: RefCounted
 var _authored_weapon := false
+var _gear_view: RefCounted
 var _framing_bounds: RefCounted
 var _motion_role := "sword_and_shield"
 var _model: Node3D
@@ -70,6 +71,7 @@ func _ready() -> void:
 
 func configure_appearance() -> void:
 	_attach_model()
+	if _gear_view!=null and combat!=null:apply_gear_identity(combat.kit.get("gear",preload("res://simulation/gear_identity.gd").empty()))
 	if combat != null and combat.kit.get("geometry") == &"staff":
 		_shield.hide()
 		var blade: MeshInstance3D = _sword.get_child(0)
@@ -423,7 +425,7 @@ func _attach_model() -> void:
 					m.rim_enabled = true
 					m.rim = 0.25
 					m.rim_tint = 0.4
-					m.next_pass = VIEW._ink_pass()
+					m.next_pass = VIEW._ink_pass() if mi.skin==null else null # Separate inflated skin surfaces cause dark self-overlap at joints.
 					mi.set_surface_override_material(s, m)
 					_model_mats.append(m)
 					_base_emission[m.get_instance_id()] = [m.emission_enabled, m.emission, m.emission_energy_multiplier]
@@ -493,11 +495,18 @@ func _attach_model() -> void:
 		var profiles := preload("res://client/camera/monster_framing.gd")
 		if profiles.HUNTERS.has(_motion_role):_framing_bounds=preload("res://client/camera/framing_bounds.gd").new(_model,skeleton,profiles.HUNTERS[_motion_role])
 
+	if _authored_weapon and skeleton!=null:_gear_view=preload("res://client/hunter/gear_view.gd").new(self,_model,skeleton)
+
+
+func apply_gear_identity(identity: Dictionary) -> bool:
+	return _gear_view!=null and combat!=null and _gear_view.apply(identity,String(combat.kit.id))
+
 
 func get_framing_points() -> Array[Vector3]:
 	var points: Array[Vector3]=[]
 	var box: AABB=_framing_bounds.world_bounds() if _framing_bounds!=null else AABB(global_position+Vector3(-.65,0,-.65),Vector3(1.3,2.8,1.3))
 	for i in 8:points.append(box.get_endpoint(i))
+	if _gear_view!=null:points.append_array(_gear_view.framing_points())
 	return points
 
 
@@ -506,6 +515,7 @@ func get_head_framing_points() -> Array[Vector3]:
 	if _framing_bounds==null:return points
 	var box: AABB=_framing_bounds.head_bounds()
 	for i in 8:points.append(box.get_endpoint(i))
+	if _gear_view!=null:points.append_array(_gear_view.framing_points())
 	return points
 
 

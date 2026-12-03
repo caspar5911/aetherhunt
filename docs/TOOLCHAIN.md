@@ -151,3 +151,6 @@ Existing Python/Pillow 12.1.1: `python3 tools/art/build_terrain_surfaces.py`. Tr
 
 ## Hunt preparation QA
 Pinned Godot 4.7.2: home_layout.gd and hunt_preparation.gd are in tools/check.sh. Actual UI tests include isolated valid profile/backup fixtures and real Forge button transactions, safe layout/focus sweeps and preview lifecycle. capture_hunt_preparation.gd accepts --wide/--cutout/--compact/--portrait/--error; --compat gives renderer-specific filenames. Synthetic insets are labelled. No new tool dependency; existing shipped models/portraits are reused.
+
+## Crafted equipment presentation
+`python3 tools/art/build_gear_palettes.py` regenerates the six original dye maps (Pillow version remains pinned above). `build_hunter_motion.py` invokes `split_gear_slots.py` after each GLB export; for existing original exports use `python3 tools/art/split_gear_slots.py game/assets/models/aether/hunter_*.glb`. The postprocess is idempotent. Regenerate bind bounds after any model change using `godot --headless --path game -s res://../tools/art/measure_monster_framing.gd`. `gear_identity` and `gear_appearance` acceptance suites run in the full check; capture scripts `capture_gear_identity.gd` / `capture_gear_integrated.gd` support `--compat` filenames and the latter `--wide`. Protocol5 clients/servers must match; this task deploys no live authority.

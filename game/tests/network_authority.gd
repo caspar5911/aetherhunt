@@ -22,7 +22,7 @@ func exercise(script: Script) -> bool:
 	s.sim.monster.paused = true
 	var id: int = s.join("a").actor_id
 	var cmd := {"seq":1, "move":[1,0], "guard":false, "attack_held":false, "action":"", "aim":[0,0]}
-	for field in ["actor_id","damage","position","reward"]:
+	for field in ["actor_id","damage","position","reward","gear"]:
 		var forged := cmd.duplicate()
 		forged[field] = 2
 		check(not s.submit(id, forged).ok, "forged " + field)

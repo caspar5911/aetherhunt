@@ -29,7 +29,9 @@ func _ready() -> void:
 func present(id: String,kit: Dictionary,blurb: String) -> void:
  if not is_node_ready():return
  _title.text=String(kit.name);_hint.text=blurb
- if weapon_id==id:return
+ if weapon_id==id:
+  hunter.apply_gear_identity(kit.get("gear",preload("res://simulation/gear_identity.gd").empty()))
+  return
  weapon_id=id
  if is_instance_valid(hunter):hunter.free()
  hunter=preload("res://client/hunter/hunter.gd").new()

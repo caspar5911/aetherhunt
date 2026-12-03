@@ -425,6 +425,8 @@ def build(role):
  activate(bpy.data.actions['Aether_Ready']);bpy.context.scene.frame_set(0);bpy.context.view_layer.update()
  path=OUT/('hunter_'+role+'.glb')
  bpy.ops.export_scene.gltf(filepath=str(path),export_format='GLB',export_animations=True,export_animation_mode='ACTIONS',export_skins=True,export_yup=True)
+ from split_gear_slots import split
+ split(path)
  metadata['equipment']=equipment
  metadata['authoring_reach_adjustments_over_25mm']=len(ADJUSTMENTS)
  metadata['max_authoring_reach_adjustment_m']=max([abs(x[1]) for x in ADJUSTMENTS],default=0)

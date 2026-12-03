@@ -86,7 +86,7 @@ def run(exe, directory, size):
                           if m.get("type") == "snapshot" and len(m["state"]["hunters"]) == size
                           and {h["weapon_id"] for h in m["state"]["hunters"]} == {"aether_staff", "sword_and_shield"}
                           and m["state"]["monster"]["id"] == ("moss_golem" if size == 4 else "bristleback")
-                          and all(h["ack"] >= 3 for h in m["state"]["hunters"])}
+                          and all(h["ack"] >= 3 and h.get("gear") == dict(weapon="",helm="",body="",boots="") for h in m["state"]["hunters"])}
                 sets.append(states)
             ticks = set.intersection(*(set(s) for s in sets))
             if len(ticks) < 3:

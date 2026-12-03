@@ -1,7 +1,7 @@
 extends RefCounted
 
-const VERSION := "4"
-const CONTENT_VERSION := "combat-2+progression-2"
+const VERSION := "5"
+const CONTENT_VERSION := "combat-2+progression-2+gear-1"
 const MAX_BYTES := 1024
 const ACTIONS := ["","attack","skill_1","skill_2","dodge","ultimate"]
 
@@ -87,6 +87,7 @@ static func valid_shape(s: Variant) -> bool:
 	return false
 
 static func valid_snapshot(s: Variant) -> bool:
+	var gear_recipes := preload("res://content/progression_content.gd").recipes()
 	if not s is Dictionary or not keys_exact(s,["tick","hunters","effects","result","faints","monster"]):
 		return false
 	if not integer(s.tick) or not integer(s.faints) or s.result not in ["","won","failed"]:
@@ -95,7 +96,7 @@ static func valid_snapshot(s: Variant) -> bool:
 		return false
 	var seen := {}
 	for h in s.hunters:
-		if not h is Dictionary or not keys_exact(h,["id","pos","facing","hp","max_hp","weapon_id","state","guard","aether","ack","revive_since","downed_until","dodges","shield","cleave_cd","charge_cd","move"]):
+		if not h is Dictionary or not keys_exact(h,["id","pos","facing","hp","max_hp","weapon_id","gear","state","guard","aether","ack","revive_since","downed_until","dodges","shield","cleave_cd","charge_cd","move"]):
 			return false
 		if not integer(h.id,1) or seen.has(h.id) or not point(h.pos) or not unit(h.facing) or not h.guard is bool:
 			return false
@@ -103,6 +104,7 @@ static func valid_snapshot(s: Variant) -> bool:
 			return false
 		if not text_id(h.move) or not text_id(h.weapon_id) or not text_id(h.state):
 			return false
+		if not preload("res://simulation/gear_identity.gd").valid(h.gear,h.weapon_id,gear_recipes):return false
 		seen[h.id] = true
 	for fx in s.effects:
 		if not fx is Dictionary or not keys_exact(fx,["family","hunter","move","cast","pos","radius","next_tick","end_tick"]):
