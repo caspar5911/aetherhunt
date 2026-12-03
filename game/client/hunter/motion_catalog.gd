@@ -37,6 +37,11 @@ const DATA := {
       "Aether_Run_Right",
       "Aether_Guard_Run_Right"
     ],
+    "equipment": {
+      "vertices": 695,
+      "triangles": 1278,
+      "materials": 1
+    },
     "authoring_reach_adjustments_over_25mm": 0,
     "max_authoring_reach_adjustment_m": 0
   },
@@ -64,6 +69,11 @@ const DATA := {
       "Aether_Run_Left",
       "Aether_Run_Right"
     ],
+    "equipment": {
+      "vertices": 558,
+      "triangles": 996,
+      "materials": 1
+    },
     "authoring_reach_adjustments_over_25mm": 0,
     "max_authoring_reach_adjustment_m": 0
   },
@@ -92,6 +102,11 @@ const DATA := {
       "Aether_Run_Left",
       "Aether_Run_Right"
     ],
+    "equipment": {
+      "vertices": 882,
+      "triangles": 1624,
+      "materials": 1
+    },
     "authoring_reach_adjustments_over_25mm": 0,
     "max_authoring_reach_adjustment_m": 0
   },
@@ -118,6 +133,11 @@ const DATA := {
       "Aether_Run_Left",
       "Aether_Run_Right"
     ],
+    "equipment": {
+      "vertices": 560,
+      "triangles": 994,
+      "materials": 1
+    },
     "authoring_reach_adjustments_over_25mm": 0,
     "max_authoring_reach_adjustment_m": 0
   }

@@ -123,3 +123,6 @@ After generating the recorded base character assets, run Blender 5.0.1 headlessl
 
 ## Hunt debrief checks
 `tools/check.sh` includes `hunt_debrief.gd` (actual simulation/IO/navigation/craft/equip and mouse/touch) and `hunt_debrief_layout.gd` (logical viewport size/focus/scroll/count/text checks). `capture_hunt_debrief.gd` captures actual pending/settled/practice reports; optional `-- --wide` uses 1706x720. Temporary fixture saves are unique under /tmp and cleaned; owner saves are untouched.
+
+## Hunter equipment source pipeline
+Install the pinned image QA dependency with `python3 -m pip install -r tools/art/requirements.txt` (Pillow12.1.1); CI uses Python3.12 and that file. Generate atlases with `python3 tools/art/build_equipment_surfaces.py`; run Blender5.0.1 `-b -t 2 -P tools/art/build_hunter_motion.py` to rebuild from recorded source, optionally `-- --role=crusher`. Do not roundtrip an already baked GLB for equipment edits: pose comparison disproved equivalence. Godot import follows export. `hunter_pose_snapshot.gd -- --out=/tmp/before.json` records 11,760 sampled transforms for before/after comparisons. `hunter_equipment.gd` and all tools/art/test_*.py run in tools/check.sh. capture_hunter_motion.gd supports `-- --back` or `-- --lifecycle`; portraits use `-- --hunters-only`.

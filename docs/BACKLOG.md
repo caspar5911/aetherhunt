@@ -86,3 +86,8 @@ Finished art, large object/monster rosters, shared public town and MMO populatio
 - Structured truthful reward cards, actual focused buttons, settled-save/collection status and direct upgrade route with preserved weapon context.
 - Actual per-kit win/craft/equip/persistence, failed finish/carve retry, early departure bonus, mouse/touch replay, practice isolation and size/focus checks pass. All six existing monsters' materials support upgrade suggestions.
 - Published v0.19.1-quality5 with downloaded APK hash verified; final full check/export/review and preview artifact evidence: HUNT_DEBRIEF_REPORT.md. Physical POCO/user acceptance still pending.
+
+## Q-07 Hunter equipment craft
+- Original fitted plate profiles, arm-wrapped shoulder layers, kit-specific split garments and shared albedo/ORM atlas, preserving the recorded CC0 body/rig and all contact motion.
+- Actual skin/material/UV/winding/geometry budgets and grip checks pass; 11,760 sampled world bone transforms preserved exactly. Front/rear/lifecycle/gameplay captures inspected; regenerated portraits.
+- Published v0.20.0-quality6 with downloaded APK hash verified; final full check/export/review/artifact record: HUNTER_EQUIPMENT_REPORT.md. More distinctive face/anatomy/surface artistry, combat-camera readability and target-device/player evidence remain open.

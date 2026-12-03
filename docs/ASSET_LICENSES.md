@@ -67,3 +67,8 @@ Original runtime-authored stone/wood/rune landmarks, camp foundation/walls/paver
 
 ## Hunt debrief (2026-12-03)
 `client/ui/reward_glyph.gd` draws original project-authored vector gem/essence marks; no new bitmap/font/download. Monster portraits reuse registered shipped renders. Local GLM authored a reviewed pure reward-row formatting helper; no image assets or runtime generation from that worker.
+
+## Hunter equipment craft (2026-12-03)
+The four `aether/hunter_<weapon>.glb` files retain the already registered CC0 base anatomy/rig/source clips and original motion/weapons. New plate profiles, wrapped shoulder shells, garments, pouches/trim/ammunition geometry are original project-authored work in tools/art/hunter_equipment.py. The two 512x256 `game/assets/textures/equipment/equipment_{albedo,orm}.png` atlases are generated from original mathematical surface patterns by build_equipment_surfaces.py; no third-party image or model generator. Regenerated hunter portraits render those assets. Local GLM supplied reviewed pure garment-weight math; no runtime AI. Exact hashes/budgets appear in ART_ASSET_MANIFEST.json and HUNTER_EQUIPMENT_REPORT.md. Pillow 12.1.1 (MIT-CMU per installed package metadata, existing tool) is pinned for authoring/QA; it is not a shipped game dependency.
+
+Godot-extracted `game/assets/models/aether/hunter_*_equipment_{albedo,orm}.png` copies carry the same original equipment-atlas provenance; each is explicitly hashed in the manifest. They are generated dependencies of the imported GLBs, not separately sourced images.

@@ -8,6 +8,7 @@ from mathutils import Vector, Matrix, Euler, Quaternion
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from quadruped_motion import knee_point
+import hunter_equipment
 FPS=60
 OUT=ROOT/'game/assets/models/aether'
 CATALOG={}
@@ -383,6 +384,7 @@ def build(role):
  BASE_WORLD={b.name:world(b.name).copy() for b in ARM.pose.bones}
  ARM.data.pose_position='REST';activate(None);bpy.context.view_layer.update();weapons(role)
  if role=='marksman':PARTS=[];marksman_costume()
+ equipment=hunter_equipment.build(role,ARM,REST)
  ARM.data.pose_position='POSE'
  attacks={'sword_and_shield':['SlashA','SlashB','Bash','Cleave','Charge','Slam'],
           'aether_staff':['Bolt','Field','Pierce','Channel','Blink'],
@@ -423,6 +425,7 @@ def build(role):
  activate(bpy.data.actions['Aether_Ready']);bpy.context.scene.frame_set(0);bpy.context.view_layer.update()
  path=OUT/('hunter_'+role+'.glb')
  bpy.ops.export_scene.gltf(filepath=str(path),export_format='GLB',export_animations=True,export_animation_mode='ACTIONS',export_skins=True,export_yup=True)
+ metadata['equipment']=equipment
  metadata['authoring_reach_adjustments_over_25mm']=len(ADJUSTMENTS)
  metadata['max_authoring_reach_adjustment_m']=max([abs(x[1]) for x in ADJUSTMENTS],default=0)
  CATALOG[role]=metadata
