@@ -19,6 +19,6 @@ Rear-view captures exposed complete hunter occlusion under the tall grove canopy
 
 Final `tools/check.sh --export` passed (exit 0), including 89 units, 5 geometry tests, all forest/rig/scene and existing authority/progression checks, three bot scenarios, actual two/four-client processes, six Python storage tests and real service restart/recovery. The new all-six-species navigation extension was separately run and passed; Android was re-exported after that test-source update. Godot export/render logs were scanned with no script/shader/runtime errors.
 
-Android 0.18.2-quality3/code35 debug APK: 33,273,343 bytes; signature v2/v3 verified. SHA-256 `754ab9eb9fca898c18cb2800f9fbeb6b299a605269d78904f29ba5ac6bcccc8e`. Publication and downloaded artifact verification are recorded in STATUS.md. Physical POCO F9 Ultra testing remains pending; see PLAYTEST_QUALITY.md.
+Android 0.18.2-quality3/code35 debug APK: 33,273,343 bytes; signature v2/v3 verified. SHA-256 `754ab9eb9fca898c18cb2800f9fbeb6b299a605269d78904f29ba5ac6bcccc8e`. Published preview source ca9ca3d; the uploaded APK was downloaded and its SHA-256 matched. Release and draft PR9 are linked in STATUS.md. Physical POCO F9 Ultra testing remains pending; see PLAYTEST_QUALITY.md.
 
 This is a map craft milestone within the ongoing quality goal. Hunter/weapon movement, further environment artistry, first-hunt polish and real-player/device evidence remain substantial work. No valuation or completed commercial-quality claim. No paid services, model endpoint changes, runtime generative AI or main merge.

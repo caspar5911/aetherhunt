@@ -10,7 +10,7 @@ Preserve the five-area loop, monster start, fixed MOBA camera and four weapon/si
 - [x] Implement regional ground/edge treatment, proper frond geometry, batched broadleaf trees, original landmarks/camp/nest craft.
 - [x] Inspect before/after actual area and encounter captures; fix occlusion, misleading floors and placement defects.
 - [x] Fresh review, scene/gameplay/nav/occlusion checks, final full checks/export and signed APK.
-- [ ] Publish preview and verify downloaded APK.
+- [x] Publish preview and verify downloaded APK.
 
 Physical POCO F9 Ultra performance/touch/heat and human repeat-hunt evidence remain pending. No model endpoint changes, paid services/assets or main merge.
 
