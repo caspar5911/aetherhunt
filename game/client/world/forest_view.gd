@@ -2,8 +2,9 @@ extends Node3D
 ## The Emerald Forest, shown: grass ground, lighter clearings for each area, dirt paths between them, a camp with a
 ## tent and fire, a nest of bristle mounds, rocks, and a thick tree line around the walkable ground. Everything comes
 ## from the world's shape (simulation/world_forest.gd), so what looks walkable is what the rules allow.
-## Trees are drawn as MultiMeshes (a few draw calls for hundreds of trees, for phones). Original primitives only.
+## Licensed CC0 trees are batched as MultiMeshes; landmarks and foliage are original geometry.
 
+const Landmarks := preload("res://client/art/forest_landmarks.gd")
 const Props := preload("res://client/art/forest_props.gd")
 const Clearing := preload("res://client/world/clearing.gd")
 const TREE_SPACING := 3.4 # (metres between tree candidates)
@@ -37,12 +38,19 @@ func _ready() -> void:
 	# Paths and clearings are blended in the single ground shader.
 	_camp(world.camp)
 	Props.camp(self, world.camp)
-	_nest(world.nest)
-	Props.nest(self, world.nest)
+	var landmarks := Landmarks.new()
+	landmarks.name="Landmarks"
+	landmarks.world=world
+	add_child(landmarks)
 	for rock in world.obstacles:
-		_rock(rock.centre, float(rock.radius))
+		if rock.get("kind") in [&"camp_shelter",&"landmark"]:_prop_blocker(rock)
+		else:_rock(rock.centre, float(rock.radius))
 	_trees(lo, hi)
 	_ground_cover(lo, hi)
+
+
+func set_observer(observer: Node3D, camera: Camera3D) -> void:
+	get_node("Landmarks").set_observer(observer,camera)
 
 
 func _ground(lo: Vector2, hi: Vector2) -> void:
@@ -68,7 +76,7 @@ func _ground(lo: Vector2, hi: Vector2) -> void:
 	for route in world.paths:
 		var a: Vector2 = world.area(route.a).centre
 		var b: Vector2 = world.area(route.b).centre
-		starts.append(Vector4(a.x, a.y, float(route.half_width) * 0.44, 0))
+		starts.append(Vector4(a.x, a.y, float(route.half_width) * 0.44, float(route.half_width)))
 		ends.append(Vector4(b.x, b.y, 0, 0))
 	while starts.size() < 8:
 		starts.append(Vector4.ZERO)
@@ -76,50 +84,17 @@ func _ground(lo: Vector2, hi: Vector2) -> void:
 	terrain.set_shader_parameter("route_count", mini(world.paths.size(), 8))
 	terrain.set_shader_parameter("routes_a", starts)
 	terrain.set_shader_parameter("routes_b", ends)
+	var areas := PackedVector4Array()
+	var biome_ids := {&"camp":0,&"meadow":1,&"grove":2,&"hollow":3,&"nest":4}
+	for area in world.areas:
+		areas.append(Vector4(area.centre.x,area.centre.y,float(area.radius),float(biome_ids.get(area.id,1))))
+	while areas.size()<8:areas.append(Vector4.ZERO)
+	terrain.set_shader_parameter("area_count",mini(world.areas.size(),8))
+	terrain.set_shader_parameter("areas",areas)
 	terrain.set_shader_parameter("camp_center", world.camp)
 	terrain.set_shader_parameter("camp_size", 4.0)
 	mesh.material_override = terrain
 	add_child(mesh)
-
-
-func _flat_disc(at: Vector2, radius: float, colour: Color, y: float) -> void:
-	var m := MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = radius
-	disc.bottom_radius = radius
-	disc.height = 0.02
-	disc.radial_segments = 32
-	m.mesh = disc
-	m.position = Vector3(at.x, y, at.y)
-	m.material_override = _surface(PALETTE[&"ground"], Color("263d32"), 0.055)
-	add_child(m)
-
-
-func _area(a: Dictionary) -> void:
-	pass # Continuous forest floor: no circular greybox plates or overlapping seams.
-
-
-func _path(p: Dictionary) -> void:
-	# (drawn between the areas' edges, a little into each, so clearings stay open grass, not crossroads)
-	var a: Dictionary = world.area(p.a)
-	var b: Dictionary = world.area(p.b)
-	var dir: Vector2 = (b.centre - a.centre).normalized()
-	var from: Vector2 = a.centre + dir * (float(a.radius) - 2.0)
-	var to: Vector2 = b.centre - dir * (float(b.radius) - 2.0)
-	var m := MeshInstance3D.new()
-	var box := CapsuleMesh.new()
-	box.radius = float(p.half_width) * 0.7
-	box.height = from.distance_to(to) + box.radius * 2.0
-	box.radial_segments = 16
-	box.rings = 4
-	m.mesh = box
-	var mid := (from + to) / 2.0
-	m.position = Vector3(mid.x, 0.016, mid.y)
-	var d := to - from
-	m.rotation = Vector3(PI / 2.0, atan2(d.x, d.y), 0.0)
-	m.scale.z = 0.003
-	m.material_override = _surface(Color("8c8062"), Color("655e49"), 0.17)
-	add_child(m)
 
 
 func _camp(at: Vector2) -> void:
@@ -140,21 +115,18 @@ func _camp(at: Vector2) -> void:
 	add_child(fire)
 
 
-func _nest(at: Vector2) -> void:
-	# (a ring of low bristle mounds where a weakened monster goes to rest)
-	_flat_disc(at, 5.5, PALETTE[&"nest"], 0.02)
-	for i in 7:
-		var a := TAU * float(i) / 7.0
-		var mound := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 1.0
-		sm.height = 0.9
-		sm.radial_segments = 6
-		sm.rings = 3
-		mound.mesh = sm
-		mound.position = Vector3(at.x + cos(a) * 5.8, 0.15, at.y + sin(a) * 5.8)
-		mound.material_override = Clearing._flat(PALETTE[&"nest"])
-		add_child(mound)
+func _prop_blocker(obstacle: Dictionary) -> void:
+	var body := StaticBody3D.new()
+	body.name="CampShelterBlocker" if obstacle.get("kind")==&"camp_shelter" else "LandmarkBlocker"
+	body.position=Vector3(obstacle.centre.x,0,obstacle.centre.y)
+	var shape := CollisionShape3D.new()
+	var cylinder := CylinderShape3D.new()
+	cylinder.radius=float(obstacle.radius)
+	cylinder.height=float(obstacle.get("height",3.2))
+	shape.shape=cylinder
+	shape.position.y=cylinder.height/2.0
+	body.add_child(shape)
+	add_child(body)
 
 
 func _rock(at: Vector2, radius: float) -> void:
@@ -191,7 +163,12 @@ func tree_spots(lo: Vector2, hi: Vector2) -> Array:
 		while z <= hi.y:
 			var p := Vector2(x, z) + Vector2(rng.randf_range(-1.2, 1.2), rng.randf_range(-1.2, 1.2))
 			var s := rng.randf_range(0.8, 1.4)
-			if not world.inside(p, -TREE_EDGE) and world.inside(p, -TREE_BAND):
+			var landmark_clear := true
+			var landmarks := get_node_or_null("Landmarks")
+			if landmarks!=null:
+				for placement in landmarks.placements+landmarks.islands:
+					if p.distance_to(placement.at)<5.5:landmark_clear=false;break
+			if landmark_clear and not world.inside(p, -TREE_EDGE) and world.inside(p, -TREE_BAND):
 				spots.append({at = p, scale = s, turn = rng.randf() * TAU})
 			z += TREE_SPACING
 		x += TREE_SPACING
@@ -200,20 +177,34 @@ func tree_spots(lo: Vector2, hi: Vector2) -> Array:
 
 func _trees(lo: Vector2, hi: Vector2) -> void:
 	var spots := tree_spots(lo, hi)
-	tree_count = spots.size()
-	var trunk := CylinderMesh.new()
-	trunk.top_radius = 0.25
-	trunk.bottom_radius = 0.35
-	trunk.height = 2.0
-	trunk.radial_segments = 6
-	_multimesh(trunk, PALETTE[&"trunk"], spots, 1.0)
-	for k in 3:
-		var crown := SphereMesh.new()
-		crown.radius = 1.9 - float(k) * 0.25
-		crown.height = 2.6 - float(k) * 0.22
-		crown.radial_segments = 9
-		crown.rings = 5
-		_multimesh(crown, [Color("204a41"), Color("376951"), Color("538267")][k], spots, 3.3 + float(k) * 0.8)
+	tree_count=spots.size()
+	for variant in Clearing.TREE_SCENES.size():
+		var group := []
+		for i in spots.size():
+			if i%Clearing.TREE_SCENES.size()==variant:group.append(spots[i])
+		var source: Node3D=Clearing.TREE_SCENES[variant].instantiate()
+		_batch_tree_parts(source,Transform3D.IDENTITY,group,str(variant))
+		source.free()
+
+func _batch_tree_parts(node: Node, parent_transform: Transform3D, spots: Array, label: String) -> void:
+	var local := parent_transform
+	if node is Node3D:local=parent_transform*node.transform
+	if node is MeshInstance3D:
+		var mm := MultiMesh.new()
+		mm.transform_format=MultiMesh.TRANSFORM_3D
+		mm.mesh=node.mesh
+		mm.instance_count=spots.size()
+		for i in spots.size():
+			var spot: Dictionary=spots[i]
+			var scale_value := float(spot.scale)*Clearing.TREE_SCALE
+			var basis := Basis(Vector3.UP,float(spot.turn)).scaled(Vector3.ONE*scale_value)
+			mm.set_instance_transform(i,Transform3D(basis,Vector3(spot.at.x,0,spot.at.y))*local)
+		var batch := MultiMeshInstance3D.new()
+		batch.name="ForestTreeBatch"+label+String(node.name)
+		batch.multimesh=mm
+		batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
+	for child in node.get_children():_batch_tree_parts(child,local,spots,label)
 
 
 func _multimesh(mesh: Mesh, colour: Color, spots: Array, y: float) -> void:
@@ -228,6 +219,7 @@ func _multimesh(mesh: Mesh, colour: Color, spots: Array, y: float) -> void:
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = mm
 	node.material_override = Clearing._flat(colour)
+	(node.material_override as StandardMaterial3D).cull_mode=BaseMaterial3D.CULL_DISABLED
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # (hundreds of trees: no shadows on phones)
 	add_child(node)
 
@@ -271,9 +263,15 @@ func _ground_cover(lo: Vector2, hi: Vector2) -> void:
 		if not world.inside(at, 0.7) or (world.inside(at, 4.0) and rng.randf() > 0.18):
 			continue
 		# Keep camp centre and approach routes visually clear; decoration never changes collision.
-		if at.distance_to(world.camp) < 5.0:
+		if at.distance_to(world.camp) < 7.0 or at.distance_to(world.nest)<6.0:
 			continue
-		var spot := {at = at, scale = rng.randf_range(0.55, 1.3), turn = rng.randf() * TAU}
+		var on_route := false
+		for route in world.paths:
+			var a: Vector2=world.area(route.a).centre
+			var b: Vector2=world.area(route.b).centre
+			if at.distance_to(world._closest_on(a,b,at))<1.6:on_route=true;break
+		if on_route:continue
+		var spot := {at = at, scale = rng.randf_range(0.55, 1.1), turn = rng.randf() * TAU}
 		grasses.append(spot)
 		if i % 11 == 0:
 			flowers.append(spot)

@@ -104,6 +104,7 @@ func _ready() -> void:
 	hunter.target = monster_view
 	add_child(camera)
 	camera.make_current()
+	if view.has_method("set_observer"):view.set_observer(hunter,camera)
 	_target_ring = _make_target_ring()
 	add_child(_target_ring)
 	aim = AimIndicator.new()

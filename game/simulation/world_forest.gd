@@ -3,9 +3,13 @@ extends "res://simulation/world_map.gd"
 ## where it fits entirely inside one area or one path; their union is the walkable ground. Movement is swept in short
 ## steps and slides along the edge, so walls never feel sticky; scenery circles block as in the clearing.
 
+const Navigation := preload("res://simulation/forest_navigation.gd")
+var _navigation := Navigation.new()
+
 const STEP := 0.2 # (metres per sweep sub-step)
 
 var areas: Array = [] # [{id, name, centre: Vector2, radius}]
+var landmarks: Array = [] # Authored landmark islands with matching scene/authority footprints.
 var paths: Array = [] # [{a, b, half_width}] joining area ids, centre to centre
 var camp_area := &""
 var nest_area := &""
@@ -22,6 +26,10 @@ func _init(def: Dictionary) -> void:
 	for p in def.paths:
 		paths.append(p.duplicate())
 	obstacles = def.get("rocks", []).duplicate(true)
+	landmarks = def.get("landmarks", []).duplicate(true)
+	for landmark in landmarks:
+		for component in landmark.blockers:
+			obstacles.append({centre=landmark.centre+component.offset,radius=component.radius,height=component.height,kind=&"landmark"})
 	open = true
 	camp_area = def.camp_area
 	nest_area = def.nest_area
@@ -213,18 +221,9 @@ func nearest_area(p: Vector2) -> StringName:
 	return best
 
 
-## Where to head next: straight to the target when the way is clear; otherwise towards the next area on the route
-## (its centre, or this area's centre first when even that is not in a straight line).
+## Clear direct movement or a cached obstacle-aware detour over the same walkable ground.
 func next_waypoint(from: Vector2, to: Vector2, r: float) -> Vector2:
-	if clear_line(from, to, r):
-		return to
-	var route := area_route(nearest_area(from), nearest_area(to))
-	if route.size() < 2:
-		return area(route[0]).centre if route.size() == 1 else to
-	var next: Vector2 = area(route[1]).centre
-	if clear_line(from, next, r):
-		return next
-	return area(route[0]).centre
+	return _navigation.next_waypoint(self,from,to,r)
 
 
 ## Is the straight segment from a to b walkable for a disc of radius r (sampled every half metre)?

@@ -107,3 +107,13 @@ godot --path game --rendering-method mobile --audio-driver Dummy --fixed-fps 60 
 godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 -s res://tests/capture_art_portraits.gd -- --bristleback-only
 ```
 `build_characters.py` continues to author hunter/Golem; it no longer overwrites Bristleback. The original quadruped uses 16 bones and 15 authored clips baked at 60 Hz. Phase clips use manual tick sampling; locomotion advances explicitly at stride-matched speed, with brief pose-preserving death/interruption transitions. No toolchain/runtime version change.
+
+## Forest craft/navigation verification
+The full check now includes `forest_craft.gd` (placement, shared component/physical collision, roaming destinations, cutaway/restore) and `forest_navigation.gd` (real movement around landmarks for all six species, cached inter-area travel at three radii). The navigation adapter uses the pinned engine's built-in AStarGrid2D with four-way movement and exact-clearance look-ahead.
+```bash
+godot --path game --rendering-method mobile --audio-driver Dummy --fixed-fps 60 -s res://tests/capture_forest_craft.gd
+godot --path game --rendering-method mobile --audio-driver Dummy --fixed-fps 60 -s res://tests/capture_forest_craft.gd -- --behind
+godot --path game --rendering-method mobile --audio-driver Dummy --fixed-fps 60 -s res://tests/capture_forest_craft.gd -- --behind --cutaway-off
+godot --path game --rendering-method mobile --audio-driver Dummy --fixed-fps 60 -s res://tests/capture_forest_overview.gd
+```
+The final command disables fog only for a whole-map QA view; gameplay keeps its normal camera/environment. Software Vulkan evidence does not establish native phone performance.

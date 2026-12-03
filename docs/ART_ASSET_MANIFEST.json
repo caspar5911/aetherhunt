@@ -1,7 +1,7 @@
 {
   "date": "2026-12-03",
   "base_gameplay": "v0.16.1-mf30 / 87385d4",
-  "version": "0.18.1-quality2 / code34",
+  "version": "0.18.2-quality3 / code35",
   "direction": "Jade aether woodland, ivory/gold armor and cyan crystal",
   "tool": "Blender5.0.1 and Godot4.7.2; reviewed GLM motion helper; no paid generation service",
   "entries": [
@@ -94,6 +94,34 @@
       "sha256": "1e784932132dfcf7550219084e5b50df4b3da32661f0f5c187d57ed536639006",
       "source": "game/tests/capture_art_portraits.gd",
       "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/client/art/forest_landmarks.gd",
+      "sha256": "9d6102b54a8a7a8c2a96926edec33c106c55a33ef4b4a83f37246e8d7f9b2612",
+      "source": "Original project-authored procedural geometry/shading; see FOREST_CRAFT_REPORT.md",
+      "license": "Original project source; no new third-party asset.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/client/art/forest_props.gd",
+      "sha256": "990696d4af5781e02230874e30481e916117678185920c5f6d14ddb3ef2335dd",
+      "source": "Original project-authored procedural geometry/shading; see FOREST_CRAFT_REPORT.md",
+      "license": "Original project source; no new third-party asset.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/client/art/terrain.gdshader",
+      "sha256": "4cce84ef486766ba71c032651a84f3dd19684b8b65e1a806c66bb886e3f78f9a",
+      "source": "Original project-authored procedural geometry/shading; see FOREST_CRAFT_REPORT.md",
+      "license": "Original project source; no new third-party asset.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/client/art/scenery_cutaway.gdshader",
+      "sha256": "3b048d70fe44abdd66d4dd58ded4c0546774b305412d9634813d34135943d8a0",
+      "source": "Original project-authored procedural geometry/shading; see FOREST_CRAFT_REPORT.md",
+      "license": "Original project source; no new third-party asset.",
       "technical_checks_passed": true
     }
   ]
