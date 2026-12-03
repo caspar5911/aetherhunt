@@ -1,7 +1,7 @@
 {
   "date": "2026-12-03",
   "base_gameplay": "v0.16.1-mf30 / 87385d4",
-  "version": "0.21.1-quality8 / code40",
+  "version": "0.22.0-quality9 / code41",
   "direction": "Jade aether woodland, ivory/gold armor and cyan crystal",
   "tool": "Blender5.0.1 and Godot4.7.2; reviewed GLM motion helper; no paid generation service",
   "entries": [
@@ -49,7 +49,7 @@
     },
     {
       "path": "game/assets/ui/portraits/emberwing.png",
-      "sha256": "310d55fd4e043e436dd47939b1d6bb8ac8d59bea913e385df028d631afdd235d",
+      "sha256": "97777cd52e33aa7d2a489350c073a58f1634876930437f94c51b8bcb2b425318",
       "source": "game/tests/capture_art_portraits.gd",
       "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
       "technical_checks_passed": true
@@ -238,7 +238,7 @@
     },
     {
       "path": "game/client/camera/monster_framing.gd",
-      "sha256": "8de21278bd55509429d1367007ba050157db8d94c2cb31276845f56fadc77e2e",
+      "sha256": "afc303725e2eb1f9d49c6cbfee99c53babf4b84818f3b3188143039d3cbc8210",
       "source": "Original project framing metadata/render layout; see COMBAT_FRAMING_REPORT.md",
       "license": "Original project source/derived bounds; existing source model licences retained.",
       "technical_checks_passed": true
@@ -259,16 +259,58 @@
     },
     {
       "path": "game/client/monster/material_identity.gd",
-      "sha256": "d8c1c5c7a376167648e96f275069c54d5839c2bc091fd74e1ced525e82d2638f",
+      "sha256": "009b592bf6f2a0c5a3695520f5b13aad77ce2c41c73dade7b267ea0b7faf2dd3",
       "source": "Project-authored runtime presentation; bounded reviewed local GLM palette proposal",
       "license": "Original project code/palette; underlying recorded model licences unchanged.",
       "technical_checks_passed": true
     },
     {
       "path": "game/client/monster/bristleback_view.gd",
-      "sha256": "518ee8a78d39351f30fd68d708ade8c36ea692ad5552b1a22ad712ff2197f988",
+      "sha256": "04cd972484b501ca5f2843eb498d7ba856997fa2c9c96c65aa3daa67c869eb99",
       "source": "Project-authored runtime presentation; bounded reviewed local GLM palette proposal",
       "license": "Original project code/palette; underlying recorded model licences unchanged.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/models/aether/emberwing.glb",
+      "sha256": "00ccec305391cd51a86dfaaf356b3bc5616785a018ed4a85524058f3cff06e1e",
+      "source": "tools/art/unwrap_emberwing.py + build_emberwing_surfaces.py; unchanged recorded CC0 source monster_emberwing.glb",
+      "license": "Source mesh/rig CC0; project-authored UVs and baked artwork. GLM proposal rejected; coordinator implementation.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/textures/monsters/emberwing_albedo.png",
+      "sha256": "51e21458fb31fa02f1ef3ad788d5ae7996c0d405c9e55cdd12f5412e9c4dc154",
+      "source": "tools/art/unwrap_emberwing.py + build_emberwing_surfaces.py; unchanged recorded CC0 source monster_emberwing.glb",
+      "license": "Source mesh/rig CC0; project-authored UVs and baked artwork. GLM proposal rejected; coordinator implementation.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/textures/monsters/emberwing_orm.png",
+      "sha256": "38305ea2ff274387842dac9318523fe70456f3e59b8cd9f7550ab85bb8c1248c",
+      "source": "tools/art/unwrap_emberwing.py + build_emberwing_surfaces.py; unchanged recorded CC0 source monster_emberwing.glb",
+      "license": "Source mesh/rig CC0; project-authored UVs and baked artwork. GLM proposal rejected; coordinator implementation.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "tools/art/data/emberwing_uv.json",
+      "sha256": "34fc397cfe19733a9bbaeff369a801f50feb6bd656ee03c1ebd8d62dd9e4df16",
+      "source": "tools/art/unwrap_emberwing.py + build_emberwing_surfaces.py; unchanged recorded CC0 source monster_emberwing.glb",
+      "license": "Source mesh/rig CC0; project-authored UVs and baked artwork. GLM proposal rejected; coordinator implementation.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/textures/monsters/emberwing_albedo.png.import",
+      "sha256": "d4faf01c7dd742a6bddd71076bdc691aa31866eb6a535306c9729c10734b4b4a",
+      "source": "Pinned mipmapped high-quality VRAM import settings for original baked Emberwing artwork",
+      "license": "Project import configuration",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/textures/monsters/emberwing_orm.png.import",
+      "sha256": "77e2a36da64e779e92675dbaa7d9da7c3bc81d32f4131c8ec4c58447b4000a18",
+      "source": "Pinned mipmapped high-quality VRAM import settings for original baked Emberwing artwork",
+      "license": "Project import configuration",
       "technical_checks_passed": true
     }
   ]

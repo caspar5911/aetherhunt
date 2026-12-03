@@ -21,7 +21,7 @@ const MODELS := {
 	&"moss_golem": {path = "res://assets/models/aether/moss_golem.glb", scale = 1.9, anims = MONSTER_ANIMS},
 	&"bogfrog": {path = "res://assets/models/monster_frog.glb", scale = 2.3, anims = MONSTER_ANIMS, eyes = true},
 	&"gloomling": {path = "res://assets/models/monster_gloomling.glb", scale = 2.1, anims = MONSTER_ANIMS, horns = true},
-	&"emberwing": {path = "res://assets/models/monster_emberwing.glb", scale = 2.5, anims = WYVERN_ANIMS, hover = 2.2},
+	&"emberwing": {path = "res://assets/models/aether/emberwing.glb", scale = 2.5, anims = WYVERN_ANIMS, hover = 2.2},
 	&"sporeling": {path = "res://assets/models/monster_sporeling.glb", scale = 2.6, anims = MONSTER_ANIMS},
 }
 
