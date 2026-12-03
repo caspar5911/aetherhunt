@@ -22,6 +22,7 @@ var report := {}
 var _last := ""
 var _reward_key := ""
 var _focus_pending := false
+var _layout_pending := false
 
 func _ready() -> void:
  set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -36,6 +37,7 @@ func _ready() -> void:
  panel=PanelContainer.new()
  panel.add_theme_stylebox_override("panel",ThemeKit.box(Color("102a36"),20,Color("8e825d"),2,24))
  add_child(panel)
+ panel.minimum_size_changed.connect(_queue_layout)
  var page := VBoxContainer.new()
  page.add_theme_constant_override("separation",14)
  panel.add_child(page)
@@ -109,6 +111,15 @@ func _button(parent: Node, text: String, action: Callable) -> Button:
  button.pressed.connect(action)
  parent.add_child(button)
  return button
+
+func _queue_layout() -> void:
+ if _layout_pending:return
+ _layout_pending=true
+ _settle_layout.call_deferred()
+
+func _settle_layout() -> void:
+ _layout_pending=false
+ _layout()
 
 func _layout() -> void:
  if panel==null:return

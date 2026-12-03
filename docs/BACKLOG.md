@@ -111,3 +111,8 @@ Finished art, large object/monster rosters, shared public town and MMO populatio
 -19 original weapon/ability SVG glyphs, measured two-row labels, kit/shield/Resolve/faint identity, truthful party-max boss HP and breakable-part progress/broken/regrowth feedback.
 - Input targets and gestures preserved. Returning head guard clears new header; all4-kit/aspect/state checks and original420+120 returning motion checks pass. Actual normal/wide/state captures and fresh review complete; final full check/export passed.
 - Published v0.23.0-quality10 with signed/download-checksum-verified APK; evidence in COMBAT_INTERFACE_REPORT.md. Native cutout/readability/touch/performance/heat and real-player acceptance remain pending, with original art craft continuing.
+
+## Q-12 Hunt usable-screen integration
+- Pure physical window/safe-area mapping, mobile adapter and shared hunt bounds; transformed touches/aim/cancel and geometry-change gameplay reset, matching camera/head/foot/pointer regions.
+- Forest caption separated from part row; modal content reflow settles within usable area. New mapping/input/4320-tick posed camera/modal tests pass after reproduced failures; independent review complete.
+- Published v0.23.1-quality11 with full check/export, signature and downloaded APK checksum verified: HUNT_SAFE_AREA_REPORT.md. POCO unavailable now; native boundary/feel/performance/heat, launcher-wide safe layout and broader original craft remain open.

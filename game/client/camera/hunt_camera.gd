@@ -12,7 +12,9 @@ const FOOTPRINT_SAFE := Rect2(.06,.22,.88,.61)
 @export var min_zoom := .7
 @export var max_zoom := 1.4
 @export var frame_range := 22.0
-var hud_top_clearance := 0.0 # logical pixels reserved by an active coach
+var hud_top_clearance := 0.0 # absolute logical viewport pixels reserved by the HUD/coach
+var hero_safe_rect := HERO_SAFE
+var safe_view_rect := Rect2(0,0,1,1) # normalized usable viewport; world decoration can bleed outside
 var world: RefCounted
 var follow: Node3D
 var target: Node3D
@@ -61,12 +63,12 @@ func _place(blend: float) -> void:
  var head_region := _head_region()
  # Skin bounds include current weapon poses and the actual leap lift without vertex scans.
  if follow.has_method("get_framing_points"):
-  for point in follow.get_framing_points():points.append(point);regions.append(MONSTER_SAFE)
+  for point in follow.get_framing_points():points.append(point);regions.append(_region(MONSTER_SAFE))
  else:
   var hero_box := AABB(follow.global_position+Vector3(-.65,0,-.65),Vector3(1.3,2.8,1.3))
-  for i in 8:points.append(hero_box.get_endpoint(i));regions.append(MONSTER_SAFE)
+  for i in 8:points.append(hero_box.get_endpoint(i));regions.append(_region(MONSTER_SAFE))
  for direction in [Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:
-  points.append(follow.global_position+direction*.45);regions.append(HERO_SAFE)
+  points.append(follow.global_position+direction*.45);regions.append(_region(hero_safe_rect))
  if follow.has_method("get_head_framing_points"):
   for point in follow.get_head_framing_points():points.append(point);regions.append(head_region);critical_points.append(point)
  target_weight=0.0
@@ -82,7 +84,7 @@ func _place(blend: float) -> void:
     for i in 8:target_points.append(box.get_endpoint(i))
    for i in target_points.size():
     points.append(reference.lerp(target_points[i],target_weight))
-    regions.append(MONSTER_SAFE if i<8 else FOOTPRINT_SAFE)
+    regions.append(_region(MONSTER_SAFE if i<8 else FOOTPRINT_SAFE))
    if target.has_method("get_head_framing_points"):
     for point in target.get_head_framing_points():
      points.append(reference.lerp(point,target_weight));regions.append(head_region)
@@ -97,7 +99,7 @@ func _place(blend: float) -> void:
  for i in local_points.size():local_points[i].z-=depth_center
  var viewport_size := get_viewport().get_visible_rect().size
  var aspect := viewport_size.x/maxf(viewport_size.y,1)
- var result: Dictionary=Fit.fit(local_points,fov,aspect,MONSTER_SAFE,distance,regions)
+ var result: Dictionary=Fit.fit(local_points,fov,aspect,_region(MONSTER_SAFE),distance,regions)
  var center: Vector2=result.center
  var want_focus := reference+Vector3.RIGHT*center.x+up*center.y+back*depth_center
  desired_distance=float(result.distance)*clampf(zoom,min_zoom,max_zoom)
@@ -113,14 +115,23 @@ func _place(blend: float) -> void:
   for point in critical_points:
    var relative := point-_focus
    guard_points.append(Vector3(relative.x-h_offset,relative.dot(up)-v_offset,relative.dot(back)))
-  var safety_top := clampf(maxf(.10,(hud_top_clearance-4)/maxf(viewport_size.y,1)),.10,.45)
-  _dist=Fit.minimum_for_center(guard_points,fov,aspect,Rect2(.02,safety_top,.96,.94-safety_top),_dist)
+  var guard := _region(Rect2(.02,.10,.96,.84))
+  var safety_top := clampf(maxf(guard.position.y,(hud_top_clearance-4)/maxf(viewport_size.y,1)),guard.position.y,guard.end.y-minf(.1,guard.size.y*.5))
+  guard.size.y=guard.end.y-safety_top;guard.position.y=safety_top
+  _dist=Fit.minimum_for_center(guard_points,fov,aspect,guard,_dist)
  global_position=_focus+back*_dist
  # Clamp-free lens orientation keeps screen-space input fixed even beside irregular forest edges.
  rotation=Vector3(-pitch,0,0)
 
 
+func _region(base: Rect2) -> Rect2:
+ var usable := safe_view_rect.intersection(Rect2(0,0,1,1))
+ if not usable.has_area():usable=Rect2(0,0,1,1)
+ return Rect2(usable.position+base.position*usable.size,base.size*usable.size)
+
+
 func _head_region() -> Rect2:
  var height := maxf(get_viewport().get_visible_rect().size.y,1)
- var top := clampf(maxf(HEAD_SAFE.position.y,hud_top_clearance/height),HEAD_SAFE.position.y,.45)
- return Rect2(HEAD_SAFE.position.x,top,HEAD_SAFE.size.x,HEAD_SAFE.end.y-top)
+ var base := _region(HEAD_SAFE)
+ var top := clampf(maxf(base.position.y,hud_top_clearance/height),base.position.y,base.end.y-minf(.1,base.size.y*.5))
+ return Rect2(base.position.x,top,base.size.x,base.end.y-top)

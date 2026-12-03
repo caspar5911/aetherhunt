@@ -57,3 +57,7 @@ No valuation or commercial success is claimed. Quality acceptance remains govern
 ## 20261203-ability-glyphs
 - Actual gx10-current19-icon SVG proposal:320 prompt/1662 completion tokens (13 reasoning),34.66s, through existing OpenCode provider settings.
 - Coordinator validated allowed elements/attributes, inspected rasterized/in-game art, changed shield interiors/blink/margins, wrote semantic mapping, font wrapping, HUD/status work and all acceptance. Raw worker context/proposal stays private. No automatic application, endpoint/config changes or runtime AI.
+
+## 20261203-safe-viewport
+- Actual gx10-current mapping proposal:204 prompt/735 completion tokens (154 reasoning),16.47s, through the existing provider config.
+- Coordinator implemented/reviewed clipping, physical origin and logical scale; added finite/invalid guards and corrected its impossible zero-logical-width example. Coordinator owns mobile adapter, input/camera/modal integration, tests and release. No automatic application, serving/model config change or runtime AI. Raw context/proposal stays private.

@@ -2,6 +2,7 @@ extends Node3D
 ## The P1 hunt: the greybox clearing, the hunter (Sword and Shield), the Bristleback, the hunt simulation, hit effects,
 ## the HUD, the camera and the touch controls. Built in code so it can be reviewed as text.
 
+const SafeArea := preload("res://client/ui/safe_area.gd")
 const Clearing := preload("res://client/world/clearing.gd")
 const ForestView := preload("res://client/world/forest_view.gd")
 const Worlds := preload("res://content/worlds.gd")
@@ -41,6 +42,12 @@ var _loot_shown := {} # (item id -> count already dropped this hunt, so the win 
 ## The first-hunt coach (client/ui/coach.gd), only for a hunter with no wins yet.
 var coach: Control
 var _save_retry_at := 0
+var _safe_rect := Rect2()
+var _safe_controls: Array[Control]=[]
+var _safe_poll := .5
+var _home_button: Button
+var _settings_button: Button
+var _pointer: Control
 
 var hunter: Hunter
 var camera: HuntCamera
@@ -171,6 +178,7 @@ func _ready() -> void:
 	pointer.monster_view = monster_view
 	pointer.world = world
 	pointer.monster_name = String(species.get("name", "Monster"))
+	_pointer=pointer
 	ui.add_child(pointer)
 	_debug = Label.new()
 	_debug.name = "Debug"
@@ -184,6 +192,8 @@ func _ready() -> void:
 	ability_view.sim = controller.sim
 	add_child(ability_view)
 	var back := Button.new()
+	back.name="HomeButton"
+	_home_button=back
 	back.text = "Home"
 	back.theme = preload("res://client/ui/theme_kit.gd").make()
 	back.position = Vector2(12, 104)
@@ -197,6 +207,7 @@ func _ready() -> void:
 	settings_panel.z_index=100
 	ui.add_child(settings_panel)
 	var settings := Button.new()
+	_settings_button=settings
 	settings.name="PlayerSettingsButton"
 	settings.text="Settings"
 	settings.theme=preload("res://client/ui/theme_kit.gd").make()
@@ -212,6 +223,11 @@ func _ready() -> void:
 	loot.hunter = hunter
 	loot.collected.connect(_on_loot_collected)
 	add_child(loot)
+	_safe_controls=[touch,hud,pointer,settings_panel]
+	if is_instance_valid(coach):_safe_controls.append(coach)
+	get_viewport().size_changed.connect(_sync_safe_ui)
+	_sync_safe_ui()
+
 
 
 ## A radial vignette gradient, generated once (original; no texture asset needed).
@@ -355,8 +371,46 @@ func return_to_selection(focus_upgrades: bool=false) -> void:
 	parent.add_child.call_deferred(launcher)
 
 
+func _sync_safe_ui() -> void:
+	if not is_instance_valid(camera):return
+	_apply_safe_rect(SafeArea.current(get_viewport()))
+	_safe_poll=.5
+
+
+func _apply_safe_rect(rect: Rect2) -> void:
+	var viewport_size := get_viewport().get_visible_rect().size
+	var full := Rect2(Vector2.ZERO,viewport_size)
+	var safe := rect.intersection(full)
+	if not safe.has_area():safe=full
+	if not safe.has_area():return
+	var changed := not _safe_rect.is_equal_approx(safe)
+	if changed:
+		Controls.release_all() # geometry changes discard held/queued gestures, including late finger-up
+		_safe_rect=safe
+	for control in _safe_controls:SafeArea.apply(control,safe,viewport_size)
+	_home_button.position=safe.position+Vector2(12,104)
+	_settings_button.position=safe.position+Vector2(144,104)
+	camera.safe_view_rect=Rect2(safe.position/viewport_size,safe.size/viewport_size)
+	camera.hero_safe_rect=touch.foot_region()
+	_pointer.set("bottom_span",Vector2(camera.hero_safe_rect.position.x*touch.size.x,camera.hero_safe_rect.end.x*touch.size.x))
+	_update_safe_clearance()
+	if changed:camera._place(1.0)
+
+
+func _update_safe_clearance() -> void:
+	var clearance: float=180 if is_instance_valid(coach) and coach.visible and not coach.done else HuntHud.HEAD_CLEARANCE
+	if is_instance_valid(camera):camera.hud_top_clearance=_safe_rect.position.y+clearance
+	if is_instance_valid(_pointer):_pointer.set("top_clearance",clearance)
+
+
+func _notification(what: int) -> void:
+	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():_sync_safe_ui()
+
+
 func _process(delta: float) -> void:
-	if is_instance_valid(camera):camera.hud_top_clearance=180.0 if is_instance_valid(coach) and coach.visible and not coach.done else HuntHud.HEAD_CLEARANCE
+	_safe_poll-=maxf(delta,0)
+	if _safe_poll<=0:_sync_safe_ui()
+	_update_safe_clearance()
 	if progression != null:
 		if Time.get_ticks_msec() >= _save_retry_at and not progression.pending.is_empty():
 			progression.retry()
@@ -370,7 +424,7 @@ func _process(delta: float) -> void:
 	monster_view.sync(controller.sim.tick, delta)
 	_target_ring.visible = controller.sim.monster.state != &"dead"
 	_target_ring.global_position = monster_view.global_position + Vector3(0, 0.05, 0)
-	_debug.position = Vector2(12, get_viewport().get_visible_rect().size.y - 22)
+	_debug.position = _safe_rect.position+Vector2(12,_safe_rect.size.y-22)
 	_debug.text = "Combat preview · %d FPS · seed %d" % [Engine.get_frames_per_second(), controller.sim.monster.rng.seed]
 	if coach != null and is_instance_valid(coach):
 		var moving: bool = Vector2(hunter.velocity.x, hunter.velocity.z).length() > 1.0

@@ -84,6 +84,18 @@ func _button_rect(i: int) -> Array:
 	return [size + (b[2] as Vector2) * u, u * 0.5 * float(b[3])]
 
 
+## Camera feet stay between the resting stick and the actual visible button cluster.
+func foot_region() -> Rect2:
+	var left := maxf(size.x*.27,_unit()*1.6+8)
+	var right := size.x*.58
+	for i in BUTTONS.size():
+		if not action_visible(BUTTONS[i][0]):continue
+		var button := _button_rect(i)
+		right=minf(right,float(button[0].x)-float(button[1])-8)
+	if right<=left:return Rect2(.27,.32,.31,.51) # unusably narrow reports retain a finite fallback
+	return Rect2(left/maxf(size.x,1),.32,(right-left)/maxf(size.x,1),.51)
+
+
 func _cancel_rect() -> Array:
 	var u := _unit()
 	return [size + (CANCEL[0] as Vector2) * u, u * 0.5 * float(CANCEL[1])]
@@ -123,14 +135,14 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var t := event as InputEventScreenTouch
 		if t.pressed:
-			_touch_down(t.index, t.position)
+			_touch_down(t.index, get_global_transform_with_canvas().affine_inverse()*t.position)
 		else:
-			_touch_up(t.index, t.position, t.canceled)
+			_touch_up(t.index, get_global_transform_with_canvas().affine_inverse()*t.position, t.canceled)
 		queue_redraw()
 	elif event is InputEventScreenDrag:
 		var d := event as InputEventScreenDrag
 		if d.index == _stick_finger:
-			_stick_pos = d.position
+			_stick_pos = get_global_transform_with_canvas().affine_inverse()*d.position
 			var v := (_stick_pos - _stick_base) / stick_radius()
 			Controls.touch_move = v.limit_length(1.0)
 			# (the base follows a thumb that wanders too far, so the stick never "sticks" at the rim)
@@ -139,13 +151,14 @@ func _input(event: InputEvent) -> void:
 			queue_redraw()
 			get_viewport().set_input_as_handled()
 		elif d.index == _aim_finger:
-			_aim_pos = d.position
+			_aim_pos = get_global_transform_with_canvas().affine_inverse()*d.position
 			Controls.aiming = {action = _aim_action, dir = _aim_dir(), cancel = _over_cancel(_aim_pos)}
 			queue_redraw()
 			get_viewport().set_input_as_handled()
 
 
 func _touch_down(index: int, p: Vector2) -> void:
+	if not Rect2(Vector2.ZERO,size).has_point(p):return
 	for rect in excluded_rects:
 		if rect.has_point(p):
 			return
