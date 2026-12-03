@@ -119,4 +119,4 @@ Finished art, large object/monster rosters, shared public town and MMO populatio
 
 ## Q-13 Moss Golem surfaces
 - Original baked slate fracture/strata/lichen and moss grain, preserving existing crystal/core cues and all source triangle/skin/animation data. Same triangle/surface budget; UV vertices3546 to3812 and shared1024-square albedo/ORM pair.
-- Shared UV-only pipeline retains exact shipped Emberwing output. Source-hash/attribute/crystal/channel/seam/determinism and actual2408-pose/imported-mip/plate/core/regrowth checks pass; fresh review/full build/export passed; signed preview verification pending. See MOSS_GOLEM_SURFACE_REPORT.md. Native POCO/player acceptance and broader art remain open.
+- Shared UV-only pipeline retains exact shipped Emberwing output. Source-hash/attribute/crystal/channel/seam/determinism and actual2408-pose/imported-mip/plate/core/regrowth checks pass; fresh review/full build/export passed; v0.24.0-quality12 signed preview published and downloaded checksum verified. See MOSS_GOLEM_SURFACE_REPORT.md. Native POCO/player acceptance and broader art remain open.
