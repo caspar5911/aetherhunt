@@ -93,6 +93,7 @@ func run() -> void:
  var weapon_level := plan.weapon_level(rich.profile,rich.weapon_id);var armor_level := plan.armor_level(rich.profile)
  rich.weapon_row.button.pressed.emit();await frames();rich.armor_row.button.pressed.emit();await frames()
  check(plan.weapon_level(rich.profile,rich.weapon_id)==weapon_level+1 and plan.armor_level(rich.profile)==armor_level+1,"actual Forge button signals craft and equip both upgrades")
+ check(actor._gear_view._identity==preload("res://simulation/progression_rules.gd").resolve(rich.profile,rich.weapon_id).gear,"real Forge actions refresh appearance on existing preview actor")
  check(rich.store.load_profile().profile==rich.profile,"UI upgrades persist exact current profile")
  check(rich._showcase.hunter==actor and rich.weapon_id=="aether_staff","stat refresh preserves selected model instance and kit")
  rich.profile.active="ui-existing-hunt";rich.refresh();var prior: Dictionary=rich.profile.duplicate(true)

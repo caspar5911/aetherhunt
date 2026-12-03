@@ -99,3 +99,6 @@ Original project-authored moss/soil/litter data and shallow height-derived world
 
 ### Hunt preparation presentation (2026-12-04)
 Original static vector backdrop and simple display plinth under client/ui; the isolated hunter showcase and larger cards reuse the already recorded shipped character models/motion and portrait renders. No new external model/image/font, paid service or runtime AI. Local GLM supplied a reviewed/corrected pure layout policy. All original model/animation licences remain in force; see HUNT_PREPARATION_REPORT.md and ART_ASSET_MANIFEST.json.
+
+### Crafted equipment identity (2026-12-04)
+Six original dye atlases under `game/assets/textures/equipment/gear_*.png` derive from the project equipment atlas using `tools/art/build_gear_palettes.py` and the authored palette in `client/hunter/gear_styles.gd`. Shared original physical maps remain. Small procedural head trophies in `gear_view.gd` are original project geometry. No third-party artwork, paid service or runtime AI. Existing CC0 source hunter/rig/motion licences remain; four GLBs gain material index regions without resampling geometry, skin or animations (`split_gear_slots.py`). Local GLM proposed the reviewed pure descriptor only. See CRAFTED_GEAR_REPORT.md.

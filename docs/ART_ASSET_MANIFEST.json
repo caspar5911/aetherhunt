@@ -1,7 +1,7 @@
 {
-  "date": "2026-12-03",
+  "date": "2026-12-04",
   "base_gameplay": "v0.16.1-mf30 / 87385d4",
-  "version": "0.27.0-quality15 / code47",
+  "version": "0.28.0-quality16 / code48",
   "direction": "Jade aether woodland, ivory/gold armor and cyan crystal",
   "tool": "Blender5.0.1 and Godot4.7.2; reviewed GLM motion helper; no paid generation service",
   "entries": [
@@ -126,28 +126,28 @@
     },
     {
       "path": "game/assets/models/aether/hunter_sword_and_shield.glb",
-      "sha256": "50b48db6b18a79be9ce0e2c43a5f954577380077e23967719f6c1eb2eb1ccf03",
+      "sha256": "326eb702e2596802d2e7c95fb4be347bbcbd441bda04d0e29bb167d1edec06b0",
       "source": "tools/art/build_hunter_motion.py + hunter_equipment.py + garment_weights.py; original surfaces build_equipment_surfaces.py",
       "license": "Recorded CC0 body/rig/source clips; original project weapons, armor additions and combat/ready keys. See ASSET_LICENSES.md.",
       "technical_checks_passed": true
     },
     {
       "path": "game/assets/models/aether/hunter_aether_staff.glb",
-      "sha256": "cdd9abc86a2c96225a95ba3bfe705847a45bbc7897aef9e40c871cbf624be848",
+      "sha256": "f0e90e27dca8e460721952a2d89399ed69618559c77ee4dd2b17692ee27d1d1d",
       "source": "tools/art/build_hunter_motion.py + hunter_equipment.py + garment_weights.py; original surfaces build_equipment_surfaces.py",
       "license": "Recorded CC0 body/rig/source clips; original project weapons, armor additions and combat/ready keys. See ASSET_LICENSES.md.",
       "technical_checks_passed": true
     },
     {
       "path": "game/assets/models/aether/hunter_crusher.glb",
-      "sha256": "51b25ee975fa9feb4fb4f327a80b1c326cbc6ee6eb789a13f2a2d54f712d0907",
+      "sha256": "0e45477b94655fbff7904f04de9da142d959b06f0693a2827dd830b425398b51",
       "source": "tools/art/build_hunter_motion.py + hunter_equipment.py + garment_weights.py; original surfaces build_equipment_surfaces.py",
       "license": "Recorded CC0 body/rig/source clips; original project weapons, armor additions and combat/ready keys. See ASSET_LICENSES.md.",
       "technical_checks_passed": true
     },
     {
       "path": "game/assets/models/aether/hunter_marksman.glb",
-      "sha256": "1d218669d8b484f90119e64efeab6870f778419de90c55fe928b8c5f4c34e7f0",
+      "sha256": "e12ab6909e63dd9824423543c2591a137e038ae308629bb61b8d15ffa823ae36",
       "source": "tools/art/build_hunter_motion.py + hunter_equipment.py + garment_weights.py; original surfaces build_equipment_surfaces.py",
       "license": "Recorded CC0 body/rig/source clips; original project weapons, armor additions and combat/ready keys. See ASSET_LICENSES.md.",
       "technical_checks_passed": true
@@ -556,7 +556,7 @@
       "source": "Original project home presentation; existing shipped hunter models/portraits, corrected local GLM layout helper where noted",
       "license": "Project code/art; existing model/motion licences preserved; see ASSET_LICENSES.md",
       "technical_checks_passed": true,
-      "sha256": "aa7d43ae3a7ea65f551db44dbdd305b3d30cedac72efa49c4e4a0df7ace7c464"
+      "sha256": "2b05c528d99913bf4336f16c1f51d6c379cf70c217611f2417a976a2ad52a9c3"
     },
     {
       "path": "game/client/ui/home_layout.gd",
@@ -564,6 +564,62 @@
       "license": "Project code/art; existing model/motion licences preserved; see ASSET_LICENSES.md",
       "technical_checks_passed": true,
       "sha256": "6bf006c7926037ec77acf7cb370af8ecb18087f649f8b496448bf8b323223364"
+    },
+    {
+      "path": "game/client/hunter/gear_view.gd",
+      "source": "Original project dye palettes and head trophy geometry; build_gear_palettes.py / gear_view.gd; existing source model licences retained",
+      "license": "Project-authored code/art; see ASSET_LICENSES.md",
+      "technical_checks_passed": true,
+      "sha256": "397d027fdd18f76d21f0b8c57eadba293c8250b9875271ea80860e42fe5b3f6c"
+    },
+    {
+      "path": "game/client/hunter/gear_styles.gd",
+      "source": "Original project dye palettes and head trophy geometry; build_gear_palettes.py / gear_view.gd; existing source model licences retained",
+      "license": "Project-authored code/art; see ASSET_LICENSES.md",
+      "technical_checks_passed": true,
+      "sha256": "af7f1f48ba34ed77d5c7ba86e350815a966817ac673ee90a5d1f612be4d37f55"
+    },
+    {
+      "path": "game/assets/textures/equipment/gear_bogfrog.png",
+      "source": "Original project dye palettes and head trophy geometry; build_gear_palettes.py / gear_view.gd; existing source model licences retained",
+      "license": "Project-authored code/art; see ASSET_LICENSES.md",
+      "technical_checks_passed": true,
+      "sha256": "e3405e01d303122e0dabade46724ffd5f369c81f69c4225cf72052aa94c975a3"
+    },
+    {
+      "path": "game/assets/textures/equipment/gear_bristleback.png",
+      "source": "Original project dye palettes and head trophy geometry; build_gear_palettes.py / gear_view.gd; existing source model licences retained",
+      "license": "Project-authored code/art; see ASSET_LICENSES.md",
+      "technical_checks_passed": true,
+      "sha256": "5cc1ed30a0aedde93a074ffe8e6abd51db77eb4992214102f2965e62a24268ee"
+    },
+    {
+      "path": "game/assets/textures/equipment/gear_emberwing.png",
+      "source": "Original project dye palettes and head trophy geometry; build_gear_palettes.py / gear_view.gd; existing source model licences retained",
+      "license": "Project-authored code/art; see ASSET_LICENSES.md",
+      "technical_checks_passed": true,
+      "sha256": "f4312c4ccbc68724cf70227e8b0aeec1fb80787487fa27fd2721f8b8f787c86f"
+    },
+    {
+      "path": "game/assets/textures/equipment/gear_gloomling.png",
+      "source": "Original project dye palettes and head trophy geometry; build_gear_palettes.py / gear_view.gd; existing source model licences retained",
+      "license": "Project-authored code/art; see ASSET_LICENSES.md",
+      "technical_checks_passed": true,
+      "sha256": "7f13667542e488991143a42638cb542fa354e7c2b553d0c0226f284296e44951"
+    },
+    {
+      "path": "game/assets/textures/equipment/gear_moss_golem.png",
+      "source": "Original project dye palettes and head trophy geometry; build_gear_palettes.py / gear_view.gd; existing source model licences retained",
+      "license": "Project-authored code/art; see ASSET_LICENSES.md",
+      "technical_checks_passed": true,
+      "sha256": "034a44869e3ec70eb4edf57539137ff9721c4d1148bf794b8c4910683a7c04b9"
+    },
+    {
+      "path": "game/assets/textures/equipment/gear_sporeling.png",
+      "source": "Original project dye palettes and head trophy geometry; build_gear_palettes.py / gear_view.gd; existing source model licences retained",
+      "license": "Project-authored code/art; see ASSET_LICENSES.md",
+      "technical_checks_passed": true,
+      "sha256": "831d304cca9e0bcace9ffc950904d9fd6dc118458c28c09cb7e5eba4d174e809"
     }
   ]
 }

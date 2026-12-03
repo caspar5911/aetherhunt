@@ -27,7 +27,7 @@ func _init(config: Dictionary = {}) -> void:
 	kit = config.get("kit",Registry.weapon(config.get("weapon_id","sword_and_shield")))
 	var species: Dictionary = config.get("monster",Registry.monster(config.get("species_id","bristleback")))
 	roster = config.get("roster",[]).duplicate()
-	configured = Registry.weapon_errors(kit).is_empty() and Registry.monster_errors(species).is_empty() and roster.size() <= 4
+	configured = Registry.weapon_errors(kit).is_empty() and Registry.monster_errors(species).is_empty() and roster.size() <= 4 and preload("res://simulation/gear_identity.gd").valid(kit.get("gear",preload("res://simulation/gear_identity.gd").empty()),String(kit.get("id","")),preload("res://content/progression_content.gd").recipes())
 	if not configured:
 		return
 	# (the world travels as an id; both sides build the same walls from content)
@@ -222,7 +222,7 @@ func snapshot() -> Dictionary:
 	for id in members:
 		var h = sim.hunters[id]
 		hunters.append({"id":id,"pos":Protocol.pair(h.pos),"facing":Protocol.pair(h.facing),"hp":h.hp,
-			"max_hp":h.max_hp,"weapon_id":String(h.kit.id),"state":String(h.state),"guard":h.guarding,"aether":h.aether,"ack":members[id].seq,
+			"max_hp":h.max_hp,"weapon_id":String(h.kit.id),"gear":h.kit.get("gear",preload("res://simulation/gear_identity.gd").empty()).duplicate(true),"state":String(h.state),"guard":h.guarding,"aether":h.aether,"ack":members[id].seq,
 			"revive_since":sim.revivers.get(id,{}).get("since",-1),"downed_until":h.downed_until,
 			"dodges":h.dodges.charges,"shield":h.shield_hp,"cleave_cd":h.cleave_cd.remaining,
 			"charge_cd":h.charge_cd.remaining,"move":String(h.move.get("name",""))})

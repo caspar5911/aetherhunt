@@ -302,6 +302,7 @@ static func resolve(p: Dictionary, weapon: String) -> Dictionary:
 			kit.hunter_hp += recipe.hp
 			bonus += float(recipe.damage)
 	for move in kit.chain + [kit.cleave,kit.shield_charge,kit.ultimate]: move.damage *= 1.0+bonus
+	kit["gear"] = preload("res://simulation/gear_identity.gd").from_profile(p,weapon,recipes)
 	kit["essence"] = p.essence
 	kit["speed_scale"] = 0.92 if p.essence == "mossguard" else 1.0
 	if p.essence == "rampage":
