@@ -1,15 +1,15 @@
 {
   "date": "2026-12-03",
   "base_gameplay": "v0.16.1-mf30 / 87385d4",
-  "version": "0.17.0-art1 / code32",
+  "version": "0.18.1-quality2 / code34",
   "direction": "Jade aether woodland, ivory/gold armor and cyan crystal",
-  "tool": "Blender5.0.1 and Godot4.7.2; no paid generation service",
+  "tool": "Blender5.0.1 and Godot4.7.2; reviewed GLM motion helper; no paid generation service",
   "entries": [
     {
       "path": "game/assets/models/aether/bristleback.glb",
-      "sha256": "44fd7679d71fc07a8d0c530a6972c54f4c94a03bdc7b40ce80e4dc8d2ccdfd5a",
-      "source": "tools/art/build_characters.py",
-      "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
+      "sha256": "040776c1d688dde1572a2bf3e2e3dc460c36f05928f7d4dbb62e3a493f224d57",
+      "source": "tools/art/build_bristleback.py + tools/art/quadruped_motion.py",
+      "license": "Original project-authored geometry, rig and motion; no imported base mesh/animation.",
       "technical_checks_passed": true
     },
     {
@@ -35,9 +35,9 @@
     },
     {
       "path": "game/assets/ui/portraits/bristleback.png",
-      "sha256": "e1cf8b758c34e5fb4b542f72f9c183ff7b5ce6d9d17c969a490aed203f2a537d",
+      "sha256": "46bb81719fed2e3dce266839c5f07f0f69b35a32a80fe0b74788de5a6b8ddbb7",
       "source": "game/tests/capture_art_portraits.gd",
-      "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
+      "license": "Original project-authored geometry, rig and motion; no imported base mesh/animation.",
       "technical_checks_passed": true
     },
     {

@@ -47,7 +47,7 @@ def capsule_between(name,a,b,r,bone,material):
  center=(a+b)/2;q=Vector((0,0,1)).rotation_difference((b-a).normalized())
  for v in o.data.vertices:v.co=center+q@(v.co-center)
  return o
-for source,kind in [('hunter_hooded','hunter'),('monster_dino','bristleback'),('monster_dino','moss_golem')]:
+for source,kind in [('hunter_hooded','hunter'),('monster_dino','moss_golem')]:
  bpy.ops.wm.read_factory_settings(use_empty=True)
  bpy.ops.import_scene.gltf(filepath=str(ROOT/'game/assets/models'/(source+'.glb')))
  ARM=next(o for o in bpy.context.scene.objects if o.type=='ARMATURE')

@@ -95,3 +95,15 @@ For the Mobile Vulkan renderer, `capture_content.gd -- --mobile-captures` writes
 godot --path game --rendering-method mobile --audio-driver Dummy --fixed-fps 60 -s res://tests/capture_player_settings.gd
 ```
 Output: `build/verification/quality-settings-{menu,hunt}.png`. WSL llvmpipe captures establish layout only; they do not measure the owner's phone. GLM development-worker output is reviewed manually and never executed or applied automatically.
+
+## Original Bristleback authoring and phase checks
+```bash
+blender -b -t 2 -P tools/art/build_bristleback.py
+godot --headless --path game --import
+python3 -m unittest discover -s tools/art -p test_quadruped_motion.py
+godot --headless --path game -s res://tests/bristleback_craft.gd
+godot --path game --rendering-method mobile --audio-driver Dummy --fixed-fps 60 -s res://tests/capture_bristleback_craft.gd
+godot --path game --rendering-method mobile --audio-driver Dummy --fixed-fps 60 -s res://tests/capture_bristleback_hunt.gd
+godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 -s res://tests/capture_art_portraits.gd -- --bristleback-only
+```
+`build_characters.py` continues to author hunter/Golem; it no longer overwrites Bristleback. The original quadruped uses 16 bones and 15 authored clips baked at 60 Hz. Phase clips use manual tick sampling; locomotion advances explicitly at stride-matched speed, with brief pose-preserving death/interruption transitions. No toolchain/runtime version change.

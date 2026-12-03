@@ -1,0 +1,11 @@
+# Quality preview phone playtest
+
+Target: owner-reported POCO F9 Ultra. Record the actual device model/OS/RAM when connected; no specifications inferred from the name. Use the newest checked preview APK, installed over the previous debug build so progression remains available. Do not clear app storage.
+
+1. Open Settings, change volume/shake and reduce bright flashes, close/relaunch and verify values remain. Toggle shake off during combat: camera must immediately settle.
+2. Hold movement/attack, open hunt Settings, then close: the hunt should pause while open and controls should release cleanly. A fresh dodge/attack must still work.
+3. Fight Bristleback from its front and flank. Check the four legs, tusk/mane break visibility, sweep warning/contact, stomp rear-up/landing, interrupted windup and a kill during an attack. Record anything misleading or abrupt.
+4. Finish, collect/carve, craft/equip and repeat. Relaunch and confirm rewards/equipment remain. Note whether the improved encounter makes you want another hunt and why.
+5. Play continuously for 20 minutes in a normally positioned phone. Record battery level before/after, room conditions, perceived heat, visible slowdowns and time of any issue. Screen recordings help reproduce touch/readability problems. A temperature reading, if available, must name the sensor/tool; do not infer overheating from warmth alone.
+
+Physical-device acceptance is pending. WSL software-rendered captures and automated bots are different evidence and cannot establish phone frame times, thermals, touch comfort or retention.

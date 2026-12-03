@@ -2,7 +2,7 @@ extends AnimatableBody3D
 ## Shows the Bristleback that the simulation runs: follows its position and facing, poses for each state (hoof scrape
 ## before a charge, head down before a sweep, rearing before a stomp, wobbling when staggered, panting when
 ## exhausted, a red glow in rage, tipping over when defeated), hides broken parts, and draws each attack's warning on
-## the ground, filling up as the wind-up runs out. Greybox boxes for now; the real model replaces the meshes later.
+## the ground, filling up as the wind-up runs out. Original boar rig and licensed species models; greybox fallback stays available.
 
 const Geo := preload("res://simulation/geometry.gd")
 ## Real models (CC0, see docs/ASSET_LICENSES.md), fitted to the simulation's body: the hit zones and telegraphs do
@@ -16,7 +16,7 @@ const WYVERN_ANIMS := {graze = "Flying_Idle", idle = "Flying_Idle", walk = "Fast
 	sweep = "Headbutt", stomp_up = "Headbutt", stomp_down = "Headbutt", throw = "Punch",
 	stagger = "HitReact", rest = "Flying_Idle", death = "Death"}
 const MODELS := {
-	&"bristleback": {path = "res://assets/models/aether/bristleback.glb", scale = 1.6, anims = MONSTER_ANIMS},
+	&"bristleback": {path = "res://assets/models/aether/bristleback.glb", scale = 1.0, anims = MONSTER_ANIMS, quadruped = true},
 	&"moss_golem": {path = "res://assets/models/aether/moss_golem.glb", scale = 1.9, anims = MONSTER_ANIMS},
 	&"bogfrog": {path = "res://assets/models/monster_frog.glb", scale = 2.3, anims = MONSTER_ANIMS, eyes = true,
 		tint = Color(0.62, 0.78, 0.5)},
@@ -60,6 +60,17 @@ var _anims := {} # (short name -> full animation name)
 var _playing := ""
 var _anim_map := {} # (game action -> this model's animation short name)
 var _raging := false
+var _quadruped := false
+var _skeleton: Skeleton3D
+var _blend_from: Array[Transform3D] = []
+var _blend_age := 0.0
+var _recover_interrupted := false
+var _phase_key := ""
+var _phase_start_tick := 0
+var _phase_ticks := 1
+var _last_motion_tick := -1
+var _last_motion_pos := Vector2.ZERO
+var _motion_speed := 0.0
 
 
 func _ready() -> void:
@@ -117,9 +128,10 @@ func _ready() -> void:
 	add_child(_telegraph_fill)
 
 
-## The real Bristleback: an animated CC0 beast, scaled to the simulation's 4.4 m body, tinted boar-brown, with
-## tusks and eyes on its head bone (so they follow the animation, break off, and glow in rage).
+## Imports the original metre-scale Bristleback or the licensed shared species models.
+## Separate skinned part nodes follow animation and can disappear when broken.
 func _build_model(model: Dictionary) -> void:
+	_quadruped=model.get("quadruped",false)
 	_model = (load(model.path) as PackedScene).instantiate()
 	_model.scale = Vector3.ONE * float(model.scale)
 	_model.rotation.y = PI # (the model faces +Z; the simulation's forward is -Z)
@@ -167,11 +179,13 @@ func _build_model(model: Dictionary) -> void:
 			_player = n as AnimationPlayer
 		elif n is Skeleton3D:
 			skeleton = n as Skeleton3D
+	_skeleton=skeleton
 	if _player != null:
+		if _quadruped:_player.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 		for full in _player.get_animation_list():
 			var short := String(full).get_slice("|", String(full).get_slice_count("|") - 1)
 			_anims[short] = full
-			if short in ["Idle", "Idle_Eating", "Walk", "Run", "Run2", "Jump_Loop", "Duck", "Jump_Idle"]:
+			if short in ["Idle", "Graze", "Rest", "Idle_Eating", "Walk", "Run", "Run2", "Jump_Loop", "Duck", "Jump_Idle"]:
 				_player.get_animation(full).loop_mode = Animation.LOOP_LINEAR
 	_anim_map = model.get("anims", {})
 	_head = Node3D.new() # (head poses come from the animations; this stays for the shared pose code)
@@ -204,7 +218,10 @@ func _build_model(model: Dictionary) -> void:
 
 
 ## The animation for what the simulation is doing (the leaning poses still come from _pose, on top).
-func _animate(tick: int) -> void:
+func _animate(tick: int, delta: float=0.0) -> void:
+	if _quadruped:
+		_animate_quadruped(tick,delta)
+		return
 	if _player == null:
 		return
 	var s: StringName = sim.state
@@ -255,6 +272,69 @@ func _animate(tick: int) -> void:
 	if want != _playing and _anims.has(want):
 		_playing = want
 		_player.play(_anims[want], 0.15)
+
+
+## Phase clips are sampled against actual simulation ticks. Contact starts on the damage tick,
+## including shortened rage windups; these clips never drift on an independent playback clock.
+func _animate_quadruped(tick: int, delta: float) -> void:
+	if _player==null:return
+	if _t<_anim_paused_until:
+		_player.speed_scale=0.0
+		return
+	var state: StringName=sim.state
+	var key := String(state)+":"+String(sim.attack)
+	if key!=_phase_key:
+		_recover_interrupted=state==&"recover" and _phase_key.get_slice(":",0)=="windup"
+		_blend_from.clear()
+		if _skeleton!=null and (state in [&"dead",&"staggered"] or _recover_interrupted):
+			for bone in _skeleton.get_bone_count():_blend_from.append(_skeleton.get_bone_pose(bone))
+			_blend_age=0.0
+		_phase_key=key
+		_phase_start_tick=tick
+		_phase_ticks=maxi(1,sim.state_until-tick)
+		if state==&"windup" and _tele_attack==sim.attack:
+			_phase_start_tick=_tele_start
+			_phase_ticks=_tele_ticks
+	var want := "Idle" if sim.aware else "Graze"
+	var phase_clip := false
+	match state:
+		&"roam",&"approach":want="Walk"
+		&"flee":want="Run"
+		&"windup":
+			want={&"charge":"ChargeWindup",&"tusk_sweep":"SweepWindup",&"stomp":"StompWindup"}.get(sim.attack,"Idle")
+			phase_clip=true
+		&"active":
+			want={&"charge":"Run",&"tusk_sweep":"Sweep",&"stomp":"Stomp"}.get(sim.attack,"Idle")
+			phase_clip=sim.attack!=&"charge"
+		&"recover":
+			want="Recover" if _recover_interrupted else {&"tusk_sweep":"SweepRecover",&"charge":"ChargeRecover"}.get(sim.attack,"Recover")
+			phase_clip=true
+		&"staggered":want="HitReact";phase_clip=true
+		&"exhausted",&"resting":want="Rest"
+		&"dead":want="Death";phase_clip=true
+	if not _anims.has(want):return
+	if _playing!=want:
+		_playing=want
+		_player.play(_anims[want],0.0 if phase_clip else .12)
+	if phase_clip:
+		_player.speed_scale=0.0
+		var length: float=_player.get_animation(_anims[want]).length
+		var duration := float(_phase_ticks)
+		if state==&"dead":duration=maxf(1.0,length*60.0)
+		var k := clampf(float(tick-_phase_start_tick)/duration,0.0,1.0)
+		_player.seek(length*k,true)
+	else:
+		# Stance travels stride/stance_fraction per cycle, not just stride.
+		var nominal := 1.1/.62/.9 if want=="Walk" else 1.6/.62/(37.0/60.0)
+		_player.speed_scale=clampf(_motion_speed/nominal,0.0,6.0) if want in ["Walk","Run"] else 1.0
+		_player.advance(delta)
+	if not _blend_from.is_empty():
+		_blend_age+=maxf(0.0,delta)
+		var weight := smoothstep(0.0,.12,_blend_age)
+		for bone in _skeleton.get_bone_count():
+			_skeleton.set_bone_pose(bone,_blend_from[bone].interpolate_with(_skeleton.get_bone_pose(bone),weight))
+		_skeleton.force_update_all_bone_transforms()
+		if _blend_age>=.12:_blend_from.clear()
 
 
 ## The shared ink-outline pass: the mesh re-drawn slightly grown along its normals, back faces only,
@@ -402,12 +482,17 @@ func sync(tick: int, delta: float) -> void:
 	if sim == null:
 		return
 	_t += delta
+	if _last_motion_tick>=0 and tick>_last_motion_tick:
+		_motion_speed=sim.pos.distance_to(_last_motion_pos)/(float(tick-_last_motion_tick)/60.0)
+	if tick!=_last_motion_tick:
+		_last_motion_tick=tick
+		_last_motion_pos=sim.pos
 	var target := Vector3(sim.pos.x, 0.0, sim.pos.y)
 	global_position = global_position.lerp(target, clampf(delta * 30.0, 0.0, 1.0)) if global_position.distance_to(target) < 3.0 else target
 	rotation.y = atan2(-sim.facing.x, -sim.facing.y)
 	if _t >= _anim_paused_until:
 		_pose(tick)
-	_animate(tick)
+	_animate(tick,delta)
 	_update_telegraph(tick)
 	for id in plates:
 		plates[id].visible = not sim.broken.has(id)
@@ -416,6 +501,7 @@ func sync(tick: int, delta: float) -> void:
 
 
 func _pose(tick: int) -> void:
+	if _quadruped:return # Authored clips own the original rig; do not double-pose the body.
 	var s: StringName = sim.state
 	var pitch := 0.0
 	var roll := 0.0
