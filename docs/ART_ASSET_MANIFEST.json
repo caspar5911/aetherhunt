@@ -1,7 +1,7 @@
 {
   "date": "2026-12-03",
   "base_gameplay": "v0.16.1-mf30 / 87385d4",
-  "version": "0.20.0-quality6 / code38",
+  "version": "0.21.0-quality7 / code39",
   "direction": "Jade aether woodland, ivory/gold armor and cyan crystal",
   "tool": "Blender5.0.1 and Godot4.7.2; reviewed GLM motion helper; no paid generation service",
   "entries": [
@@ -98,7 +98,7 @@
     },
     {
       "path": "game/client/art/forest_landmarks.gd",
-      "sha256": "9d6102b54a8a7a8c2a96926edec33c106c55a33ef4b4a83f37246e8d7f9b2612",
+      "sha256": "19502d61479a7dada1f2bab63490187a9c3d4cd110726b7d9d1d7b62a1403d87",
       "source": "Original project-authored procedural geometry/shading; see FOREST_CRAFT_REPORT.md",
       "license": "Original project source; no new third-party asset.",
       "technical_checks_passed": true
@@ -234,6 +234,27 @@
       "sha256": "4b1decc09f915576524b1800415f3ab2e3e5ca6553f24af7baeba0eaaf1a2297",
       "source": "Godot-extracted texture copy from original equipment atlas embedded by tools/art/build_hunter_motion.py",
       "license": "Original project-authored mathematical surface patterns; same provenance as assets/textures/equipment.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/client/camera/monster_framing.gd",
+      "sha256": "8de21278bd55509429d1367007ba050157db8d94c2cb31276845f56fadc77e2e",
+      "source": "Original project framing metadata/render layout; see COMBAT_FRAMING_REPORT.md",
+      "license": "Original project source/derived bounds; existing source model licences retained.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/client/world/forest_view.gd",
+      "sha256": "b7abaa892f50a6e48ff77532fdaa7363ede6ec854c6d46537353bbc9f256aa5f",
+      "source": "Original project framing metadata/render layout; see COMBAT_FRAMING_REPORT.md",
+      "license": "Original project source/derived bounds; existing source model licences retained.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/client/world/clearing.gd",
+      "sha256": "af67fa27e8714e8f7f32f220ceeb0e5895421e9f0f5cddcf07e9fa32cd776aff",
+      "source": "Original project framing metadata/render layout; see COMBAT_FRAMING_REPORT.md",
+      "license": "Original project source/derived bounds; existing source model licences retained.",
       "technical_checks_passed": true
     }
   ]

@@ -1,7 +1,7 @@
 extends Control
 ## Open hunting grounds: when the hunted monster is off screen, an arrow at the screen's edge points to it with its
-## distance; the name of the area the hunter is in shows at the top. (In the clearing the monster is always close,
-## so nothing is drawn.) Redrawn every frame, cheaply.
+## distance; the name of the area the hunter is in shows at the top. Clearing lunges can also leave the screen,
+## so tracking arrows work in both worlds. Redrawn every frame, cheaply.
 
 var camera: Camera3D
 var hunter: Node3D
@@ -20,11 +20,11 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	if world == null or not world.open or camera == null or not is_instance_valid(monster_view):
+	if world == null or camera == null or not is_instance_valid(monster_view):
 		return
 	var font := ThemeDB.fallback_font
 	var me := Vector2(hunter.global_position.x, hunter.global_position.z)
-	var area_id: StringName = world.area_of(me)
+	var area_id: StringName = world.area_of(me) if world.open else &""
 	if area_id != &"":
 		var label: String = world.area(area_id).name
 		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x

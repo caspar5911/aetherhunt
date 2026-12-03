@@ -91,3 +91,8 @@ Finished art, large object/monster rosters, shared public town and MMO populatio
 - Original fitted plate profiles, arm-wrapped shoulder layers, kit-specific split garments and shared albedo/ORM atlas, preserving the recorded CC0 body/rig and all contact motion.
 - Actual skin/material/UV/winding/geometry budgets and grip checks pass; 11,760 sampled world bone transforms preserved exactly. Front/rear/lifecycle/gameplay captures inspected; regenerated portraits.
 - Published v0.20.0-quality6 with downloaded APK hash verified; final full check/export/review/artifact record: HUNTER_EQUIPMENT_REPORT.md. More distinctive face/anatomy/surface artistry, combat-camera readability and target-device/player evidence remain open.
+
+## Q-08 Combat framing
+- Fit current posed heads/feet/outer bounds with fixed input orientation, source-hashed offline bind boxes, viewport-aware fitting, smooth follow/fade, teleport reset and visible-coach clearance.
+- Actual attachments corrected to metre scale; default/ranged/posed/moving/forest-edge/zoom checks pass. Render ground expanded only; collision/authority unchanged.
+- Full check/export/review/artifact evidence: COMBAT_FRAMING_REPORT.md. Native POCO and real-player acceptance remain pending; faces/anatomy/material and other monster/world artistry continue.

@@ -278,7 +278,13 @@ func real_scene() -> void:
 	check(w.inside(at, 0.46), "the edge keeps the hunter on the ground (%s)" % str(at))
 	var cam: Camera3D = main.camera
 	var cam_flat := Vector2(cam.global_position.x, cam.global_position.z)
-	check(w.inside(cam_flat, -w.camera_margin - 0.01), "the camera stays over the ground")
+	var rendered_ground: MeshInstance3D
+	for child in main.get_node("World").get_children():
+		if child is MeshInstance3D and child.mesh is PlaneMesh:rendered_ground=child;break
+	var render_box: AABB=rendered_ground.global_transform*rendered_ground.get_aabb()
+	var render_rect := Rect2(Vector2(render_box.position.x,render_box.position.z),Vector2(render_box.size.x,render_box.size.z))
+	check(render_rect.has_point(cam_flat), "the camera stays over the rendered ground")
+	check(absf(cam.rotation.y)<.00001 and absf(cam.rotation.x+deg_to_rad(cam.pitch_degrees))<.00001, "the forest edge preserves fixed camera input orientation")
 	controls.release_all()
 	main.queue_free()
 	await process_frame

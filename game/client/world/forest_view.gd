@@ -66,7 +66,9 @@ func _ground(lo: Vector2, hi: Vector2) -> void:
 	add_child(body)
 	var mesh := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = size
+	# The camera may see past the tree band at maximum zoom. Extend visuals only;
+	# the floor collider above and authoritative walk boundaries retain their original size.
+	plane.size = size + Vector2.ONE * 512.0
 	mesh.mesh = plane
 	mesh.position = Vector3(centre.x, 0.0, centre.y)
 	var terrain := ShaderMaterial.new()

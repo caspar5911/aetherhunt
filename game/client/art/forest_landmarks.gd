@@ -11,6 +11,7 @@ var _observer: Node3D
 var _camera: Camera3D
 
 func _ready() -> void:
+ process_priority=120 # camera framing updates at100 after actor poses
  # Primary landmarks live inside each clearing as shared, collidable islands.
  for data in world.landmarks:
   var group := Node3D.new()

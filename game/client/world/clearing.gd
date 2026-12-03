@@ -109,7 +109,9 @@ func _ground() -> void:
 	add_child(body)
 	var mesh := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(RADIUS * 4.0, RADIUS * 4.0)
+	# Fill the fixed camera's far corners even when a large monster/long-range shot pulls it back.
+	# The collision floor and circular movement walls above keep their original dimensions.
+	plane.size = Vector2(RADIUS * 4.0, RADIUS * 4.0) + Vector2.ONE * 512.0
 	mesh.mesh = plane
 	var terrain := ShaderMaterial.new()
 	terrain.shader = preload("res://client/art/terrain.gdshader")

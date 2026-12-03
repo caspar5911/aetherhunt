@@ -42,6 +42,7 @@ const MODEL_PATHS := {"aether/hunter.glb": ["sword_and_shield", "aether_staff", 
 const MODEL_SCALE := 1.4 # (a little larger than life: it reads better from the high MOBA camera)
 var _motion: RefCounted
 var _authored_weapon := false
+var _framing_bounds: RefCounted
 var _motion_role := "sword_and_shield"
 var _model: Node3D
 var _model_player: AnimationPlayer
@@ -487,6 +488,25 @@ func _attach_model() -> void:
 		_motion.setup(_model_player,skeleton,_model_anims,combat.kit,_motion_role,MotionCatalog.DATA[_motion_role])
 		_motion.sync(combat,controller.sim.tick if controller else 0,0.0,Vector3.ZERO,MODEL_SCALE)
 		_model_playing=_motion.playing
+
+	if _authored_weapon and skeleton!=null:
+		var profiles := preload("res://client/camera/monster_framing.gd")
+		if profiles.HUNTERS.has(_motion_role):_framing_bounds=preload("res://client/camera/framing_bounds.gd").new(_model,skeleton,profiles.HUNTERS[_motion_role])
+
+
+func get_framing_points() -> Array[Vector3]:
+	var points: Array[Vector3]=[]
+	var box: AABB=_framing_bounds.world_bounds() if _framing_bounds!=null else AABB(global_position+Vector3(-.65,0,-.65),Vector3(1.3,2.8,1.3))
+	for i in 8:points.append(box.get_endpoint(i))
+	return points
+
+
+func get_head_framing_points() -> Array[Vector3]:
+	var points: Array[Vector3]=[]
+	if _framing_bounds==null:return points
+	var box: AABB=_framing_bounds.head_bounds()
+	for i in 8:points.append(box.get_endpoint(i))
+	return points
 
 
 ## A one-off animation for a move (swing, bash, cast, roll, flinch); locomotion resumes after it.

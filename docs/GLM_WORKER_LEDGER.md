@@ -40,3 +40,7 @@ No valuation or commercial success is claimed. Quality acceptance remains govern
 ## Hunter equipment craft
 - `20261203-garment-weights`: gx10-current, 5.50s, 209 prompt / 266 completion tokens (5 reasoning). Pure smooth torso/thigh partition with finite/type/bounds guards. Coordinator reviewed source and ran four failing-stub/green tests for anchored seam/hem, partition/monotonicity, smooth endpoint derivative and invalid geometry.
 - Coordinator authored geometry, atlas and runtime integration; inspected/corrected shoulder and belt fit, rejected a pose-changing export shortcut and rebuilt from original source. All 11,760 sampled transforms match exactly. Fresh reviewer independently confirmed those artifacts/logs and found no residual Important issue. Endpoint/config unchanged.
+
+## Combat framing
+- `20261203-perspective-fit`: gx10-current,27.53s,408 prompt/1339 completion tokens (414 reasoning). Pure feasible-center-interval perspective proposal. Coordinator reviewed and integrated after a failing real-projection stub; added bounded growth, actor-specific regions, fixed-center head guard and actual camera-offset checks.
+- Coordinator owns bind-space cache generation/current-pose integration,42-degree composition, smoothing/hold/fade/teleport behavior, coach reservation, attachment-scale correction, visual-ground repair and all static/moving/render/export evidence. Independent re-review reproduced passing motion/projection/ground/open-world checks. Endpoint/model configuration unchanged.
