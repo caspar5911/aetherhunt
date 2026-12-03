@@ -12,6 +12,8 @@
 - [x] Preserve baseline model copies, postprocess material-slot triangle split and integrate production builder. Verify exact original triangle-corner non-UV attributes, skin/nodes/curves/BIN prefix, triangle counts and idempotent rebuild; regenerate framing hashes with equivalent geometry.
 - [x] Author six original palette/crest identities, safe rig attachment, source-preserving material instances and feedback restoration. Integrate in hunter, preparation refresh and snapshot-to-view API. All four kits/all slots/families, clear/default/wrong-kit/isolation/hidden-preview checks and actual pose/framing evidence.
 - [x] Inspect same-renderer starter/crafted/mixed/weapon2/calm-hit-rage? hunter feedback/normal-wide-preparation/hunt captures. Fresh review, fix Important findings. Keep network schema/metadata valid and disclose v5 compatibility.
-- [ ] Full checks/export/signature and published preview/download verification; source/provenance/costs and unresolved native/player/art gates recorded. POCO unavailable; no native performance or commercial-quality completion claim.
+- [x] Full checks/export/signature and published preview/download verification; source/provenance/costs and unresolved native/player/art gates recorded. POCO unavailable; no native performance or commercial-quality completion claim.
 
 Current public co-op UI remains a separate foundation task; validated snapshots carrying gear identity are not proof that full party presentation/gameplay is complete.
+
+Completed preview milestone: full check/export exit0, signatures and downloaded APK SHA verified; source cda9860, draft PR22, prerelease v0.28.0-quality16. Broader objective remains active; native phone/player/bespoke art/co-op UI gates remain.
