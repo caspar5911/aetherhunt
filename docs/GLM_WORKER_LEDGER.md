@@ -69,3 +69,7 @@ No valuation or commercial success is claimed. Quality acceptance remains govern
 ## 20261203-warning-polygon
 - Actual gx10-current pure GDScript footprint proposal:203 prompt/1898 completion tokens (542 reasoning),43.27s through existing provider settings.
 - Actual lane tests failed: backwards DOWN axis and unconditional radius validation rejected its own radius0 lane example. Coordinator corrected those cases and full-sector handling; authored all mesh/shader/target design/integration/verification. No automatic application, runtime AI or serving/config change; raw proposal stays private.
+
+## 20261203-terrain-periodic
+- Actual gx10-current proposal: 166 prompt / 1,377 completion tokens (15 reasoning), 34.20 seconds, through existing provider settings.
+- Incomplete runnable implementation; inspection found a cells-unit period despite a claimed one-unit period and overclaimed exact far-float equality. Coordinator replaced the helper with tested modulo-unit scaled quintic interpolation and tolerance-based continuity/repeat checks, authored all ground texture/height/normal art and integration. Raw proposal stays private; no endpoint/config change or runtime AI.

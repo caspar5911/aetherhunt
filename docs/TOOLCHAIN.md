@@ -145,3 +145,6 @@ Use existing Blender5.0.1/Pillow12.1.1/Godot4.7.2. `blender -b -t 2 --python-exi
 
 ## Ground marker QA
 Pinned Godot4.7.2 runs tests/ground_footprint.gd and ground_indicators.gd in tools/check.sh. capture_ground_indicators.gd accepts --wide; --original labels baseline captures made before source changes (it does not reconstruct old renderer). Driver captures require --audio-driver Dummy on this WSL host; --rendering-method gl_compatibility checks the second renderer. measure_ground_indicators.gd records actual source triangle counts. No new dependency.
+
+## Terrain surface authoring
+Existing Python/Pillow 12.1.1: `python3 tools/art/build_terrain_surfaces.py`. Tracked packed data maps rebuild without Blender or new packages. `test_tile_noise2.py` and `test_terrain_surfaces.py` cover periodicity, seams/channels/normals and clean rebuilds; actual imported maps are checked by game/tests/terrain_surfaces.gd in tools/check.sh. capture_terrain_surfaces.gd uses --compat to label Compatibility runs separately, and supports --wide and a --before label for baselines captured before changing source. Surface data use VRAM compression, generated mips and linear custom samplers; source metadata/provenance are in TERRAIN_SURFACES_REPORT.md.

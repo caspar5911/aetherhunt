@@ -73,6 +73,7 @@ func _ground(lo: Vector2, hi: Vector2) -> void:
 	mesh.position = Vector3(centre.x, 0.0, centre.y)
 	var terrain := ShaderMaterial.new()
 	terrain.shader = preload("res://client/art/terrain.gdshader")
+	preload("res://client/art/terrain_surface.gd").apply(terrain)
 	var starts := PackedVector4Array()
 	var ends := PackedVector4Array()
 	for route in world.paths:

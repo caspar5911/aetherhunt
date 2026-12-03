@@ -3,6 +3,10 @@ render_mode diffuse_burley, specular_disabled;
 uniform vec4 moss_dark : source_color = vec4(0.10,0.22,0.18,1.0);
 uniform vec4 moss_light : source_color = vec4(0.27,0.40,0.27,1.0);
 uniform vec4 earth_color : source_color = vec4(0.43,0.37,0.26,1.0);
+uniform sampler2D surface_detail : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D surface_relief : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform float surface_metres = 8.0;
+uniform float relief_strength : hint_range(0.0,1.0) = 0.6;
 uniform int route_count = 0;
 uniform vec4 routes_a[8];
 uniform vec4 routes_b[8];
@@ -56,13 +60,24 @@ void fragment() {
  dirt=mix(dirt,vec3(0.45,0.46,0.38),pebble*0.28);
  path=max(path,nest_mask*.7);
  ALBEDO=mix(grass,dirt,path);
+ float verge=0.0;
  if(area_count>0){
-  float verge=1.0-smoothstep(-1.0,1.8,walk_margin);
+  verge=1.0-smoothstep(-1.0,1.8,walk_margin);
   vec3 leaf_bed=pow(vec3(.13,.21,.17),vec3(2.2))*(.8+broad*.4);
   float leaf=smoothstep(.77,.9,noise(p*vec2(3.5,8.0)));
   leaf_bed=mix(leaf_bed,pow(vec3(.31,.32,.19),vec3(2.2)),leaf*.3);
   ALBEDO=mix(ALBEDO,leaf_bed,verge*.85);
  }
  if(pool_size>0.0){float mud=1.0-smoothstep(pool_size-.8,pool_size+.8,length(p-pool_center)+noise(p*1.1)*.5);ALBEDO=mix(ALBEDO,vec3(.15,.20,.16)*(0.9+noise(p*2.0)*.2),mud);}
- ROUGHNESS=0.96;
+ // Linear data samples: no source_color conversion on packed controls or encoded world normals.
+ vec2 surface_uv=p/surface_metres;
+ vec4 detail=texture(surface_detail,surface_uv);
+ ALBEDO*=mix(.45+1.0*detail.r,.50+.94*detail.g,path);
+ float litter=detail.b*(.32+.28*path+.40*verge);
+ vec3 leaf_colour=pow(vec3(.47,.37,.19),vec3(2.2))*(.8+.3*detail.g);
+ ALBEDO=mix(ALBEDO,leaf_colour,litter*.85);
+ ROUGHNESS=mix(.85+.10*detail.a,.79+.14*detail.a,path);
+ vec3 authored_normal=texture(surface_relief,surface_uv).rgb*2.0-1.0;
+ vec3 world_normal=normalize(mix(vec3(0,1,0),authored_normal,relief_strength));
+ NORMAL=normalize((VIEW_MATRIX*vec4(world_normal,0.0)).xyz);
 }
