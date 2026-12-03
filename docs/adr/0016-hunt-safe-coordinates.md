@@ -1,0 +1,4 @@
+# 0016 - Shared hunt safe coordinates
+Status: accepted under continuous owner quality delegation,2026-12-03.
+
+Intersect mobile display safe bounds with the physical client window, then map into the root logical canvas_items+expand viewport. Keep desktop full-view and decorative world/FX full-window. Inset hunt UI components consistently; translate viewport input back to Control-local space and cancel held/queued gameplay on geometry changes. Map camera fitting to the same safe rect, derive foot space from actual controls, and include top inset in head reservation. Tracker uses local projection and bottom-centre location label. Coalesced deferred minimum-size layout changes keep result panels bounded after reflow. Preserve node paths, simulation/progression and fixed camera orientation. Synthetic input/projection/render evidence is required; native OS rectangles, touch/thermal/performance and launcher-wide layout remain open.

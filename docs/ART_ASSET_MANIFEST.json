@@ -1,7 +1,7 @@
 {
   "date": "2026-12-03",
   "base_gameplay": "v0.16.1-mf30 / 87385d4",
-  "version": "0.23.0-quality10 / code42",
+  "version": "0.23.1-quality11 / code43",
   "direction": "Jade aether woodland, ivory/gold armor and cyan crystal",
   "tool": "Blender5.0.1 and Godot4.7.2; reviewed GLM motion helper; no paid generation service",
   "entries": [
@@ -161,7 +161,7 @@
     },
     {
       "path": "game/client/ui/hunt_debrief.gd",
-      "sha256": "f06796846b62a76fdfb8bf291ea834552b3f957c9958794abc64e5c72c64751f",
+      "sha256": "e2dedb36db1a400d46a26489d9a527f1f43fa7e705d63fea3d1f23c45bb47044",
       "source": "Original project-authored UI and vector glyphs; existing registered monster portrait renders.",
       "license": "Original project source. See ASSET_LICENSES.md.",
       "technical_checks_passed": true
@@ -444,6 +444,27 @@
       "sha256": "221ad72bf6b76d1e755b0bfa727ec0dab26b377037d8ec6340d9bc258408a971",
       "source": "Reviewed local GLM proposal, coordinator alterations and original project integration",
       "license": "Original AI-assisted vector art; no imported third-party game artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/client/ui/safe_area.gd",
+      "sha256": "18a1825b1cd3c568a7f8568c4f2b2aa5de79d5619e7dd2b26b8b64ed121cac37",
+      "source": "Original project hunt presentation, reviewed local mapping proposal where noted",
+      "license": "Project code, existing art sources unchanged",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/client/camera/hunt_camera.gd",
+      "sha256": "81ec46abd6f59b7e4fe21d47f62c297e6adcdcf00b77a4ca745df268f9853ea2",
+      "source": "Original project hunt presentation, reviewed local mapping proposal where noted",
+      "license": "Project code, existing art sources unchanged",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/client/ui/monster_pointer.gd",
+      "sha256": "85af2590da9e90962df77c16448a4514fc022e0549eec5f6c57b22607f08048d",
+      "source": "Original project hunt presentation, reviewed local mapping proposal where noted",
+      "license": "Project code, existing art sources unchanged",
       "technical_checks_passed": true
     }
   ]

@@ -19,3 +19,6 @@ Compare0.21.1-quality8 to0.21.0-quality7 at the same brightness. Check pupil/eye
 
 ## Emberwing baked surfaces ? POCO acceptance
 On0.22.0-quality9, orbit/move through close and17m approaches, watch scale/wing shimmer during fast flight and headbutt, compare normal/rage/torn-wing cues, and repeat a20-minute hunt/heat session. Record frame times/thermal/touch on the actual POCO. UV seams add vertices and two1024-square maps; desktop compressed/mip inspection does not establish Android residency or FPS. Current native gate remains unrun.
+
+## Hunt usable-screen native gate
+Owner says POCO unavailable now. When available, compare Godot's actual safe rectangle against the physical cutout/system bars in both allowed landscape orientations. Check every button/drag/cancel/late finger-up during rotation or bar changes, settings open/close, long reward report/focus, monster heads/feet and tracking arrows. Record touch, frame time, memory and20-minute heat. Synthetic desktop bands/rectangles do not satisfy this gate. Launcher-wide safe-area validation is separate unfinished scope.

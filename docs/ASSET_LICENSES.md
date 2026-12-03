@@ -84,3 +84,6 @@ Derived game/assets/models/aether/emberwing.glb retains recorded CC0 monster_emb
 
 ### Combat ability glyph family (2026-12-03)
 19 original AI-assisted SVG vector icons under game/assets/ui/abilities. Bounded local gx10-current proposed inner markup; coordinator validated/reviewed and altered shields, blink and margins, then authored the kit mapping and in-game integration. No third-party game artwork, external SVG references, paid asset service or runtime AI. Existing displayed portrait licences/attributions unchanged. See COMBAT_INTERFACE_REPORT.md and GLM_WORKER_LEDGER.md.
+
+### Hunt usable-screen presentation (2026-12-03)
+Project-authored layout/input/camera code using a reviewed bounded local GLM mapping proposal. No new external art, fonts or model sources; existing asset licences stay in force. Synthetic cutout bands are QA-only overlays and are labelled in captures. See HUNT_SAFE_AREA_REPORT.md.
