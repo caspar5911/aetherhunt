@@ -36,6 +36,7 @@ func run() -> void:
  DirAccess.make_dir_recursive_absolute(folder)
  for id in ["hunter","staff","marksman","crusher","bristleback","moss_golem","bogfrog","gloomling","emberwing","sporeling"]:
   if "--bristleback-only" in OS.get_cmdline_user_args() and id!="bristleback":continue
+  if "--hunters-only" in OS.get_cmdline_user_args() and id not in ["hunter","staff","marksman","crusher"]:continue
   var model: Node3D
   if id in ["hunter","staff","marksman","crusher"]:
    var hunter: CharacterBody3D = load("res://client/hunter/hunter.gd").new()
@@ -67,7 +68,9 @@ func run() -> void:
    camera.look_at(Vector3(0,1.5,0))
   else:
    camera.position=Vector3(3.5,2.8,5)
-   camera.look_at(Vector3(0,1.2,0))
+   if id=="staff":camera.size=4.6;camera.look_at(Vector3(0,1.6,0))
+   elif id in ["hunter","crusher"]:camera.size=4.2;camera.look_at(Vector3(0,1.5,0))
+   else:camera.look_at(Vector3(0,1.2,0))
   for i in 6:await process_frame
   await RenderingServer.frame_post_draw
   var result := root.get_texture().get_image().save_png(folder+"/"+id+".png")

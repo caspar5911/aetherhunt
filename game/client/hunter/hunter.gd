@@ -3,7 +3,11 @@ extends CharacterBody3D
 ## guarding; attacks turn it through the simulation), walks in by itself when attack is pressed out of reach
 ## (`approach`, set by the hunt controller; the stick always takes over), dodges, dashes and gets knocked back.
 ## What is allowed (dodges, attacks, guard, being hit) is decided by the combat simulation (`combat`); this node only
-## moves the body and shows it. Greybox: a capsule with a sword and a shield.
+## moves the body and shows it. Role-specific authored motion drives the visible humanoid rig.
+
+const MotionCatalog := preload("res://client/hunter/motion_catalog.gd")
+const MotionPresenter := preload("res://client/hunter/motion_presenter.gd")
+const MOTION_ROLES := {&"vanguard":"sword_and_shield",&"staff":"aether_staff",&"hammer":"crusher",&"gun":"marksman"}
 
 const Steering := preload("res://simulation/steering.gd")
 
@@ -36,6 +40,9 @@ const VIEW := preload("res://client/monster/bristleback_view.gd") # (for the sha
 ## The Marksman carries her own model (CC0 Quaternius "Animated Woman"): the rifle hero.
 const MODEL_PATHS := {"aether/hunter.glb": ["sword_and_shield", "aether_staff", "crusher"], "hunter_marksman.glb": ["marksman"]}
 const MODEL_SCALE := 1.4 # (a little larger than life: it reads better from the high MOBA camera)
+var _motion: RefCounted
+var _authored_weapon := false
+var _motion_role := "sword_and_shield"
 var _model: Node3D
 var _model_player: AnimationPlayer
 var _model_anims := {}
@@ -102,6 +109,8 @@ func on_sim_event(e: Dictionary) -> void:
 		&"shield_absorbed":
 			_flash(Color(0.6, 0.85, 1.0))
 		&"strike":
+			if _motion!=null:
+				_motion.contact(e.move,int(combat.move.get("step",0)),controller.sim.tick if controller else int(e.get("tick",0)),combat)
 			if e.move == &"bulwark_slam":
 				_leap_t = -1.0
 				velocity.x = 0.0
@@ -115,8 +124,9 @@ func on_sim_event(e: Dictionary) -> void:
 		&"perfect_guard", &"perfect_dodge":
 			_flash(Color(1.0, 0.95, 0.6))
 		&"downed":
-			rotation.x = -PI / 2.2
+			rotation.x = 0.0 if _model!=null else -PI / 2.2
 		&"back_to_camp":
+			if _motion!=null:_motion.reset()
 			rotation.x = 0.0
 			global_position = Vector3(e.at.x, 0.2, e.at.y)
 			velocity = Vector3.ZERO
@@ -286,6 +296,9 @@ func _play_swing(move_name: StringName, step: int) -> void:
 
 ## Hit-stop for the hunter's own swing: freezes the swing for a moment (visual only; the simulation keeps running).
 func hit_stop(ms: int) -> void:
+	if _motion!=null:
+		_motion.hit_stop(ms)
+		return
 	if _swing and _swing.is_running():
 		_swing.pause()
 		get_tree().create_timer(ms / 1000.0, true, false, true).timeout.connect(func() -> void:
@@ -316,6 +329,12 @@ func _attach_model() -> void:
 	for file in MODEL_PATHS: # (the Marksman carries her own model)
 		if combat != null and combat.kit.get("geometry") != null and String(combat.kit.id) in MODEL_PATHS[file]:
 			path = "res://assets/models/" + file
+	if combat!=null:
+		_motion_role=MOTION_ROLES.get(combat.kit.get("geometry",&"vanguard"),"sword_and_shield")
+		var candidate: String=MotionCatalog.DATA[_motion_role].path
+		if ResourceLoader.exists(candidate):
+			path=candidate
+			_authored_weapon=true
 	if _model != null or not ResourceLoader.exists(path):
 		return
 	_model = (load(path) as PackedScene).instantiate()
@@ -337,7 +356,8 @@ func _attach_model() -> void:
 			skeleton = n
 		elif n is MeshInstance3D:
 			var mi := n as MeshInstance3D
-			if mi.name == "Sword" and hammer:
+			if mi.name=="Shield" and _authored_weapon:_model_shield=mi
+			if mi.name == "Sword" and hammer and not _authored_weapon:
 				# (the Crusher's hammer: the model's sword becomes a haft with a massive head —
 				# original geometry, no asset needed)
 				var size := mi.mesh.get_aabb().size
@@ -362,7 +382,7 @@ func _attach_model() -> void:
 				head.position = Vector3(0, size.y * 0.55, 0) if long_axis else Vector3(size.x * 0.55, 0, 0)
 				mi.add_child(head)
 				continue
-			if mi.name == "Sword" and staff:
+			if mi.name == "Sword" and staff and not _authored_weapon:
 				var rod := BoxMesh.new()
 				var size := mi.mesh.get_aabb().size
 				var axis := size.max_axis_index()
@@ -393,11 +413,12 @@ func _attach_model() -> void:
 				var base := mi.mesh.surface_get_material(s)
 				if base is StandardMaterial3D:
 					var m: StandardMaterial3D = base.duplicate()
-					if combat != null and combat.kit.get("geometry") == &"gun":
+					if not _authored_weapon and combat != null and combat.kit.get("geometry") == &"gun":
 						var palette := {"Grey":Color("275c68"),"White":Color("dedfd2"),"Brown":Color("263c4b"),"Orange":Color("c9a66b")}
 						if palette.has(base.resource_name):m.albedo_color=palette[base.resource_name]
-					m.roughness = 0.82
-					m.metallic = 0.0
+					if not (_authored_weapon and mi.name in ["Sword","Shield","Rifle"]):
+						m.roughness = 0.82
+						m.metallic = 0.0
 					m.rim_enabled = true
 					m.rim = 0.25
 					m.rim_tint = 0.4
@@ -411,7 +432,7 @@ func _attach_model() -> void:
 			_model_anims[short] = full
 			if short in ["Idle", "Idle_Sword", "Idle_Gun", "Run", "Walk"]:
 				_model_player.get_animation(full).loop_mode = Animation.LOOP_LINEAR
-	if skeleton != null and not staff and (combat == null or bool(combat.kit.get("guard_enabled",true))) and skeleton.find_bone("Wrist.L") >= 0:
+	if _model_shield==null and skeleton != null and not staff and (combat == null or bool(combat.kit.get("guard_enabled",true))) and skeleton.find_bone("Wrist.L") >= 0:
 		var wrist := BoneAttachment3D.new()
 		wrist.bone_name = "Wrist.L"
 		skeleton.add_child(wrist)
@@ -446,7 +467,7 @@ func _attach_model() -> void:
 		jm.emission = Color("286c83")
 		boss.material_override = jm
 		_model_shield.add_child(boss)
-	if skeleton != null and combat != null and combat.kit.get("geometry") == &"gun" and skeleton.find_bone("Wrist.R") >= 0:
+	if not _authored_weapon and skeleton != null and combat != null and combat.kit.get("geometry") == &"gun" and skeleton.find_bone("Wrist.R") >= 0:
 		# (the Marksman's rifle: a CC0 Quaternius Sniper Rifle bolted to the wrist bone)
 		var wrist := BoneAttachment3D.new()
 		wrist.bone_name = "Wrist.R"
@@ -461,9 +482,21 @@ func _attach_model() -> void:
 		gun.position = Vector3(0.02, 0.1, 0.16) / maxf(k, 0.0001)
 		wrist.add_child(gun)
 
+	if _authored_weapon and _model_player!=null and skeleton!=null and combat!=null:
+		_motion=MotionPresenter.new()
+		_motion.setup(_model_player,skeleton,_model_anims,combat.kit,_motion_role,MotionCatalog.DATA[_motion_role])
+		_motion.sync(combat,controller.sim.tick if controller else 0,0.0,Vector3.ZERO,MODEL_SCALE)
+		_model_playing=_motion.playing
+
 
 ## A one-off animation for a move (swing, bash, cast, roll, flinch); locomotion resumes after it.
 func _model_oneshot(move: StringName, step: int) -> void:
+	if _motion!=null:
+		var tick: int=controller.sim.tick if controller else 0
+		if move==&"dodge":_motion.dodge(tick,.18 if combat.kit.has("blink_distance") else dodge_time)
+		elif move==&"hit":_motion.flinch(tick)
+		else:_motion.begin_move(move,step,tick)
+		return
 	if _model_player == null:
 		return
 	var gun: bool = combat != null and combat.kit.get("geometry") in [&"staff", &"gun"]
@@ -495,6 +528,11 @@ func _model_oneshot(move: StringName, step: int) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	if _motion!=null and combat!=null:
+		var local_velocity: Vector3=global_transform.basis.inverse()*Vector3(velocity.x,0,velocity.z)
+		_motion.sync(combat,controller.sim.tick if controller else roundi(_clock*60),delta,local_velocity,MODEL_SCALE,controller!=null and controller.sim.result!=&"")
+		_model_playing=_motion.playing
+		return
 	if _model_player == null or combat == null:
 		return
 	if combat.is_downed():

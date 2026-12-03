@@ -76,3 +76,8 @@ Finished art, large object/monster rosters, shared public town and MMO populatio
 - Authored islands use shared component footprints; real physics and authority agree, visually empty ground remains free. Roaming rejects blocked goals and cached obstacle-aware movement reaches legal destinations around landmarks. View-aware cutaway keeps the hunter visible behind tall scenery.
 - Actual front/rear/whole-map captures and fresh review completed; final full checks/export and APK signature passed. Publication is recorded in FOREST_CRAFT_REPORT.md and STATUS.md.
 - The map remains part of the ongoing quality goal. Next craft priority: hunter/weapon motion and first-hunt presentation, with native POCO testing still pending.
+
+## Q-05 Hunter and weapon motion craft
+- Original role weapons and full-body attack/guard/cast/weapon-ready locomotion, actual contact-tick sampling and visible hit-stop.
+- Actual imported-skeleton/geometry and all-four-kit scene checks pass; review caught and regression-fixed terminal recovery. Final full export/publication is recorded in HUNTER_MOTION_CRAFT_REPORT.md.
+- Further character identity/material artistry, distinct Staff/Marksman chain stages and physical POCO testing remain open.
