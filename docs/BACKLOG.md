@@ -120,3 +120,7 @@ Finished art, large object/monster rosters, shared public town and MMO populatio
 ## Q-13 Moss Golem surfaces
 - Original baked slate fracture/strata/lichen and moss grain, preserving existing crystal/core cues and all source triangle/skin/animation data. Same triangle/surface budget; UV vertices3546 to3812 and shared1024-square albedo/ORM pair.
 - Shared UV-only pipeline retains exact shipped Emberwing output. Source-hash/attribute/crystal/channel/seam/determinism and actual2408-pose/imported-mip/plate/core/regrowth checks pass; fresh review/full build/export passed; v0.24.0-quality12 signed preview published and downloaded checksum verified. See MOSS_GOLEM_SURFACE_REPORT.md. Native POCO/player acceptance and broader art remain open.
+
+## Q-14 Encounter ground presentation
+- Original gold brackets replace raised target torus; full static source warning footprint/boundary, continuous progress, one source-shaped surface and stable cached local mesh. Existing shape/dimension/target/timing/lifecycle contracts preserved; no simulation/authority changes.
+- Actual all-species attacks,38304 transformed vertices/triangle interiors, independent occupancy probes, broken radius, moving targets, cross-heading reuse, cancellation and shader/material checks pass; standard/wide/Mobile/Compatibility renders inspected; fresh review clear. Final full build/export and APK signature passed; preview download verification pending: GROUND_INDICATORS_REPORT.md. Native POCO/player acceptance remain open.

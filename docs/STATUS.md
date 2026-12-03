@@ -1,5 +1,9 @@
 # Status
 
+## Encounter ground indicators (2026-12-03, codex/ground-indicators)
+Original flat segmented gold brackets replace raised yellow torus (2048 to264 triangles). Source-shaped warning boundary/interior/progress now uses one surface and reuses local geometry across movement/heading/tick changes; cross union avoids stacked-arm alpha. Actual source occupancy/38304 transformed vertex/timing/lifecycle/material isolation/broken-radius tests and Mobile/Compatibility standard/wide renders pass. Fresh independent review found no actionable issue; final full checks/export passed (96 units,32 Python checks, all scene/gameplay/network/progression); APK signature verified, publication/download verification pending. See GROUND_INDICATORS_REPORT.md. POCO unavailable; native feel/FPS/heat and broader artistry/player acceptance remain open.
+
+
 ## Moss Golem surface craft (2026-12-03, codex/golem-surfaces)
 Original stone fractures/strata/lichen and moss maps replace flat surfaces, preserving existing crystals,1824 triangles/7 surfaces and all rig/animation/non-UV triangle data. Shared source-preserving baker reproduces Emberwing bytes/pixels; golem UV atlas48.77% occupied/zero overlap,3546 to3812 vertices. Imported2408-pose/mip/material/plate/core/regrowth and existing tier/feedback checks pass; desktop original/derived/posed/wide/core/portrait renders inspected. Fresh independent review completed; final full checks/export passed (96 units/32 Python checks plus scene/gameplay/network/progression). Published [v0.24.0-quality12](https://github.com/caspar5911/aetherhunt/releases/tag/v0.24.0-quality12), sourcebcb39b2, [draft PR18](https://github.com/caspar5911/aetherhunt/pull/18) stacked on PR17. Android0.24.0-quality12/code44 v2/v3 signature and downloaded SHA-256 verified: `fb347910d23132f07cfd745d93aa3723f2c69b6b3a9add8aec57a49149404bf1`. See MOSS_GOLEM_SURFACE_REPORT.md. POCO unavailable now; native touch/FPS/heat and real-player acceptance stay open.
 
