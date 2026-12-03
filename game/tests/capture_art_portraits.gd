@@ -38,6 +38,10 @@ func run() -> void:
   if "--bristleback-only" in OS.get_cmdline_user_args() and id!="bristleback":continue
   if "--hunters-only" in OS.get_cmdline_user_args() and id not in ["hunter","staff","marksman","crusher"]:continue
   if "--monsters-only" in OS.get_cmdline_user_args() and id in ["hunter","staff","marksman","crusher"]:continue
+  var only := ""
+  for arg in OS.get_cmdline_user_args():
+   if arg.begins_with("--only="):only=arg.trim_prefix("--only=")
+  if only!="" and id!=only:continue
   var model: Node3D
   if id in ["hunter","staff","marksman","crusher"]:
    var hunter: CharacterBody3D = load("res://client/hunter/hunter.gd").new()
