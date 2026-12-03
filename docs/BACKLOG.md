@@ -104,5 +104,5 @@ Finished art, large object/monster rosters, shared public town and MMO populatio
 
 ## Q-10 Emberwing authored surfaces
 - Original offline scales/dorsal/wing/scute albedo and varied organic roughness over the recorded model. UV-only unwrap, source-hashed cache and exact remap preserve rig/skin/motion/geometry.
-- Source/vertex/UV/seam/channel/clean-build/mip and1472 imported bone-pose checks pass after reproduced failures. Actual renders, review fixes and final full check/export passed; preview publication pending: EMBERWING_SURFACE_REPORT.md.
+- Source/vertex/UV/seam/channel/clean-build/mip and1472 imported bone-pose checks pass after reproduced failures. Actual renders, review fixes and final full check/export passed; published v0.22.0-quality9 with downloaded APK checksum verified: EMBERWING_SURFACE_REPORT.md.
 - Increased UV seam vertices and two1024-square texture maps are explicit costs; native POCO performance/heat and art acceptance remain unmeasured. Original anatomy and broader world/monster artistry continue.

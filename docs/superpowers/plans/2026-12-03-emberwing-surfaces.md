@@ -7,6 +7,6 @@ Approaches: runtime procedural shader (adds fragment cost and skinned-space issu
 - [x] Bounded local GLM groove helper proposal; review continuous sampling and colour/roughness artwork at real model scale.
 - [x] Test remap preserves every source vertex position/normal/joint/weight and all animation/skin/node bytes; islands have gutters, valid coverage, texture budget, deterministic files. Reproduce known-texture erasure before preserving authored maps.
 - [x] Bake derived aether/emberwing.glb/maps, integrate source material retention, regenerate framing metadata and portraits. Actual engine bone poses/geometry/camera/feedback and standard/wide/animated renders must pass.
-- [ ] Fresh review, full checks/export/signature and downloaded preview verification; update provenance and remaining native/art gates.
+- [x] Fresh review, full checks/export/signature and downloaded preview verification; update provenance and remaining native/art gates.
 
 Review focus: chart seams/mip bleed; roughness channel import; colour-space multiplication; deformed UV continuity; shared source material mutation. Native POCO performance/heat and real-player art acceptance remain open.
