@@ -10,7 +10,10 @@ var hunter: Node3D
 var monster_view: Node3D
 var flash_rect: ColorRect
 var sound: Node # (client/fx/sound.gd, set by the hunt scene: play(name) fires one of the bank's sounds)
-var _shake := 0.0
+const ShakeEnvelope := preload("res://client/fx/shake_envelope.gd")
+var _shake_state := ShakeEnvelope.new()
+var reduce_flashes := false
+var _flash_tween: Tween
 
 
 func _sfx(name: String) -> void:
@@ -116,14 +119,42 @@ func on_sim_event(e: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
-	if camera and _shake > 0.0 and shake_strength > 0.0:
-		var s := _shake * shake_strength
-		camera.h_offset = randf_range(-s, s) * 0.5
-		camera.v_offset = randf_range(-s, s) * 0.5
-		_shake = maxf(0.0, _shake - delta * 3.0)
-	elif camera:
-		camera.h_offset = 0.0
-		camera.v_offset = 0.0
+	var offset: Vector2=_shake_state.step(delta,shake_strength)
+	if is_instance_valid(camera):
+		camera.h_offset=offset.x
+		camera.v_offset=offset.y
+	if reduce_flashes and is_instance_valid(flash_rect) and flash_rect.color.a>0.0:
+		_clear_flash()
+
+
+func configure_feedback(strength: float, reduced: bool) -> void:
+	shake_strength=clampf(strength,0.0,1.0) if is_finite(strength) else 0.0
+	reduce_flashes=reduced
+	if shake_strength<=0.0:
+		_shake_state.reset()
+		_clear_camera()
+	if reduce_flashes:_clear_flash()
+
+
+func _clear_camera() -> void:
+	if is_instance_valid(camera):
+		camera.h_offset=0.0
+		camera.v_offset=0.0
+
+
+func _clear_flash() -> void:
+	if _flash_tween!=null and _flash_tween.is_valid():_flash_tween.kill()
+	if is_instance_valid(flash_rect):flash_rect.color=Color(0,0,0,0)
+
+
+func reset_feedback() -> void:
+	_shake_state.reset()
+	_clear_camera()
+	_clear_flash()
+
+
+func _exit_tree() -> void:
+	reset_feedback()
 
 
 ## A gold ring that sweeps out over the slam's area and fades.
@@ -149,7 +180,7 @@ func _shockwave(at: Vector3, radius: float) -> void:
 
 
 func _add_shake(amount: float) -> void:
-	_shake = minf(0.35, _shake + amount) # (capped: a big slam shakes, it never jars)
+	if shake_strength>0.0:_shake_state.add_impact(amount*2.0)
 
 
 func _number(at: Vector3, value: int, colour: Color, big: bool) -> void:
@@ -275,12 +306,13 @@ func _meteor(at: Vector3, delay: float, radius: float) -> void:
 		_sfx("ult"))
 
 
-func _edge_flash(c: Color) -> void:
-	if flash_rect == null:
-		return
-	flash_rect.color = c
-	var tw := flash_rect.create_tween()
-	tw.tween_property(flash_rect, ^"color:a", 0.0, 0.3)
+func _edge_flash(c: Color, duration: float=0.3) -> void:
+	if not is_instance_valid(flash_rect):return
+	_clear_flash()
+	if reduce_flashes:return
+	flash_rect.color=c
+	_flash_tween=flash_rect.create_tween()
+	_flash_tween.tween_property(flash_rect,^"color:a",0.0,duration)
 
 
 ## Brief original crescent trail. Presentation only; no extra damage or simulation delay.

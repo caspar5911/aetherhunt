@@ -146,6 +146,10 @@ func _ready() -> void:
 	flash.color = Color(1, 0, 0, 0)
 	ui.add_child(flash)
 	fx.flash_rect = flash
+	var preferences := get_node_or_null("/root/PlayerPreferences")
+	if preferences!=null:
+		_on_player_preferences_changed(preferences.values)
+		preferences.changed.connect(_on_player_preferences_changed)
 	touch = TouchControls.new()
 	touch.name = "TouchControls"
 	touch.readiness = _readiness
@@ -183,6 +187,22 @@ func _ready() -> void:
 	touch.excluded_rects.append(Rect2(back.position,back.custom_minimum_size))
 	back.pressed.connect(return_to_selection)
 	ui.add_child(back)
+	var settings_panel := preload("res://client/ui/player_settings.gd").new()
+	settings_panel.name="PlayerSettingsPanel"
+	settings_panel.pause_game=true
+	settings_panel.z_index=100
+	ui.add_child(settings_panel)
+	var settings := Button.new()
+	settings.name="PlayerSettingsButton"
+	settings.text="Settings"
+	settings.theme=preload("res://client/ui/theme_kit.gd").make()
+	settings.position=Vector2(144,104)
+	settings.custom_minimum_size=Vector2(120,48)
+	touch.excluded_rects.append(Rect2(settings.position,settings.custom_minimum_size))
+	settings.pressed.connect(func() -> void:
+		fx.reset_feedback()
+		settings_panel.open_panel())
+	ui.add_child(settings)
 	loot = preload("res://client/fx/loot_drops.gd").new()
 	loot.name = "Loot"
 	loot.hunter = hunter
@@ -220,10 +240,7 @@ func _on_sim_event(e: Dictionary) -> void:
 		Controls.release_all()
 	if e.type == &"monster_dead":
 		# (the kill flash: a quick gold pulse when the monster falls — the payoff beat)
-		if fx.flash_rect != null:
-			fx.flash_rect.color = Color(1.0, 0.85, 0.35, 0.4)
-			var tw := create_tween()
-			tw.tween_property(fx.flash_rect, "color:a", 0.0, 0.5)
+		fx._edge_flash(Color(1.0,0.85,0.35,0.4),0.5)
 	if e.type == &"hunt_over" and sound != null:
 		sound.play("won" if e.get("result", &"") == &"won" else "lost", 0.0)
 
@@ -345,3 +362,7 @@ func _make_target_ring() -> MeshInstance3D:
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ring.material_override = m
 	return ring
+
+
+func _on_player_preferences_changed(values: Dictionary) -> void:
+	if is_instance_valid(fx):fx.configure_feedback(float(values.shake),bool(values.reduce_flashes))

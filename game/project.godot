@@ -15,6 +15,7 @@ config/icon="res://icon.svg"
 
 Controls="*res://client/input/controls.gd"
 SoundBank="*res://client/fx/sound.gd"
+PlayerPreferences="*res://client/settings/player_preferences.gd"
 
 [display]
 
