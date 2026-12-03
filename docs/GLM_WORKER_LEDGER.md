@@ -53,3 +53,7 @@ No valuation or commercial success is claimed. Quality acceptance remains govern
 ## 20261203-emberwing-patterns
 - Actual gx10-current proposal request:161 prompt/1567 completion tokens (419 reasoning),38.54s through existing OpenCode provider config. No endpoint/config change.
 - Proposed groove helper returned0.4787/0.0 for its own expected<0.02/>0.85 samples. Rejected. Coordinator takeover produced continuous nearest-cell field, genuine failing-stub groove tests, UV-only/baked artwork, source-preserving integration and acceptance. Raw proposal/metadata stay in private worker storage; no automatic application or runtime AI.
+
+## 20261203-ability-glyphs
+- Actual gx10-current19-icon SVG proposal:320 prompt/1662 completion tokens (13 reasoning),34.66s, through existing OpenCode provider settings.
+- Coordinator validated allowed elements/attributes, inspected rasterized/in-game art, changed shield interiors/blink/margins, wrote semantic mapping, font wrapping, HUD/status work and all acceptance. Raw worker context/proposal stays private. No automatic application, endpoint/config changes or runtime AI.

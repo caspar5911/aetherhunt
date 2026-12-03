@@ -1,7 +1,7 @@
 {
   "date": "2026-12-03",
   "base_gameplay": "v0.16.1-mf30 / 87385d4",
-  "version": "0.22.0-quality9 / code41",
+  "version": "0.23.0-quality10 / code42",
   "direction": "Jade aether woodland, ivory/gold armor and cyan crystal",
   "tool": "Blender5.0.1 and Godot4.7.2; reviewed GLM motion helper; no paid generation service",
   "entries": [
@@ -311,6 +311,139 @@
       "sha256": "77e2a36da64e779e92675dbaa7d9da7c3bc81d32f4131c8ec4c58447b4000a18",
       "source": "Pinned mipmapped high-quality VRAM import settings for original baked Emberwing artwork",
       "license": "Project import configuration",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/ui/abilities/arc_bolt.svg",
+      "sha256": "5fd37e0c3a0331c3c623019e25267571e1e157fcb63d5aac260c8b4a43d46a61",
+      "source": "Reviewed local GLM proposal, coordinator alterations and original project integration",
+      "license": "Original AI-assisted vector art; no imported third-party game artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/ui/abilities/blade.svg",
+      "sha256": "216b63e9a7bd69fd6a41f3af28296ca146593b04ef4991773fa3be590ea4eaf1",
+      "source": "Reviewed local GLM proposal, coordinator alterations and original project integration",
+      "license": "Original AI-assisted vector art; no imported third-party game artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/ui/abilities/blink.svg",
+      "sha256": "538334fc3a41bd69491e36b708a63cf3907ee58a07bee3488da3f863d190288e",
+      "source": "Reviewed local GLM proposal, coordinator alterations and original project integration",
+      "license": "Original AI-assisted vector art; no imported third-party game artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/ui/abilities/bolt.svg",
+      "sha256": "650fce487766dec9b9ff90570ad899d71d133f243f4fc9fd02239f6043d668bb",
+      "source": "Reviewed local GLM proposal, coordinator alterations and original project integration",
+      "license": "Original AI-assisted vector art; no imported third-party game artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/ui/abilities/bulwark.svg",
+      "sha256": "99d2b9f3ea212d51205a748a1f163a53431e9ff4dcc2240efc6b09b923aa858f",
+      "source": "Reviewed local GLM proposal, coordinator alterations and original project integration",
+      "license": "Original AI-assisted vector art; no imported third-party game artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/ui/abilities/cleave.svg",
+      "sha256": "f3963d51d231c0b42ccdea9353da1eeba1052fc9c2a95fcdbd7d184eb1a0fe5c",
+      "source": "Reviewed local GLM proposal, coordinator alterations and original project integration",
+      "license": "Original AI-assisted vector art; no imported third-party game artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/ui/abilities/frost_field.svg",
+      "sha256": "16af8a78ea687cfb224b29eaed4a0950ee917b3b9f035365e23c23a2c129ae10",
+      "source": "Reviewed local GLM proposal, coordinator alterations and original project integration",
+      "license": "Original AI-assisted vector art; no imported third-party game artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/ui/abilities/guard.svg",
+      "sha256": "0c208ca69743480dcc4cc1b68bb21da89c9092294a58b938b330da381ea6e65e",
+      "source": "Reviewed local GLM proposal, coordinator alterations and original project integration",
+      "license": "Original AI-assisted vector art; no imported third-party game artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/ui/abilities/hammer.svg",
+      "sha256": "87908ebc9c1c5a00f3dad435d61d5eac7b7a0b0e7786b42732219558d27b2808",
+      "source": "Reviewed local GLM proposal, coordinator alterations and original project integration",
+      "license": "Original AI-assisted vector art; no imported third-party game artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/ui/abilities/implosion.svg",
+      "sha256": "c81edcee12acc118ad7b3211ea77e291efcbaf8f4906146f7a7cbc1eefefe635",
+      "source": "Reviewed local GLM proposal, coordinator alterations and original project integration",
+      "license": "Original AI-assisted vector art; no imported third-party game artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/ui/abilities/longshot.svg",
+      "sha256": "470e665ead6b6925a92ac28a9fdbb4795462267a3dadb47ab2766f0d1cc29e5b",
+      "source": "Reviewed local GLM proposal, coordinator alterations and original project integration",
+      "license": "Original AI-assisted vector art; no imported third-party game artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/ui/abilities/meteor.svg",
+      "sha256": "7df2718bb54cc28e495bc846464fe53b4334bea548f7a63b0648e49d2777ea93",
+      "source": "Reviewed local GLM proposal, coordinator alterations and original project integration",
+      "license": "Original AI-assisted vector art; no imported third-party game artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/ui/abilities/piercing_round.svg",
+      "sha256": "bd6432560a22a6e9b7cc3cc622b78a89462c22c5154f08ec53e3f8a319d5ef16",
+      "source": "Reviewed local GLM proposal, coordinator alterations and original project integration",
+      "license": "Original AI-assisted vector art; no imported third-party game artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/ui/abilities/quake.svg",
+      "sha256": "93bd514f776843472cf2654a7abc7299d1c8e3eadfc400e9953d11c2978f801e",
+      "source": "Reviewed local GLM proposal, coordinator alterations and original project integration",
+      "license": "Original AI-assisted vector art; no imported third-party game artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/ui/abilities/rifle.svg",
+      "sha256": "8a93dd0e6ae4a4409ae382ef7c5ac5d9628e1d4905ba3ba071a00aeb9ba68e9c",
+      "source": "Reviewed local GLM proposal, coordinator alterations and original project integration",
+      "license": "Original AI-assisted vector art; no imported third-party game artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/ui/abilities/roll.svg",
+      "sha256": "b2a1f20a2f0050f2dac7344879679ecdb017943392b64475a59f43ffc24bc8ec",
+      "source": "Reviewed local GLM proposal, coordinator alterations and original project integration",
+      "license": "Original AI-assisted vector art; no imported third-party game artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/ui/abilities/shield_dash.svg",
+      "sha256": "821e53c0d24b65d3694391c88aee8b5300d5dfcd631ff9e64d44e421cac73534",
+      "source": "Reviewed local GLM proposal, coordinator alterations and original project integration",
+      "license": "Original AI-assisted vector art; no imported third-party game artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/ui/abilities/starfall.svg",
+      "sha256": "30d279c6ceee14193ed23366715194614685470081ad37e6faee19bf0ac67c43",
+      "source": "Reviewed local GLM proposal, coordinator alterations and original project integration",
+      "license": "Original AI-assisted vector art; no imported third-party game artwork",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/ui/abilities/vault.svg",
+      "sha256": "221ad72bf6b76d1e755b0bfa727ec0dab26b377037d8ec6340d9bc258408a971",
+      "source": "Reviewed local GLM proposal, coordinator alterations and original project integration",
+      "license": "Original AI-assisted vector art; no imported third-party game artwork",
       "technical_checks_passed": true
     }
   ]

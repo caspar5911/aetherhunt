@@ -16,15 +16,16 @@ func run() -> void:
   if not main.monster_view._quadruped:main.monster_view._player.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
   await process_frame;await process_frame
   main.camera._place(1)
-  var states := {};var maximum_leap := 0.0;var minimum_head_y := INF
-  for frame in 420:
+  var states := {};var maximum_leap := 0.0;var minimum_head_y := INF;var minimum_returning_y := INF
+  for frame in 540:
    await process_frame
+   if frame==420:main.coach.done=true;main.coach.hide()
    var angle := frame/60.0
    var pos := Vector2(cos(angle),sin(angle))*5.5
    var facing: Vector2=(sim.monster.pos-pos).normalized()
    var actions: Array=[]
    if frame==0:actions.append(&"attack")
-   if frame==120:sim.hunters[1].gain_aether(100);sim.hunters[1].ult_target=sim.monster.pos;actions.append(&"ultimate")
+   if frame in [120,450]:sim.hunters[1].gain_aether(100);sim.hunters[1].ult_target=sim.monster.pos;actions.append(&"ultimate")
    if frame in [240,330]:actions.append(&"dodge")
    for event in sim.step({1:{pos=pos,facing=facing,actions=actions,guard=false,attack_held=frame<70 or frame>210}}):main._on_sim_event(event)
    main.hunter.global_position=Vector3(sim.hunters[1].pos.x,0,sim.hunters[1].pos.y)
@@ -40,7 +41,8 @@ func run() -> void:
     if actor==main.monster_view and main.camera.target_weight<.999:continue # distant tracking intentionally gives way to the pointer
     for point in actor.get_head_framing_points():
      var at: Vector2=main.camera.unproject_position(point)/screen
-     minimum_head_y=minf(minimum_head_y,at.y)
+     if frame<420:minimum_head_y=minf(minimum_head_y,at.y)
+     else:minimum_returning_y=minf(minimum_returning_y,at.y)
      check(at.y*screen.y>=main.camera.hud_top_clearance-4.1,species+" moving head clears visible coach and progress dots")
      check(not main.camera.is_position_behind(point) and Rect2(.015,.082,.97,.90).has_point(at),species+" smoothed head at frame="+str(frame)+" weight="+str(main.camera.target_weight)+": "+str(at))
    var foot: Vector2=main.camera.unproject_position(main.hunter.global_position)
@@ -50,7 +52,7 @@ func run() -> void:
     check(foot.distance_to(button[0])>float(button[1])+8,species+" moving hunter feet stay clear of skill buttons")
   check(states.has("windup") and states.has("active"),species+" transient test actually contains monster attacks")
   check(maximum_leap>2,species+" transient test actually contains a hunter leap")
-  print("CAMERA_MOTION ",species," head_min_y=",minimum_head_y," leap=",maximum_leap," states=",states.keys())
+  print("CAMERA_MOTION ",species," head_min_y=",minimum_head_y," returning_min_y=",minimum_returning_y," leap=",maximum_leap," states=",states.keys())
   main.queue_free();await process_frame
  print("Combat camera motion: ",failed," failed")
  quit(1 if failed else 0)

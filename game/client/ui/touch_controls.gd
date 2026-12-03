@@ -8,6 +8,8 @@ extends Control
 ## Multi-touch: each finger is tracked by its index, so moving, attacking and aiming at once works.
 ## With `emulate_touch_from_mouse` on, a desktop mouse drives it too (for testing).
 
+const Glyphs := preload("res://client/ui/ability_glyphs.gd")
+
 const LEFT_ZONE := 0.5 # (a touch on the left half that misses every button starts the joystick)
 ## A skill dragged less than this many pixels is a tap: assisted aim. Scaled with the screen (about 3% of the
 ## short edge, clamped) so it feels the same on every device (feel study docs/FEEL_STUDY.md 2.3).
@@ -224,7 +226,7 @@ func _draw() -> void:
 		draw_circle(c, rad, Color("102b36") if not held else Color("245968"))
 		draw_circle(c + Vector2(0, -rad * 0.08), rad * 0.88, Color("1d404b"))
 		draw_arc(c, rad - 6, PI * 1.1, PI * 1.9, 32, Color(0.5, 0.8, 0.8, 0.28), 2.0, true)
-		_skill_icon(action, c + Vector2(0, -rad * 0.13), rad * 0.43, accent)
+		_skill_icon(action, c + Vector2(0, -rad * 0.22), rad * 0.43, accent)
 
 		if not locked and ready < 1.0:
 			# (cooling down: a dark cover and a progress ring)
@@ -242,10 +244,13 @@ func _draw() -> void:
 			var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 160.0)
 			draw_arc(c, rad + 5.0 + pulse * 4.0, 0.0, TAU, 48, Color(1, 0.82, 0.3, 0.5 + 0.4 * pulse), 5.0, true)
 		var label: String = label_for(action)
-		var fs := int(rad * (0.24 if label.length() > 9 else 0.28))
-		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
-		draw_string(font, c + Vector2(-w / 2.0, rad * 0.66), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
-			Color(1, 1, 1, 0.35 if locked else 1.0))
+		var fs := clampi(int(rad*.28),14,22)
+		var lines := Glyphs.label_lines(font,label,fs,rad*1.65)
+		var baseline := rad*(.72 if lines.size()==1 else .50)
+		for line in lines:
+			var w := font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x
+			draw_string(font,c+Vector2(-w*.5,baseline),line,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,Color(1,1,1,.35 if locked else 1))
+			baseline+=fs*1.02
 	if _aim_finger >= 0:
 		_draw_aim(font)
 
@@ -320,28 +325,6 @@ func _process(_delta: float) -> void:
 		queue_redraw()
 
 
-## Original geometric ability artwork; labels and input hit targets remain independent.
-func _skill_icon(action: StringName, c: Vector2, s: float, color: Color) -> void:
-	match action:
-		&"attack", &"skill_1":
-			var blade := PackedVector2Array([Vector2(-.12,.5), Vector2(.0,-.8), Vector2(.22,-1.0), Vector2(.26,-.72), Vector2(.12,.5)])
-			for i in blade.size(): blade[i] = c + blade[i].rotated(0.6) * s
-			draw_colored_polygon(blade, color)
-			draw_line(c+Vector2(-.48,.25)*s,c+Vector2(.12,.65)*s,color,4.0,true)
-			if action == &"skill_1": draw_arc(c,s*.9,-PI*.9,-PI*.15,24,color,3.0,true)
-		&"guard":
-			var shape := PackedVector2Array([Vector2(-.65,-.65),Vector2(.65,-.65),Vector2(.55,.25),Vector2(0,.85),Vector2(-.55,.25)])
-			for i in shape.size():shape[i]=c+shape[i]*s
-			draw_polyline(PackedVector2Array([shape[0],shape[1],shape[2],shape[3],shape[4],shape[0]]),color,3.0,true)
-			draw_line(c+Vector2(0,-.4)*s,c+Vector2(0,.45)*s,color,3.0,true)
-		&"skill_2", &"dodge":
-			for i in 2:
-				var x := (-.35+float(i)*.65)*s
-				draw_polyline(PackedVector2Array([c+Vector2(x-.25*s,-.65*s),c+Vector2(x+.25*s,0),c+Vector2(x-.25*s,.65*s)]),color,4.0,true)
-		&"ultimate":
-			var star := PackedVector2Array()
-			for i in 8:
-				var a := float(i)*PI/4.0-PI/2.0
-				star.append(c+Vector2(cos(a),sin(a))*s*(1.0 if i%2==0 else .35))
-			draw_colored_polygon(star,color)
-			draw_arc(c,s*1.18,0,TAU,32,color,2.0,true)
+## The visual family follows the actual kit; hit targets and gestures remain independent.
+func _skill_icon(action: StringName,c: Vector2,s: float,color: Color) -> void:
+	draw_texture_rect(Glyphs.texture_for(kit,action),Rect2(c-Vector2.ONE*s,Vector2.ONE*s*2),false,color)
