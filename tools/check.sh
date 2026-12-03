@@ -27,12 +27,12 @@ checked_godot() {
 }
 echo "== import"
 checked_godot import --headless --path game --import
-for suite in run_tests smoke p1_regressions content_contracts network_authority playable_content progression_loop progression_navigation open_world art_contracts player_settings_scene bristleback_craft forest_craft forest_navigation hunter_motion_assets hunter_motion_scene hunt_debrief hunt_debrief_layout; do
+for suite in run_tests smoke p1_regressions content_contracts network_authority playable_content progression_loop progression_navigation open_world art_contracts player_settings_scene bristleback_craft forest_craft forest_navigation hunter_motion_assets hunter_motion_scene hunter_equipment hunt_debrief hunt_debrief_layout; do
   echo "== ${suite}"
   checked_godot "$suite" --headless --fixed-fps 60 --path game -s "res://tests/${suite}.gd"
 done
 echo "== quadruped trajectory and IK geometry"
-python3 -m unittest discover -s tools/art -p test_quadruped_motion.py
+python3 -m unittest discover -s tools/art -p "test_*.py"
 echo "== bot playtest (careless must lose, skilled must win)"
 checked_godot bot_hunt --headless --fixed-fps 60 --path game -s res://tests/bot_hunt.gd -- "seeds=${BOT_SEEDS:-7}"
 echo "== bot playtest in the open forest (careless must lose, skilled must win within 6 min)"

@@ -26,5 +26,12 @@ jobs:
           python3 -c "import zipfile; zipfile.ZipFile('${zip}').extractall('.')"
           chmod +x "Godot_v${GODOT_VERSION}_linux.x86_64"
           echo "GODOT=$PWD/Godot_v${GODOT_VERSION}_linux.x86_64" >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: tools/art/requirements.txt
+      - name: Install pinned image QA dependency
+        run: python -m pip install -r tools/art/requirements.txt
       - name: Import, combat and playable regressions, bots and real-process co-op checks
         run: tools/check.sh

@@ -36,3 +36,7 @@ No valuation or commercial success is claimed. Quality acceptance remains govern
 ## Hunt debrief
 - `20261203-debrief-rows`: `gx10-current`, 6.48s, 214 prompt / 301 completion tokens (5 reasoning). Bounded pure reward-row formatter, no IO/mutation. Coordinator reviewed source; three failing stub checks became green for type/count filtering, deterministic order and unchanged input.
 - Coordinator owns UI, actual-save reporting/navigation and early-departure carve safety, all-six-species upgrade fix, scene/layout/render verification and review remediation. Endpoint/model configuration remains unchanged.
+
+## Hunter equipment craft
+- `20261203-garment-weights`: gx10-current, 5.50s, 209 prompt / 266 completion tokens (5 reasoning). Pure smooth torso/thigh partition with finite/type/bounds guards. Coordinator reviewed source and ran four failing-stub/green tests for anchored seam/hem, partition/monotonicity, smooth endpoint derivative and invalid geometry.
+- Coordinator authored geometry, atlas and runtime integration; inspected/corrected shoulder and belt fit, rejected a pose-changing export shortcut and rebuilt from original source. All 11,760 sampled transforms match exactly. Fresh reviewer independently confirmed those artifacts/logs and found no residual Important issue. Endpoint/config unchanged.
