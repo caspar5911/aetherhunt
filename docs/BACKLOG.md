@@ -116,3 +116,7 @@ Finished art, large object/monster rosters, shared public town and MMO populatio
 - Pure physical window/safe-area mapping, mobile adapter and shared hunt bounds; transformed touches/aim/cancel and geometry-change gameplay reset, matching camera/head/foot/pointer regions.
 - Forest caption separated from part row; modal content reflow settles within usable area. New mapping/input/4320-tick posed camera/modal tests pass after reproduced failures; independent review complete.
 - Published v0.23.1-quality11 with full check/export, signature and downloaded APK checksum verified: HUNT_SAFE_AREA_REPORT.md. POCO unavailable now; native boundary/feel/performance/heat, launcher-wide safe layout and broader original craft remain open.
+
+## Q-13 Moss Golem surfaces
+- Original baked slate fracture/strata/lichen and moss grain, preserving existing crystal/core cues and all source triangle/skin/animation data. Same triangle/surface budget; UV vertices3546 to3812 and shared1024-square albedo/ORM pair.
+- Shared UV-only pipeline retains exact shipped Emberwing output. Source-hash/attribute/crystal/channel/seam/determinism and actual2408-pose/imported-mip/plate/core/regrowth checks pass; fresh review/full build/export passed; signed preview verification pending. See MOSS_GOLEM_SURFACE_REPORT.md. Native POCO/player acceptance and broader art remain open.

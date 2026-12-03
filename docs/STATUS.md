@@ -1,5 +1,9 @@
 # Status
 
+## Moss Golem surface craft (2026-12-03, codex/golem-surfaces)
+Original stone fractures/strata/lichen and moss maps replace flat surfaces, preserving existing crystals,1824 triangles/7 surfaces and all rig/animation/non-UV triangle data. Shared source-preserving baker reproduces Emberwing bytes/pixels; golem UV atlas48.77% occupied/zero overlap,3546 to3812 vertices. Imported2408-pose/mip/material/plate/core/regrowth and existing tier/feedback checks pass; desktop original/derived/posed/wide/core/portrait renders inspected. Fresh independent review completed; final full checks/export passed (96 units/32 Python checks plus scene/gameplay/network/progression). Signed preview publication/download verification pending. See MOSS_GOLEM_SURFACE_REPORT.md. POCO unavailable now; native touch/FPS/heat and real-player acceptance stay open.
+
+
 ## Hunt usable-screen layout (2026-12-03, codex/hunt-safe-area)
 Shared mobile safe viewport for hunt HUD/touch/coach/tracker/settings with transformed touch ownership, change-reset and matching camera/head/foot regions. Fixed forest-caption overlap and reproduced/fixed modal layout settling. Scaled/origin/input/4320-tick cutout camera/modal checks and independent review pass; actual standard/wide/modal/offscreen renders and final full checks/export pass (96 units,20 Python checks plus scene/gameplay/network/progression). Published [v0.23.1-quality11](https://github.com/caspar5911/aetherhunt/releases/tag/v0.23.1-quality11), source5dd8484, [draft PR17](https://github.com/caspar5911/aetherhunt/pull/17) stacked on PR16. Android0.23.1-quality11/code43 signature verified; downloaded SHA-256 matched `e4e10c6305a3dfc163d5220a0b352768463446d5145bbbf2ac7eed2cfb281c5a`. See HUNT_SAFE_AREA_REPORT.md. Owner says POCO unavailable now; native OS/touch/FPS/heat and real-player acceptance remain open.
 

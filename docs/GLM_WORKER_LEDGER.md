@@ -61,3 +61,7 @@ No valuation or commercial success is claimed. Quality acceptance remains govern
 ## 20261203-safe-viewport
 - Actual gx10-current mapping proposal:204 prompt/735 completion tokens (154 reasoning),16.47s, through the existing provider config.
 - Coordinator implemented/reviewed clipping, physical origin and logical scale; added finite/invalid guards and corrected its impossible zero-logical-width example. Coordinator owns mobile adapter, input/camera/modal integration, tests and release. No automatic application, serving/model config change or runtime AI. Raw context/proposal stays private.
+
+## 20261203-golem-noise
+- Actual gx10-current deterministic 3D value-noise proposal:172 prompt/1642 completion tokens (6 reasoning),35.91s through existing provider settings.
+- Coordinator reviewed and tested bounds/negative lattice continuity/seed variation, accepted the pure offline helper, and authored stone fractures, strata/lichen, moss palette, UV-only/source-preserving bake and runtime integration. Raw proposal/metadata stay private. No endpoint/config change or runtime AI.

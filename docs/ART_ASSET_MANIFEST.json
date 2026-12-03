@@ -1,7 +1,7 @@
 {
   "date": "2026-12-03",
   "base_gameplay": "v0.16.1-mf30 / 87385d4",
-  "version": "0.23.1-quality11 / code43",
+  "version": "0.24.0-quality12 / code44",
   "direction": "Jade aether woodland, ivory/gold armor and cyan crystal",
   "tool": "Blender5.0.1 and Godot4.7.2; reviewed GLM motion helper; no paid generation service",
   "entries": [
@@ -77,7 +77,7 @@
     },
     {
       "path": "game/assets/ui/portraits/moss_golem.png",
-      "sha256": "c733570e28144244b414f51f579996795bdd06fcce4968fae694603f8da63ee2",
+      "sha256": "0071e91936556f8ecf3a09a5fe9ec69688a31747a593b115e14881ad2fd6d684",
       "source": "game/tests/capture_art_portraits.gd",
       "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
       "technical_checks_passed": true
@@ -238,7 +238,7 @@
     },
     {
       "path": "game/client/camera/monster_framing.gd",
-      "sha256": "afc303725e2eb1f9d49c6cbfee99c53babf4b84818f3b3188143039d3cbc8210",
+      "sha256": "b9f339d310e68a46a6ac772ade516d5f3ca48d0c48cbeafee26aa6fea1bc9d01",
       "source": "Original project framing metadata/render layout; see COMBAT_FRAMING_REPORT.md",
       "license": "Original project source/derived bounds; existing source model licences retained.",
       "technical_checks_passed": true
@@ -266,7 +266,7 @@
     },
     {
       "path": "game/client/monster/bristleback_view.gd",
-      "sha256": "04cd972484b501ca5f2843eb498d7ba856997fa2c9c96c65aa3daa67c869eb99",
+      "sha256": "bd2610ccfc58b467e1e09816a87baa028ac6142aa976f4a47c72c13782e1e45d",
       "source": "Project-authored runtime presentation; bounded reviewed local GLM palette proposal",
       "license": "Original project code/palette; underlying recorded model licences unchanged.",
       "technical_checks_passed": true
@@ -466,6 +466,34 @@
       "source": "Original project hunt presentation, reviewed local mapping proposal where noted",
       "license": "Project code, existing art sources unchanged",
       "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/models/aether/moss_golem_surfaced.glb",
+      "source": "Original project-authored Golem baked surfaces; tools/art/unwrap_moss_golem.py and build_moss_golem_surfaces.py",
+      "license": "Source rig/animation portions CC0; project-authored geometry/surfaces. See ASSET_LICENSES.md.",
+      "technical_checks_passed": true,
+      "sha256": "9f1a290aa290b7c88dd59f486ff02d3d5e4520acb0fa465f71db00b4c088bad2"
+    },
+    {
+      "path": "game/assets/textures/monsters/moss_golem_albedo.png",
+      "source": "Original project-authored Golem baked surfaces; tools/art/unwrap_moss_golem.py and build_moss_golem_surfaces.py",
+      "license": "Source rig/animation portions CC0; project-authored geometry/surfaces. See ASSET_LICENSES.md.",
+      "technical_checks_passed": true,
+      "sha256": "1b2b287a544ae5ca53365ad26581fdba6a5e5429dd80a334b1bc2bf36193e171"
+    },
+    {
+      "path": "game/assets/textures/monsters/moss_golem_orm.png",
+      "source": "Original project-authored Golem baked surfaces; tools/art/unwrap_moss_golem.py and build_moss_golem_surfaces.py",
+      "license": "Source rig/animation portions CC0; project-authored geometry/surfaces. See ASSET_LICENSES.md.",
+      "technical_checks_passed": true,
+      "sha256": "11a119397a84cdca9ad326ff55902643af15e761f65122264c2b190550ba4d0b"
+    },
+    {
+      "path": "tools/art/data/moss_golem_uv.json",
+      "source": "Original project-authored Golem baked surfaces; tools/art/unwrap_moss_golem.py and build_moss_golem_surfaces.py",
+      "license": "Source rig/animation portions CC0; project-authored geometry/surfaces. See ASSET_LICENSES.md.",
+      "technical_checks_passed": true,
+      "sha256": "9a33a0061b8ac8aca8bb57d478847d243e9b7ae68bb1ba3cb8c72ae44f6255ba"
     }
   ]
 }
