@@ -52,3 +52,6 @@ Procedural FastNoiseLite/Gradient ground materials, instanced grass blades/flowe
 - Portraits: `game/assets/ui/portraits/*.png`, rendered from actual shipped models/weapon appearance by `game/tests/capture_art_portraits.gd`, with transparent backgrounds. Same provenance as source models.
 - Terrain shader, procedural forest props, skill symbols and combat trails: original source in `game/client/art`, `client/ui/touch_controls.gd`, and `client/fx/combat_fx.gd`. No paid service, image-generation API or external reference artwork was used.
 - Exact output hashes and generation sources: `ART_ASSET_MANIFEST.json`.
+
+## Quality milestone development tools (2026-12-03)
+The owner's locally hosted GLM (`gx10-current`) supplied preferences-store and shake-envelope source proposals and a bounded independent review. Coordinator reviewed, corrected and integrated the code, with failures reproduced before fixes. No generated bitmap/model/audio assets, runtime AI, new downloaded assets or third-party runtime dependencies were added in this milestone. Private prompts/configuration are not included in the repository. See GLM_WORKER_LEDGER.md for actual contributions and limits.

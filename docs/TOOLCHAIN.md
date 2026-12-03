@@ -88,3 +88,10 @@ godot --headless --path game -s res://tests/art_contracts.gd
 ```
 The Blender pipeline keys glTF's unanimated joint channels before export, preserving their static poses alongside inverse bind matrices. Breakable meshes remain separate skinned nodes. Staff proportions derive from imported mesh units, not fixed local-unit clamps.
 For the Mobile Vulkan renderer, `capture_content.gd -- --mobile-captures` writes separate evidence under `build/verification/mobile/`; CPU rendering is not device-performance evidence.
+
+## Player settings verification
+`tools/check.sh` now also runs `res://tests/player_settings_scene.gd` (modal pause/input ownership, persistence, flash policy, deferred drag saves and unreadable-file fallback). Capture actual settings with:
+```bash
+godot --path game --rendering-method mobile --audio-driver Dummy --fixed-fps 60 -s res://tests/capture_player_settings.gd
+```
+Output: `build/verification/quality-settings-{menu,hunt}.png`. WSL llvmpipe captures establish layout only; they do not measure the owner's phone. GLM development-worker output is reviewed manually and never executed or applied automatically.

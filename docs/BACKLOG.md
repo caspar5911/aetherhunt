@@ -63,3 +63,10 @@ Finished art, large object/monster rosters, shared public town and MMO populatio
 - Scope: hunter costume and both weapons; Bristleback tusks/muzzle/crest; original stone/crystal Golem; blended clearing/forest terrain and mud; broadleaf trees, ferns, camp/nest/waystones; home portraits/theme, HUD/ability symbols; crescent hit trails and translucent rune spell fields.
 - Acceptance: actual rendered captures in Compatibility and Mobile Vulkan; model animation/part-break/armor-regrowth and staff source-scale regression; full check/export and signed Android preview.
 - Status: implementation and review complete; completed combined validation/report at GRAPHICS_REDESIGN_REPORT.md. No physical Android performance claim. Future art iteration follows owner playtest feedback.
+
+## Quality goal (owner authorized continuous implementation)
+| ID | Deliverable | Acceptance | Status |
+|---|---|---|---|
+| Q-01 | Player comfort and impact feedback | Persist separate preferences, safely pause/release input, smooth bounded shake, reduced damage/victory flashes; reviewed worker code, actual scene/render checks, signed preview | Verified; release packaging |
+| Q-02 | Representative original monster craft | Quadruped Bristleback silhouette, readable anatomy and breakable parts, animation aligned with combat, rendered inspection and gameplay contracts | Next |
+| Q-03 | Target-device acceptance | POCO F9 Ultra installation/touch, frame times, 20-minute heat session and repeat-hunt player feedback | Pending physical device |
