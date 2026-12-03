@@ -100,4 +100,4 @@ Finished art, large object/monster rosters, shared public town and MMO populatio
 ## Q-09 Monster material identity
 - Replace blanket colour on four monsters with semantic organic/eye/horn/prop palettes and roughness; tier tint body only, protected eye contrast through feedback.
 - Preserve authored boar/golem source channels, geometry, rigs, motion, framing metadata and simulation. Actual18 species/tier scenes, source/texture/instance isolation and feedback/break checks pass.
-- Render/export/publication verification in progress: MONSTER_MATERIAL_REPORT.md. Further original anatomy/textures and physical POCO/player evidence remain open.
+- Published v0.21.1-quality8 with downloaded APK hash verified; full check/export/render/review evidence: MONSTER_MATERIAL_REPORT.md. Further original anatomy/textures and physical POCO/player evidence remain open.
