@@ -1,0 +1,4 @@
+# 0013 ? Semantic monster materials
+Status: accepted under owner continuous redesign delegation,2026-12-03.
+
+Use explicit source-material semantic palettes instead of whole-model replacement tint. Preserve pupils/sclera and authored channels; tint only classified body regions for tiers. Keep eyes out of hit/rage emission overlays, retaining body feedback. Unknown materials retain source channels/textures. Existing boar/golem authorship, meshes, animation and camera envelopes stay intact. Inspect actual named surface assignments; source labels alone do not establish anatomy. Existing outline pass remains; no runtime texture/shader expansion. Actual scene contrast, tier/feedback/instance checks and rendered gameplay/portraits precede publication. Native performance/art acceptance remains open.

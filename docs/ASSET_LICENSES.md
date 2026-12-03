@@ -75,3 +75,6 @@ Godot-extracted `game/assets/models/aether/hunter_*_equipment_{albedo,orm}.png` 
 
 ## Combat framing metadata (2026-12-03)
 `game/client/camera/monster_framing.gd` stores numeric bind-space bounds derived offline from the already registered CC0/project model assets by tools/art/measure_monster_framing.gd. No new external art. Frustum fitting uses a reviewed bounded local-GLM proposal plus coordinator integration/guard math; no runtime AI. Render-only ground sizing and original attachment sizing do not add third-party material.
+
+### Monster semantic palettes (2026-12-03)
+Original project colour/roughness assignments over the unchanged recorded CC0 monster meshes. Local GLM supplied a bounded palette proposal; coordinator reviewed/adjusted and authored the integration. No external images or new model downloads. Source mesh/rig licences remain as recorded. Rebuilt monster portrait PNGs derive from the shipped models/materials via capture_art_portraits.gd. See MONSTER_MATERIAL_REPORT.md and GLM_WORKER_LEDGER.md.

@@ -1,7 +1,7 @@
 {
   "date": "2026-12-03",
   "base_gameplay": "v0.16.1-mf30 / 87385d4",
-  "version": "0.21.0-quality7 / code39",
+  "version": "0.21.1-quality8 / code40",
   "direction": "Jade aether woodland, ivory/gold armor and cyan crystal",
   "tool": "Blender5.0.1 and Godot4.7.2; reviewed GLM motion helper; no paid generation service",
   "entries": [
@@ -28,14 +28,14 @@
     },
     {
       "path": "game/assets/ui/portraits/bogfrog.png",
-      "sha256": "9c818ddbf87f011df5825c8d087bb754f904258388deb69d5d6bab6b3a01880d",
+      "sha256": "57b0a99e3343edeab01f495d63d516ef1f8dc07fad4209e7705f5e52a03f41f1",
       "source": "game/tests/capture_art_portraits.gd",
       "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
       "technical_checks_passed": true
     },
     {
       "path": "game/assets/ui/portraits/bristleback.png",
-      "sha256": "46bb81719fed2e3dce266839c5f07f0f69b35a32a80fe0b74788de5a6b8ddbb7",
+      "sha256": "35b2142915dc042b989acacd1b34c70ec3162c8ee83cc43d54a75051d227ed0a",
       "source": "game/tests/capture_art_portraits.gd",
       "license": "Original project-authored geometry, rig and motion; no imported base mesh/animation.",
       "technical_checks_passed": true
@@ -49,14 +49,14 @@
     },
     {
       "path": "game/assets/ui/portraits/emberwing.png",
-      "sha256": "e418da63c48c1e8b580ed6150969e0f6884990a644fbd03c7a2bced5ca6688b0",
+      "sha256": "310d55fd4e043e436dd47939b1d6bb8ac8d59bea913e385df028d631afdd235d",
       "source": "game/tests/capture_art_portraits.gd",
       "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
       "technical_checks_passed": true
     },
     {
       "path": "game/assets/ui/portraits/gloomling.png",
-      "sha256": "428b670a8cb8230df89de6e6ad6ef28131708a04fa58cbeeab1262e5f250e907",
+      "sha256": "fbcf947fa9d28ccc6f04d43674da39032c849a090480006e9766484b6e82594d",
       "source": "game/tests/capture_art_portraits.gd",
       "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
       "technical_checks_passed": true
@@ -77,14 +77,14 @@
     },
     {
       "path": "game/assets/ui/portraits/moss_golem.png",
-      "sha256": "79278f6ab52a1242ede08684bc66b404c153f081fba095621644c0adb6081fca",
+      "sha256": "c733570e28144244b414f51f579996795bdd06fcce4968fae694603f8da63ee2",
       "source": "game/tests/capture_art_portraits.gd",
       "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
       "technical_checks_passed": true
     },
     {
       "path": "game/assets/ui/portraits/sporeling.png",
-      "sha256": "30a93c535670547bec9fce9fc217ca76b6a189efd2d217e76664914f9055b74b",
+      "sha256": "470d00d9bb738c3bad500123ee8467efd09df20aef12b0f8c99d09912a3b70f5",
       "source": "game/tests/capture_art_portraits.gd",
       "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
       "technical_checks_passed": true
@@ -255,6 +255,20 @@
       "sha256": "af67fa27e8714e8f7f32f220ceeb0e5895421e9f0f5cddcf07e9fa32cd776aff",
       "source": "Original project framing metadata/render layout; see COMBAT_FRAMING_REPORT.md",
       "license": "Original project source/derived bounds; existing source model licences retained.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/client/monster/material_identity.gd",
+      "sha256": "d8c1c5c7a376167648e96f275069c54d5839c2bc091fd74e1ced525e82d2638f",
+      "source": "Project-authored runtime presentation; bounded reviewed local GLM palette proposal",
+      "license": "Original project code/palette; underlying recorded model licences unchanged.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/client/monster/bristleback_view.gd",
+      "sha256": "518ee8a78d39351f30fd68d708ade8c36ea692ad5552b1a22ad712ff2197f988",
+      "source": "Project-authored runtime presentation; bounded reviewed local GLM palette proposal",
+      "license": "Original project code/palette; underlying recorded model licences unchanged.",
       "technical_checks_passed": true
     }
   ]

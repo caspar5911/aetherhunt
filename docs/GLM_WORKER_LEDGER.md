@@ -44,3 +44,8 @@ No valuation or commercial success is claimed. Quality acceptance remains govern
 ## Combat framing
 - `20261203-perspective-fit`: gx10-current,27.53s,408 prompt/1339 completion tokens (414 reasoning). Pure feasible-center-interval perspective proposal. Coordinator reviewed and integrated after a failing real-projection stub; added bounded growth, actor-specific regions, fixed-center head guard and actual camera-offset checks.
 - Coordinator owns bind-space cache generation/current-pose integration,42-degree composition, smoothing/hold/fade/teleport behavior, coach reservation, attachment-scale correction, visual-ground repair and all static/moving/render/export evidence. Independent re-review reproduced passing motion/projection/ground/open-world checks. Endpoint/model configuration unchanged.
+
+## 20261203-monster-palettes
+- Task: bounded exact-name semantic material colour/roughness proposal for four blanket-tinted monsters.
+- Actual fixed served model gx10-current through the existing OpenCode configuration;253 prompt/864 completion tokens (15 reasoning),19.04s. Raw proposal/metadata remain in private worker storage.
+- Parent reviewed, changed roughness/contrast, corrected guessed Sporeling cap/body mapping from actual renders, wrote integration/tests, and retained all release authority. No automatic worker application, runtime AI or endpoint/config change.

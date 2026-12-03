@@ -4,6 +4,7 @@ extends AnimatableBody3D
 ## exhausted, a red glow in rage, tipping over when defeated), hides broken parts, and draws each attack's warning on
 ## the ground, filling up as the wind-up runs out. Original boar rig and licensed species models; greybox fallback stays available.
 
+const MaterialIdentity := preload("res://client/monster/material_identity.gd")
 const Geo := preload("res://simulation/geometry.gd")
 ## Real models (CC0, see docs/ASSET_LICENSES.md), fitted to the simulation's body: the hit zones and telegraphs do
 ## not change. Species without a model keep the greybox boxes.
@@ -18,14 +19,10 @@ const WYVERN_ANIMS := {graze = "Flying_Idle", idle = "Flying_Idle", walk = "Fast
 const MODELS := {
 	&"bristleback": {path = "res://assets/models/aether/bristleback.glb", scale = 1.0, anims = MONSTER_ANIMS, quadruped = true},
 	&"moss_golem": {path = "res://assets/models/aether/moss_golem.glb", scale = 1.9, anims = MONSTER_ANIMS},
-	&"bogfrog": {path = "res://assets/models/monster_frog.glb", scale = 2.3, anims = MONSTER_ANIMS, eyes = true,
-		tint = Color(0.62, 0.78, 0.5)},
-	&"gloomling": {path = "res://assets/models/monster_gloomling.glb", scale = 2.1, anims = MONSTER_ANIMS, horns = true,
-		tint = Color(0.52, 0.62, 0.9)},
-	&"emberwing": {path = "res://assets/models/monster_emberwing.glb", scale = 2.5, anims = WYVERN_ANIMS,
-		tint = Color(0.85, 0.45, 0.3), hover = 2.2},
-	&"sporeling": {path = "res://assets/models/monster_sporeling.glb", scale = 2.6, anims = MONSTER_ANIMS,
-		tint = Color(0.62, 0.72, 0.42)},
+	&"bogfrog": {path = "res://assets/models/monster_frog.glb", scale = 2.3, anims = MONSTER_ANIMS, eyes = true},
+	&"gloomling": {path = "res://assets/models/monster_gloomling.glb", scale = 2.1, anims = MONSTER_ANIMS, horns = true},
+	&"emberwing": {path = "res://assets/models/monster_emberwing.glb", scale = 2.5, anims = WYVERN_ANIMS, hover = 2.2},
+	&"sporeling": {path = "res://assets/models/monster_sporeling.glb", scale = 2.6, anims = MONSTER_ANIMS},
 }
 
 var definition: Dictionary = {}
@@ -174,30 +171,12 @@ func _build_model(model: Dictionary) -> void:
 				core_mesh = mi
 			for s in mi.mesh.get_surface_count():
 				var base := mi.mesh.surface_get_material(s)
-				var m: StandardMaterial3D = (base.duplicate() if base is StandardMaterial3D else StandardMaterial3D.new())
-				m.roughness = 0.82
-				m.metallic = 0.0
-				m.rim_enabled = true
-				m.rim = 0.25
-				m.rim_tint = 0.4
-				if model.has("tint"):
-					m.albedo_color = model.tint
-					m.albedo_texture = null # (a tint replaces the model's own colour, not multiplies with it)
-				if definition.has("tint"): # (a tier variant, e.g. the Alpha: tinted so it reads at a glance)
-					m.albedo_color = (m.albedo_color as Color).lerp(definition.tint, 0.8)
-					m.emission_enabled = true
-					m.emission = (definition.tint as Color) * 0.55
-					m.emission_energy_multiplier = 0.7
-				# (style pass: a rim light so the silhouette pops off the background, the way a
-				# polished MOBA hero does — bright edges, no copy of anyone's assets)
-				m.rim_enabled = true
-				m.rim = 0.7
-				m.rim_tint = 0.55
+				var m := MaterialIdentity.make(base,String(definition.get("id","bristleback")),definition)
 				# (ink outline: the same mesh drawn again slightly grown along its normals,
 				# back faces only — the standard cartoon look; original shader-free technique)
 				m.next_pass = _ink_pass()
 				mi.set_surface_override_material(s, m)
-				_mats.append(m)
+				if MaterialIdentity.receives_feedback(base.resource_name if base!=null else ""):_mats.append(m)
 				_base_emission[m.get_instance_id()] = [m.emission_enabled, m.emission, m.emission_energy_multiplier]
 		elif n is AnimationPlayer:
 			_player = n as AnimationPlayer
@@ -479,7 +458,7 @@ func _set_rage(on: bool) -> void:
 			if on:
 				m.emission_enabled = true
 				m.emission = Color(1.0, 0.15, 0.05)
-				m.emission_energy_multiplier = 0.75
+				m.emission_energy_multiplier = 0.22
 			else:
 				_restore_emission(m)
 		return
