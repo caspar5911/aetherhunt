@@ -120,3 +120,6 @@ The final command disables fog only for a whole-map QA view; gameplay keeps its 
 
 ## Hunter motion authoring
 After generating the recorded base character assets, run Blender 5.0.1 headlessly with `--python tools/art/build_hunter_motion.py`; optional `-- --role=crusher` rebuilds one role and merges its generated motion catalog. Run sequentially. Godot import follows export. `hunter_motion_assets.gd` validates actual skinned bounds/grips; `hunter_motion_scene.gd` checks authoritative timing/visible pose lifecycle. Both run in tools/check.sh. Render scripts: capture_hunter_motion.gd, capture_hunter_combat.gd, and capture_art_portraits.gd with `-- --hunters-only`.
+
+## Hunt debrief checks
+`tools/check.sh` includes `hunt_debrief.gd` (actual simulation/IO/navigation/craft/equip and mouse/touch) and `hunt_debrief_layout.gd` (logical viewport size/focus/scroll/count/text checks). `capture_hunt_debrief.gd` captures actual pending/settled/practice reports; optional `-- --wide` uses 1706x720. Temporary fixture saves are unique under /tmp and cleaned; owner saves are untouched.

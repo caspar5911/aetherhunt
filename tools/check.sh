@@ -27,7 +27,7 @@ checked_godot() {
 }
 echo "== import"
 checked_godot import --headless --path game --import
-for suite in run_tests smoke p1_regressions content_contracts network_authority playable_content progression_loop progression_navigation open_world art_contracts player_settings_scene bristleback_craft forest_craft forest_navigation hunter_motion_assets hunter_motion_scene; do
+for suite in run_tests smoke p1_regressions content_contracts network_authority playable_content progression_loop progression_navigation open_world art_contracts player_settings_scene bristleback_craft forest_craft forest_navigation hunter_motion_assets hunter_motion_scene hunt_debrief hunt_debrief_layout; do
   echo "== ${suite}"
   checked_godot "$suite" --headless --fixed-fps 60 --path game -s "res://tests/${suite}.gd"
 done

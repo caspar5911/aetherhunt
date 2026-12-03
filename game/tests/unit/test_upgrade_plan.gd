@@ -61,3 +61,13 @@ func test_progress_and_names() -> void:
 	# paying with the monster that can afford it
 	p.inventory = {"moss_golem_common": 5, "moss_golem_part": 3}
 	check(String(Plan.next_armor(p).recipe).begins_with("moss_golem"), "armor is paid with the materials you have")
+
+func test_every_hunted_species_can_supply_the_next_upgrade() -> void:
+	for species in ["bristleback","moss_golem","bogfrog","gloomling","emberwing","sporeling"]:
+		var p: Dictionary=Rules.fresh("tester")
+		p.inventory={species+"_common":2,species+"_part":1}
+		for weapon in ["sword_and_shield","aether_staff","marksman","crusher"]:
+			var step: Dictionary=Plan.next_weapon(p,weapon)
+			check(String(step.recipe).begins_with(species+"_"),species+" materials support "+weapon+" upgrade")
+			check(Plan.can_pay(p,step.cost),"Suggested weapon upgrade is actually payable")
+		check(String(Plan.next_armor(p).recipe).begins_with(species+"_"),species+" materials support armor upgrade")

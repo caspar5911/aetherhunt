@@ -32,3 +32,7 @@ No valuation or commercial success is claimed. Quality acceptance remains govern
 - `20261203-hunter-phase`: existing `gx10-current` returned a pure phase sampler in 14.24s, 233 prompt / 672 completion tokens (8 reasoning). Coordinator reviewed boundaries/non-finite handling and integrated after failing stub tests; all three new tests passed. Existing reviewed planar IK also supports the offline 3D limb solver.
 - Coordinator authored four role weapon/motion exports, visible presenter/integration and actual skeleton/skinned-geometry checks, and corrected palm/finger axes and a two-handed hammer reach defect from inspection/tests.
 - Fresh independent reviewer found a frozen finishing strike when results stopped authoritative ticks. Four regression cases reproduced it, then passed with presentation-local terminal recovery; no simulation tick mutation. Final re-review is recorded in the craft report.
+
+## Hunt debrief
+- `20261203-debrief-rows`: `gx10-current`, 6.48s, 214 prompt / 301 completion tokens (5 reasoning). Bounded pure reward-row formatter, no IO/mutation. Coordinator reviewed source; three failing stub checks became green for type/count filtering, deterministic order and unchanged input.
+- Coordinator owns UI, actual-save reporting/navigation and early-departure carve safety, all-six-species upgrade fix, scene/layout/render verification and review remediation. Endpoint/model configuration remains unchanged.

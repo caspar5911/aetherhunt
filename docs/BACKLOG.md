@@ -81,3 +81,8 @@ Finished art, large object/monster rosters, shared public town and MMO populatio
 - Original role weapons and full-body attack/guard/cast/weapon-ready locomotion, actual contact-tick sampling and visible hit-stop.
 - Actual imported-skeleton/geometry and all-four-kit scene checks pass; review caught and regression-fixed terminal recovery. Published v0.19.0-quality4, downloaded APK hash verified; final full export/publication is recorded in HUNTER_MOTION_CRAFT_REPORT.md.
 - Further character identity/material artistry, distinct Staff/Marksman chain stages and physical POCO testing remain open.
+
+## Q-06 Hunt debrief and upgrade loop
+- Structured truthful reward cards, actual focused buttons, settled-save/collection status and direct upgrade route with preserved weapon context.
+- Actual per-kit win/craft/equip/persistence, failed finish/carve retry, early departure bonus, mouse/touch replay, practice isolation and size/focus checks pass. All six existing monsters' materials support upgrade suggestions.
+- Final full check/export/review and preview artifact evidence: HUNT_DEBRIEF_REPORT.md. Physical POCO/user acceptance still pending.

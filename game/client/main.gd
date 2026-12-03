@@ -160,6 +160,7 @@ func _ready() -> void:
 	hud.name = "HUD"
 	hud.sim = controller.sim
 	hud.restart_requested.connect(restart)
+	hud.upgrades_requested.connect(return_to_upgrades)
 	ui.add_child(hud)
 	var pointer := preload("res://client/ui/monster_pointer.gd").new()
 	pointer.name = "MonsterPointer"
@@ -242,6 +243,10 @@ func _on_sim_event(e: Dictionary) -> void:
 	if e.type == &"monster_dead":
 		# (the kill flash: a quick gold pulse when the monster falls — the payoff beat)
 		fx._edge_flash(Color(1.0,0.85,0.35,0.4),0.5)
+	if e.type == &"hunt_over":
+		touch.set_process_input(false)
+		touch.hide()
+		if is_instance_valid(coach):coach.hide()
 	if e.type == &"hunt_over" and sound != null:
 		sound.play("won" if e.get("result", &"") == &"won" else "lost", 0.0)
 
@@ -267,7 +272,7 @@ func _drop_loot(e: Dictionary) -> void:
 
 
 func _on_loot_collected(items: Dictionary, carcass: bool) -> void:
-	if carcass and progression != null:
+	if carcass and progression != null and not progression.profile.hunts.get(progression.hunt,{}).get("carved",false):
 		progression.carve() # (the once-per-hunt bonus that the Carve button used to claim)
 	if coach != null and is_instance_valid(coach):
 		coach.observe_loot()
@@ -303,13 +308,13 @@ func _readiness(action: StringName) -> float:
 
 ## A fresh hunt in place (works whether or not this is the tree's current scene).
 func restart() -> void:
-	if progression != null:
-		progression.abandon(controller.sim.tick)
-		if not progression.retry(): return
+	if not _prepare_departure():return
 	var fresh: Node3D = load("res://client/main.tscn").instantiate()
 	fresh.seed_value = seed_value
 	fresh.weapon_id = weapon_id
 	fresh.species_id = species_id
+	fresh.tier_id = tier_id
+	fresh.trial_id = trial_id
 	fresh.world_id = world_id
 	fresh.progress_path = progress_path
 	fresh.training = training
@@ -319,13 +324,30 @@ func restart() -> void:
 	parent.add_child.call_deferred(fresh)
 
 
-func return_to_selection() -> void:
-	if progression != null:
-		progression.abandon(controller.sim.tick)
-		if not progression.retry(): return
+func _prepare_departure() -> bool:
+	if progression==null:return true
+	progression.abandon(controller.sim.tick)
+	if not progression.retry():return false
+	if controller.sim.result==&"won" and not training:
+		var record: Dictionary=progression.profile.hunts.get(progression.hunt,{})
+		if not record.get("carved",false):progression.carve()
+	return progression.retry()
+
+
+func return_to_upgrades() -> void:
+	return_to_selection(true)
+
+
+func return_to_selection(focus_upgrades: bool=false) -> void:
+	if not _prepare_departure():return
 	Controls.release_all()
 	var launcher: Node = load("res://client/launcher.tscn").instantiate()
 	launcher.profile_path = progress_path
+	launcher.weapon_id=weapon_id
+	launcher.species_id=species_id
+	launcher.tier_id=tier_id
+	launcher.world_id=world_id
+	launcher.focus_upgrades=focus_upgrades
 	var parent := get_parent()
 	queue_free()
 	parent.add_child.call_deferred(launcher)
@@ -341,6 +363,7 @@ func _process(delta: float) -> void:
 			rewards.append(String(id).replace("_"," ").capitalize()+" ×"+str(int(progression.profile.last_rewards[id])))
 		hud.reward_text = "Training · no progression" if training else "Earned: "+", ".join(rewards)
 		if progression.error != "": hud.reward_text = "SAVE PENDING: "+progression.error+" · stay here to retry"
+	hud.report=_debrief_report() if controller.sim.result!=&"" else {}
 	monster_view.sync(controller.sim.tick, delta)
 	_target_ring.visible = controller.sim.monster.state != &"dead"
 	_target_ring.global_position = monster_view.global_position + Vector3(0, 0.05, 0)
@@ -367,3 +390,19 @@ func _make_target_ring() -> MeshInstance3D:
 
 func _on_player_preferences_changed(values: Dictionary) -> void:
 	if is_instance_valid(fx):fx.configure_feedback(float(values.shake),bool(values.reduce_flashes))
+
+
+## Read only: rewards come from this hunt's saved profile, never optimistic grants or a previous hunt.
+func _debrief_report() -> Dictionary:
+	var practice: bool=training or progression==null
+	var rewards := {}
+	var saving := false
+	var next_text := "Practice the warning tells, then take on a hunt for materials."
+	if not practice:
+		saving=not progression.pending.is_empty() or not progression.error.is_empty()
+		if progression.profile.hunts.has(progression.hunt):rewards=progression.profile.last_rewards.duplicate()
+		var plan := preload("res://client/ui/upgrade_plan.gd")
+		var step: Dictionary=plan.next_weapon(progression.profile,weapon_id)
+		if step.is_empty():step=plan.next_armor(progression.profile)
+		next_text="Your current equipment is fully upgraded. Try another weapon or a tougher hunt." if step.is_empty() else ("Upgrade available / "+String(step.gain) if plan.can_pay(progression.profile,step.cost) else "Next upgrade / "+plan.cost_text(progression.profile,step.cost))
+	return {outcome=String(controller.sim.result),species=species_id,monster_name=String(controller.sim.monster.data.name),ground_name="Emerald Forest" if world.open else "Woodland clearing",ticks=controller.sim.tick,parts=controller.sim.monster.broken.keys(),faints=controller.sim.faints,rewards=rewards,practice=practice,saving=saving,collecting=not practice and controller.sim.result==&"won" and is_instance_valid(loot) and loot.pending()>0,next_text=next_text}
