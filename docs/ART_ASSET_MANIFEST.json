@@ -1,7 +1,7 @@
 {
   "date": "2026-12-03",
   "base_gameplay": "v0.16.1-mf30 / 87385d4",
-  "version": "0.24.0-quality12 / code44",
+  "version": "0.25.0-quality13 / code45",
   "direction": "Jade aether woodland, ivory/gold armor and cyan crystal",
   "tool": "Blender5.0.1 and Godot4.7.2; reviewed GLM motion helper; no paid generation service",
   "entries": [
@@ -266,7 +266,7 @@
     },
     {
       "path": "game/client/monster/bristleback_view.gd",
-      "sha256": "bd2610ccfc58b467e1e09816a87baa028ac6142aa976f4a47c72c13782e1e45d",
+      "sha256": "5247227c48816336fae8acf93749f6e9f102218029bd5693db381d599bea434a",
       "source": "Project-authored runtime presentation; bounded reviewed local GLM palette proposal",
       "license": "Original project code/palette; underlying recorded model licences unchanged.",
       "technical_checks_passed": true
@@ -494,6 +494,34 @@
       "license": "Source rig/animation portions CC0; project-authored geometry/surfaces. See ASSET_LICENSES.md.",
       "technical_checks_passed": true,
       "sha256": "9a33a0061b8ac8aca8bb57d478847d243e9b7ae68bb1ba3cb8c72ae44f6255ba"
+    },
+    {
+      "path": "game/client/fx/target_marker.gd",
+      "source": "Original project encounter presentation, reviewed/corrected local polygon helper where noted",
+      "license": "Project code/art; no imported third-party game artwork",
+      "technical_checks_passed": true,
+      "sha256": "8b24dc421360e3e01d74c7302594f519d4010bf53c325b7479c634fa3356a019"
+    },
+    {
+      "path": "game/client/fx/ground_warning.gd",
+      "source": "Original project encounter presentation, reviewed/corrected local polygon helper where noted",
+      "license": "Project code/art; no imported third-party game artwork",
+      "technical_checks_passed": true,
+      "sha256": "212fa7f247521c7b179dd28135827e97146f99d3f6ec53e14af43c90d12d5eee"
+    },
+    {
+      "path": "game/client/fx/ground_warning.gdshader",
+      "source": "Original project encounter presentation, reviewed/corrected local polygon helper where noted",
+      "license": "Project code/art; no imported third-party game artwork",
+      "technical_checks_passed": true,
+      "sha256": "4c2a92f9136d70aafaa1802a9fed3ba136c64c23b8812d0f7fb219fc7677fbc4"
+    },
+    {
+      "path": "game/client/fx/ground_footprint.gd",
+      "source": "Original project encounter presentation, reviewed/corrected local polygon helper where noted",
+      "license": "Project code/art; no imported third-party game artwork",
+      "technical_checks_passed": true,
+      "sha256": "20021f0858b5c8f35d2c5437bcbbcb41ec14827b546b78b522688020aaace6cb"
     }
   ]
 }

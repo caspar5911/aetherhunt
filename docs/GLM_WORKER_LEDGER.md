@@ -65,3 +65,7 @@ No valuation or commercial success is claimed. Quality acceptance remains govern
 ## 20261203-golem-noise
 - Actual gx10-current deterministic 3D value-noise proposal:172 prompt/1642 completion tokens (6 reasoning),35.91s through existing provider settings.
 - Coordinator reviewed and tested bounds/negative lattice continuity/seed variation, accepted the pure offline helper, and authored stone fractures, strata/lichen, moss palette, UV-only/source-preserving bake and runtime integration. Raw proposal/metadata stay private. No endpoint/config change or runtime AI.
+
+## 20261203-warning-polygon
+- Actual gx10-current pure GDScript footprint proposal:203 prompt/1898 completion tokens (542 reasoning),43.27s through existing provider settings.
+- Actual lane tests failed: backwards DOWN axis and unconditional radius validation rejected its own radius0 lane example. Coordinator corrected those cases and full-sector handling; authored all mesh/shader/target design/integration/verification. No automatic application, runtime AI or serving/config change; raw proposal stays private.

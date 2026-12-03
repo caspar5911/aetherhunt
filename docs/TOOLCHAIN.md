@@ -142,3 +142,6 @@ Hunt safe layout: check.sh includes hunt_safe_area.gd, safe_area_camera.gd and s
 
 ## Golem/source-preserving surface authoring
 Use existing Blender5.0.1/Pillow12.1.1/Godot4.7.2. `blender -b -t 2 --python-exit-code 1 --python tools/art/unwrap_moss_golem.py`, then `python3 tools/art/build_moss_golem_surfaces.py`. Blender exit-code option is mandatory for reliable script failure detection. Production rebakes use tracked source-hashed UV JSON and Python only. Shared uv_surface_bake.py keeps existing Emberwing GLB bytes/PNG pixels unchanged. No new tool dependency; see MOSS_GOLEM_SURFACE_REPORT.md.
+
+## Ground marker QA
+Pinned Godot4.7.2 runs tests/ground_footprint.gd and ground_indicators.gd in tools/check.sh. capture_ground_indicators.gd accepts --wide; --original labels baseline captures made before source changes (it does not reconstruct old renderer). Driver captures require --audio-driver Dummy on this WSL host; --rendering-method gl_compatibility checks the second renderer. measure_ground_indicators.gd records actual source triangle counts. No new dependency.

@@ -432,17 +432,7 @@ func _process(delta: float) -> void:
 
 
 func _make_target_ring() -> MeshInstance3D:
-	var ring := MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.inner_radius = 3.1
-	torus.outer_radius = 3.4
-	torus.rings = 32
-	ring.mesh = torus
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(1.0, 0.85, 0.35)
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ring.material_override = m
-	return ring
+	return preload("res://client/fx/target_marker.gd").make()
 
 
 func _on_player_preferences_changed(values: Dictionary) -> void:

@@ -40,9 +40,6 @@ var _mats: Array[StandardMaterial3D] = []
 var _base_emission := {}
 var _eyes: StandardMaterial3D
 var _telegraph: MeshInstance3D
-var _telegraph_fill: MeshInstance3D
-var _tele_mat: StandardMaterial3D
-var _fill_mat: StandardMaterial3D
 ## The Emberwing's torn wing (sags the hover) and the Sporeling's split cap (droops the posture).
 var _wing_torn := false
 var _cap_torn := false
@@ -112,18 +109,10 @@ func _ready() -> void:
 			for z in [-1.3, 1.3]:
 				_box(_rig, Vector3(0.55, 1.0, 0.55), Vector3(side * 0.85, 0.35, z), Color("5f4535"))
 		_box(_rig, Vector3(0.18, 0.18, 0.7), Vector3(0, 1.8, 2.3), Color("5f4535")) # (tail)
-	_tele_mat = _ground_mat(Color(1.0, 0.25, 0.15, 0.22))
-	_fill_mat = _ground_mat(Color(1.0, 0.3, 0.1, 0.45))
-	_telegraph = MeshInstance3D.new()
-	_telegraph.material_override = _tele_mat
+	_telegraph = preload("res://client/fx/ground_warning.gd").new()
 	_telegraph.top_level = true
 	_telegraph.visible = false
 	add_child(_telegraph)
-	_telegraph_fill = MeshInstance3D.new()
-	_telegraph_fill.material_override = _fill_mat
-	_telegraph_fill.top_level = true
-	_telegraph_fill.visible = false
-	add_child(_telegraph_fill)
 
 	if _model!=null and _skeleton!=null:
 		var profiles := preload("res://client/camera/monster_framing.gd")
@@ -417,11 +406,9 @@ func on_sim_event(e: Dictionary, tick: int) -> void:
 			_tele_start = tick
 			_tele_ticks = int(e.ticks)
 			_tele_attack = e.attack
-			_telegraph.visible = true
-			_telegraph_fill.visible = true
+			_telegraph.update_shape(sim.attack_shape(_tele_attack),0.0)
 		&"attack_active", &"staggered", &"interrupted", &"monster_dead":
 			_telegraph.visible = false
-			_telegraph_fill.visible = false
 		&"part_broken":
 			if e.part == &"tusks":
 				for t in _tusks:
@@ -576,13 +563,9 @@ func _pose(tick: int) -> void:
 func _update_telegraph(tick: int) -> void:
 	if not _telegraph.visible or sim.state != &"windup":
 		_telegraph.visible = false
-		_telegraph_fill.visible = false
 		return
 	var k := clampf(float(tick - _tele_start) / float(maxi(1, _tele_ticks)), 0.0, 1.0)
-	var shape: Dictionary = sim.attack_shape(_tele_attack)
-	_telegraph.mesh = _shape_mesh(shape, 1.0)
-	_telegraph_fill.mesh = _shape_mesh(shape, k)
-	_fill_mat.albedo_color.a = 0.25 + 0.4 * k
+	_telegraph.update_shape(sim.attack_shape(_tele_attack),k)
 
 
 ## A flat mesh of an attack shape on the ground; `fill` 0..1 grows it from its origin (the warning filling up).
