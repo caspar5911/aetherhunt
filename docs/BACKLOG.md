@@ -67,6 +67,6 @@ Finished art, large object/monster rosters, shared public town and MMO populatio
 ## Quality goal (owner authorized continuous implementation)
 | ID | Deliverable | Acceptance | Status |
 |---|---|---|---|
-| Q-01 | Player comfort and impact feedback | Persist separate preferences, safely pause/release input, smooth bounded shake, reduced damage/victory flashes; reviewed worker code, actual scene/render checks, signed preview | Verified; release packaging |
+| Q-01 | Player comfort and impact feedback | Persist separate preferences, safely pause/release input, smooth bounded shake, reduced damage/victory flashes; reviewed worker code, actual scene/render checks, signed preview | Published v0.18.0-quality1; downloaded APK hash verified |
 | Q-02 | Representative original monster craft | Quadruped Bristleback silhouette, readable anatomy and breakable parts, animation aligned with combat, rendered inspection and gameplay contracts | Next |
 | Q-03 | Target-device acceptance | POCO F9 Ultra installation/touch, frame times, 20-minute heat session and repeat-hunt player feedback | Pending physical device |

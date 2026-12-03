@@ -7,6 +7,6 @@ Scope was set in QUALITY_TARGET.md before implementation: persist volume/shake/r
 - [x] Write tests before implementation; observe failing persistence/envelope/scene cases.
 - [x] Integrate player UI, shared audio preferences, neutral camera reset and damage/victory flash policy.
 - [x] Complete full project checks/export and actual rendered settings inspection.
-- [ ] Record signature/checksum, publish the checked milestone preview and verify download.
+- [x] Record signature/checksum, publish the checked milestone preview and verify download.
 
 Target device is owner-reported POCO F9 Ultra. No hardware/spec/performance acceptance is assumed from the model name. Physical comfort/performance playtesting remains open.
