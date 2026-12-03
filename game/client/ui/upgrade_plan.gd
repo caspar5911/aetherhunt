@@ -6,7 +6,7 @@ extends RefCounted
 ## Also: friendly names for materials.
 
 const Content := preload("res://content/progression_content.gd")
-const SPECIES := ["bristleback", "moss_golem"]
+const SPECIES := Content.SPECIES
 const ARMOR_SLOTS := ["helm", "body", "boots"]
 const NAMES := {
 	"bristleback_common": "Bristleback Hide", "bristleback_part": "Bristleback Tusk", "bristleback_rare": "Boar Heart",

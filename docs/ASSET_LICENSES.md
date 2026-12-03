@@ -64,3 +64,6 @@ Original runtime-authored stone/wood/rune landmarks, camp foundation/walls/paver
 
 ## Hunter motion craft (2026-12-03)
 `game/assets/models/aether/hunter_{sword_and_shield,aether_staff,crusher,marksman}.glb` derive from the already recorded CC0 hunter bodies/rigs and locomotion/death/hit/dodge source clips. Original project additions: weapons, Marksman armor, full-body combat/guard/ready/channel poses and weapon-ready locomotion upper-body keys, authored by `tools/art/build_hunter_motion.py`. Reviewed local GLM contributes pure mathematical helpers, not third-party artwork. No paid asset/generation service or copied Mobile Legends material. Four regenerated hunter portraits render those same assets; source portions retain CC0 provenance. Exact artifact hashes are in ART_ASSET_MANIFEST.json.
+
+## Hunt debrief (2026-12-03)
+`client/ui/reward_glyph.gd` draws original project-authored vector gem/essence marks; no new bitmap/font/download. Monster portraits reuse registered shipped renders. Local GLM authored a reviewed pure reward-row formatting helper; no image assets or runtime generation from that worker.

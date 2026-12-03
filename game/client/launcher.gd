@@ -26,6 +26,7 @@ var species_id := "bristleback"
 var tier_id := "" # ("" = standard, "alpha" = the harder Alpha variant, unlocked with a win)
 var world_id := "emerald_forest" # (HUNT goes to the open forest; Practice uses the training clearing)
 var profile_path := ""
+var focus_upgrades := false
 var store: RefCounted
 var profile := {}
 var status: Label
@@ -119,7 +120,12 @@ func _ready() -> void:
 	player_settings_panel.developer_requested.connect(func() -> void: advanced.visible=true)
 	if not loaded.ok: status.text = "Your save could not be read (" + loaded.reason + "). Your files are kept safe."
 	refresh()
-	hunt_button.grab_focus()
+	if focus_upgrades:
+		var target: Button=weapon_row.button if not weapon_row.button.disabled else armor_row.button
+		if target.disabled:target=hunt_button
+		target.grab_focus.call_deferred()
+		status.text="Turn your hunt materials into stronger gear."
+	else:hunt_button.grab_focus()
 
 
 ## The main menu's backdrop: the actual hunting clearing rendered live in a SubViewport, the camera
