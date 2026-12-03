@@ -110,4 +110,4 @@ Finished art, large object/monster rosters, shared public town and MMO populatio
 ## Q-11 Combat interface craft
 -19 original weapon/ability SVG glyphs, measured two-row labels, kit/shield/Resolve/faint identity, truthful party-max boss HP and breakable-part progress/broken/regrowth feedback.
 - Input targets and gestures preserved. Returning head guard clears new header; all4-kit/aspect/state checks and original420+120 returning motion checks pass. Actual normal/wide/state captures and fresh review complete; final full check/export passed.
-- Signature/publication evidence follows in COMBAT_INTERFACE_REPORT.md. Native cutout/readability/touch/performance/heat and real-player acceptance remain pending, with original art craft continuing.
+- Published v0.23.0-quality10 with signed/download-checksum-verified APK; evidence in COMBAT_INTERFACE_REPORT.md. Native cutout/readability/touch/performance/heat and real-player acceptance remain pending, with original art craft continuing.
