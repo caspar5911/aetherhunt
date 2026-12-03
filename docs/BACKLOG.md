@@ -79,5 +79,5 @@ Finished art, large object/monster rosters, shared public town and MMO populatio
 
 ## Q-05 Hunter and weapon motion craft
 - Original role weapons and full-body attack/guard/cast/weapon-ready locomotion, actual contact-tick sampling and visible hit-stop.
-- Actual imported-skeleton/geometry and all-four-kit scene checks pass; review caught and regression-fixed terminal recovery. Final full export/publication is recorded in HUNTER_MOTION_CRAFT_REPORT.md.
+- Actual imported-skeleton/geometry and all-four-kit scene checks pass; review caught and regression-fixed terminal recovery. Published v0.19.0-quality4, downloaded APK hash verified; final full export/publication is recorded in HUNTER_MOTION_CRAFT_REPORT.md.
 - Further character identity/material artistry, distinct Staff/Marksman chain stages and physical POCO testing remain open.

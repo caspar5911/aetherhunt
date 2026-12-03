@@ -8,6 +8,6 @@ Preserve all four kits, six species, saves/network rules and fixed camera. Build
 - [x] Bounded GLM phase-sampling helper with coordinator-reviewed failing/green tests.
 - [x] Author original motion/weapon assets and integrate actual tick-driven visible playback.
 - [x] Verify contact, cancel/interruption, hit-stop, guard, locomotion, downed/recovery and all kits using real scene/skeleton checks.
-- [ ] Inspect actual pose/motion captures, fresh review, full checks/export, signed APK preview and downloaded verification.
+- [x] Inspect actual pose/motion captures, fresh review, full checks/export, signed APK preview and downloaded verification.
 
 This is another craft milestone, not completed commercial quality. Native POCO F9 Ultra performance/heat/touch and real-player acceptance remain pending. No paid services, runtime AI or model endpoint change.
