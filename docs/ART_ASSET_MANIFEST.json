@@ -1,9 +1,9 @@
 {
   "date": "2026-12-04",
   "base_gameplay": "v0.16.1-mf30 / 87385d4",
-  "version": "0.29.0-quality17 / code49",
+  "version": "0.30.0-quality18 / code50",
   "direction": "Jade aether woodland, ivory/gold armor and cyan crystal",
-  "tool": "Blender5.0.1 and Godot4.7.2; reviewed GLM motion helper; no paid generation service",
+  "tool": "Blender5.0.1 and Godot4.7.2; reviewed GLM offline helpers; one built-in generated development concept outside runtime assets",
   "entries": [
     {
       "path": "game/assets/models/aether/bristleback.glb",
@@ -63,7 +63,7 @@
     },
     {
       "path": "game/assets/ui/portraits/hunter.png",
-      "sha256": "ba048f06f3513aaa8fc5269ba97c5f378b02a7e0315790b64c3301dd54e5a5ee",
+      "sha256": "19c015568b245a97167e78719b0a7a6946db69c9d5e58ebfa943f2720b6a6f81",
       "source": "game/tests/capture_art_portraits.gd",
       "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
       "technical_checks_passed": true
@@ -126,9 +126,9 @@
     },
     {
       "path": "game/assets/models/aether/hunter_sword_and_shield.glb",
-      "sha256": "96b58614a0e8fc39a4c0c0917681f9b946614c3e28197e9db98ac3c82f8cebc3",
-      "source": "Existing recorded CC0 body/rig/motion with original authored Head mesh; tools/art/hunter_head.py + build_hunter_motion.py; one vertex-colour surface; existing crafted-gear regions retained",
-      "license": "Recorded CC0 body/rig/source clips; original project weapons, armor additions and combat/ready keys. See ASSET_LICENSES.md.",
+      "sha256": "e3a899a0aad5f139ada3161dc27a2b7453f476774492d2738f7684150b64bee8",
+      "source": "tools/art/build_hunter_motion.py + vanguard_outfit.py + vanguard_weapon.py + existing hunter_head.py; source torso/rig/motion retained with explicit visual exceptions; see VANGUARD_VISUAL_TARGET_REPORT.md",
+      "license": "Original project-authored outfit/lower-body/weapon/head geometry over recorded CC0 torso/rig/source motion; AI-generated development concept remains outside game resources. See ASSET_LICENSES.md.",
       "technical_checks_passed": true
     },
     {
@@ -238,7 +238,7 @@
     },
     {
       "path": "game/client/camera/monster_framing.gd",
-      "sha256": "b9f339d310e68a46a6ac772ade516d5f3ca48d0c48cbeafee26aa6fea1bc9d01",
+      "sha256": "7e69420cd63769948330fd3a501a9608df5b3f24e724f05bc7397559a477e953",
       "source": "Original project framing metadata/render layout; see COMBAT_FRAMING_REPORT.md",
       "license": "Original project source/derived bounds; existing source model licences retained.",
       "technical_checks_passed": true
@@ -634,6 +634,20 @@
       "license": "Project-authored code/art; existing source body/rig/motion CC0 terms remain; see ASSET_LICENSES.md",
       "technical_checks_passed": true,
       "sha256": "4fd9e487e048ee7c2ecca761e3eb7b93b3122eb4333c951c0073a20c705e99ea"
+    },
+    {
+      "path": "game/assets/textures/equipment/vanguard_orm.png",
+      "sha256": "e8998982846e2db5c90eef0ee0b9e7d94904c27306e5ccd6e33a650df81470c6",
+      "source": "tools/art/build_vanguard_surfaces.py; Vanguard ivory-only physical-data derivative",
+      "license": "Original project physical data derived from existing equipment ORM; no external imagery.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/models/aether/hunter_sword_and_shield_vanguard_orm.png",
+      "sha256": "e8998982846e2db5c90eef0ee0b9e7d94904c27306e5ccd6e33a650df81470c6",
+      "source": "Godot-extracted embedded Vanguard ORM from production GLB",
+      "license": "Original project physical data derived from existing equipment ORM; no external imagery.",
+      "technical_checks_passed": true
     }
   ]
 }

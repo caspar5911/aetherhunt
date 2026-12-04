@@ -157,3 +157,17 @@ Pinned Godot 4.7.2: home_layout.gd and hunt_preparation.gd are in tools/check.sh
 
 ## Original hunter head rebuild
 `blender -b -t 2 --python-exit-code 1 -P tools/art/build_hunter_motion.py` builds all four authored heads/gear/motion outputs; `-- --role=sword_and_shield` selects one. `hunter_head.py` authors the head and batches its corner palette; `mesh_audit.py` rejects bad authored triangles. Regenerate framing (`measure_monster_framing.gd` command above), then actual runtime cards with `godot --audio-driver Dummy --path game -s res://tests/capture_art_portraits.gd -- --hunters-only`, and re-import PNGs. `hunter_head_craft.gd` joins the full check. `capture_hunter_heads.gd -- --role=<weapon>` records four actual-actor head views; optional `--source=<original.glb>` records baseline source import and `--compat` keeps names distinct. `capture_gear_integrated.gd -- --head-craft [--wide]` keeps this milestone's UI/hunt evidence separate. No toolchain/dependency/model endpoint change.
+
+## Vanguard full-body target (2026-12-04)
+Use the pinned Blender/Python/Pillow/Godot versions above. Rebuild only this kit; other three exported files remain byte-identical:
+```bash
+blender --background --python-exit-code 1 --python tools/art/build_hunter_motion.py -- --role=sword_and_shield
+godot --headless --path game --editor --import
+godot --headless --path game --script ../tools/art/measure_monster_framing.gd
+godot --headless --path game --script res://tests/vanguard_visual_target.gd
+godot --path game --audio-driver Dummy --rendering-method mobile --script res://tests/capture_vanguard_target.gd
+godot --path game --audio-driver Dummy --rendering-method mobile --script res://tests/capture_art_portraits.gd -- --only=hunter
+godot --path game --audio-driver Dummy --rendering-method mobile --script res://tests/capture_gear_integrated.gd -- --vanguard-target
+godot --path game --audio-driver Dummy --rendering-method gl_compatibility --script res://tests/capture_gear_integrated.gd -- --vanguard-target --wide --compat
+```
+The builder regenerates Vanguard-only enamel physical data with system Python/Pillow before export. Frozen pre-redesign contract is git-verified a6af053 data; never replace it using the redesigned model. Scoped source/motion/UV/material checks run in the standard Python discovery; actual61-sample/eight-clip checks are registered in tools/check.sh. Captures use separate Vanguard-target names and valid isolated starter/mixed profiles, not earned gameplay. The concept reference and prompt are under docs/art-targets, outside runtime resources. No native phone measurement is claimed.

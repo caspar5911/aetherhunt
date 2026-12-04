@@ -38,9 +38,10 @@ const DATA := {
       "Aether_Guard_Run_Right"
     ],
     "equipment": {
-      "vertices": 689,
-      "triangles": 1274,
-      "materials": 1
+      "vertices": 3529,
+      "triangles": 3868,
+      "materials": 1,
+      "visual_target": "vanguard-body-v1"
     },
     "head": {
       "head": "Aether_Head_sword_and_shield",

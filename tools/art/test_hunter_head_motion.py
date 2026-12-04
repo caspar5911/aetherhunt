@@ -6,6 +6,9 @@ class HeadMotionContract(unittest.TestCase):
  def test_existing_bones_curves_and_non_head_geometry_are_unchanged(self):
   reference=json.loads((ROOT/'tools/art/data/hunter_head_motion_contract.json').read_text())['roles']
   for role,expected in reference.items():
+   # Vanguard outfit/weapon/upper Ready redesign has its own explicitly scoped
+   # pre-redesign preservation gate in test_vanguard_motion.py.
+   if role=="sword_and_shield":continue
    actual=signatures(ROOT/'game/assets/models/aether'/('hunter_'+role+'.glb'))
    for field in ['channels','curves','bones','geometry','mesh_transforms']:self.assertEqual(actual[field],expected[field],role+' '+field)
    self.assertEqual(actual['uv'].keys(),expected['uv'].keys())

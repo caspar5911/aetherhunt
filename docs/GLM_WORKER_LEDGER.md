@@ -77,3 +77,7 @@ No valuation or commercial success is claimed. Quality acceptance remains govern
 ## 20261204-home-layout
 - Actual gx10-current pure layout proposal: 210 prompt / 676 completion tokens (11 reasoning), 14.28 seconds through existing provider settings.
 - Actual tests rejected its doubled preview reservation (620 instead of 920 at 1280 width). Coordinator corrected the bounded policy and authored all home/navigation/safe-area/showcase/settings work and validation. Raw context/proposal stays private; no automatic application, runtime AI or model/endpoint change.
+
+## 20261204-vanguard-target
+- Actual gx10-current pure profile-sampling proposal:177 prompt/1411 completion tokens (6 reasoning),25.37 seconds through existing provider settings.
+- Accepted bounded/clamped profile interpolation after reviewing validation and immutability cases. Coordinator added an extreme finite-height test, reproduced overflow/NaN and corrected interpolation with scaled heights and weighted endpoint blending; six helper checks pass. Coordinator authored all outfit/weapon/material/animation integration and preservation/pose/render QA. Raw proposal stays private; no automatic application, runtime AI or endpoint/settings change.
