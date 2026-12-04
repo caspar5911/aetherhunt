@@ -1,5 +1,5 @@
 # ADR0027: Aether Staff full-body target
-Date2026-12-05. Status: accepted implementation; final delivery verification pending.
+Date2026-12-05. Status: accepted implementation; v0.33.0-quality21 development delivery verified (scoped art pass; native/player/full-game gates open).
 
 Owner delegated original character art redesign. A staff recolour leaves angular source clothing, raw giant boots and primitive staff prongs; a new rig adds motion risk. Choose original tailored clothing, fitted lower body and physically connected crescent staff on the existing skeleton. Preserve original exposed hands/head, other kit exports, non-upper motion and all gameplay rules; explicitly replace old non-Skin torso/arm clothing, rather than preserve bad underlying armour.
 
