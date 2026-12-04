@@ -45,7 +45,9 @@ def run(exe,rendered=False):
         ticket = store.issue_ticket("fixture-alice",scope)
         store.close()
         env = {**os.environ,"AETHERHUNT_AUTHORITY_TOKEN":secrets.token_urlsafe(40),"AETHERHUNT_HUNT_SCOPE":scope,"AETHERHUNT_FIXTURE_TICKET":ticket}
-        server = subprocess.Popen([sys.executable,str(ROOT/"services/progression/server.py"),"--db",str(db)],env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+        ack_proof = path/"lost-finish-ack.json"
+        # Same production handler/storage, with one committed finish ACK deliberately lost.
+        server = subprocess.Popen([sys.executable,str(ROOT/"tools/fixtures/lost_finish_ack_server.py"),"--db",str(db),"--proof",str(ack_proof)],env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
         try:
             line = server.stdout.readline()
             if not line.startswith("READY "): raise AssertionError("trusted service refused startup")
@@ -55,6 +57,8 @@ def run(exe,rendered=False):
             assert not request(port,env["AETHERHUNT_AUTHORITY_TOKEN"],"grant",{"owner":"fixture-alice"})["ok"]
             assert not request(port,env["AETHERHUNT_AUTHORITY_TOKEN"],"redeem",{"ticket":ticket,"scope":scope,"owner":"impersonator"})["ok"]
             godot(exe,"res://tests/progression_authority.gd",env=env)
+            assert json.loads(ack_proof.read_text()) == {"dropped":True,"durable_wins_before_ack":1}
+            print("Lost finish ACK: durable win confirmed before ACK; authority recovered and crafted once")
             godot(exe,"res://tests/progression_lifecycle.gd","disconnect",env=env)
             godot(exe,"res://tests/progression_lifecycle.gd","crash",env=env)
             godot(exe,"res://tests/progression_lifecycle.gd","blocked",env=env)

@@ -148,3 +148,7 @@ Finished art, large object/monster rosters, shared public town and MMO populatio
 ## Q-20 Bristleback surfaces and crest attachment
 - Source-position hide/fur/muzzle/ivory/bristle/hoof colour/roughness with shared1024 pair; original rig/body/tusks/eyes/skin/motion retained. Only14 crest POSITION/NORMAL streams are fitted to actual torso, all63 root points embedded. Original raw source stays exact.
 - Missing-source UV gap reproduced/fixed; previous surfaced assets rebuild identically. Corrected full check/export/signature pass (96 units,74 art checks plus runtime/bots/network/progression). Actual stage and practice forest Mobile/Compatibility views inspected. Independent scoped review clear after screenshot dimension guards/rerender verification; v0.31.0-quality19 preview published and downloaded APK SHA verified; PR25 remains draft. See BRISTLEBACK_SURFACE_REPORT.md. Native/player/full commercial/coarse geometry/pattern polish remain open.
+
+## Q-21 Trusted acknowledgement verification
+- Correct immediate-ack timing assumption using bounded real-authority settlement, deterministic committed-but-unacknowledged victory and independent durable-write evidence; preserve all production timeouts/security/reward/idempotence logic.
+- Full real-process progression passes; permanently suppressedACK remains a failing deadline; focused review clear. Clean-runner CI and patch delivery pending. See TRUSTED_SETTLEMENT_CHECK_REPORT.md.

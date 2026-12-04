@@ -1,7 +1,7 @@
 {
   "date": "2026-12-04",
   "base_gameplay": "v0.16.1-mf30 / 87385d4",
-  "version": "0.31.0-quality19 / code51",
+  "version": "0.31.1-quality19 / code52",
   "direction": "Jade aether woodland, ivory/gold armor and cyan crystal",
   "tool": "Blender5.0.1 and Godot4.7.2; reviewed GLM offline helpers; one built-in generated development concept outside runtime assets",
   "entries": [
