@@ -35,3 +35,5 @@ Fresh read-only review was partial before a session usage cap. Coordinator compl
 
 ## Delivery
 Published [v0.31.0-quality19](https://github.com/caspar5911/aetherhunt/releases/tag/v0.31.0-quality19), source `8f7974dcda9f525732eba9823afe846ab05161f5`, with [draft PR25](https://github.com/caspar5911/aetherhunt/pull/25) stacked on PR24. GitHub asset digest and an independently downloaded APK SHA-256 match the signed local build. Main remains unmerged; no live service or model serving change.
+
+The same art/gameplay is included in the verified [v0.31.1-quality19 patch](https://github.com/caspar5911/aetherhunt/releases/tag/v0.31.1-quality19). Its source fixes a missing-ack test-harness timing assumption and passes clean-runner CI; see TRUSTED_SETTLEMENT_CHECK_REPORT.md. Historical source8f7974d CI failure is preserved, not rewritten.

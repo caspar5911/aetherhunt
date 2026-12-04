@@ -151,4 +151,4 @@ Finished art, large object/monster rosters, shared public town and MMO populatio
 
 ## Q-21 Trusted acknowledgement verification
 - Correct immediate-ack timing assumption using bounded real-authority settlement, deterministic committed-but-unacknowledged victory and independent durable-write evidence; preserve all production timeouts/security/reward/idempotence logic.
-- Full real-process progression passes; permanently suppressedACK remains a failing deadline; focused review clear. Clean-runner CI and patch delivery pending. See TRUSTED_SETTLEMENT_CHECK_REPORT.md.
+- Full real-process progression passes; permanently suppressedACK remains a failing deadline; focused review clear. Local full check/export/signature and clean-runner GitHub CI passed; v0.31.1-quality19/code52 patch published and independently downloaded SHA verified; PR26 remains draft. See TRUSTED_SETTLEMENT_CHECK_REPORT.md.
