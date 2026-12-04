@@ -19,6 +19,7 @@ func run() -> void:
  var size := Vector2i(1706,720) if "--wide" in OS.get_cmdline_user_args() else Vector2i(1280,720)
  if size.x>1280:suffix="-wide"
  if "--compat" in OS.get_cmdline_user_args():suffix+="-compat"
+ if "--head-craft" in OS.get_cmdline_user_args():suffix+="-head-craft"
  preload("res://tests/capture_setup.gd").prepare(root,size);root.content_scale_size=size
  for role in preload("res://client/hunter/motion_catalog.gd").DATA:
   var path := "/tmp/aether-gear-capture-"+Crypto.new().generate_random_bytes(8).hex_encode()+".json"

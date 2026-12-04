@@ -19,6 +19,8 @@ func run() -> void:
   for mesh: MeshInstance3D in actor._model.find_children("*","MeshInstance3D",true,false):
    if mesh.skin!=null:
     for surface in mesh.mesh.get_surface_count():check(mesh.get_active_material(surface).next_pass==null,"skinned joints avoid intersecting inflated outline shells")
+  for mat: StandardMaterial3D in actor._model_mats:
+   if mat.resource_name=="Head_Authored":check(mat.vertex_color_use_as_albedo,"actual hunter material renders head landmark colours")
   var physical := {}
   for mat: StandardMaterial3D in actor._model_mats:physical[mat.get_instance_id()]=[mat.roughness_texture,mat.metallic_texture,mat.roughness,mat.metallic]
   var sources := []
@@ -30,7 +32,7 @@ func run() -> void:
      sources.append([original,original.albedo_color,original.albedo_texture])
   var protected := []
   for mat: StandardMaterial3D in actor._model_mats:
-   if mat.resource_name.begins_with("Skin") or mat.resource_name.begins_with("Hair"):protected.append([mat,mat.albedo_color,mat.albedo_texture])
+   if mat.resource_name.begins_with("Skin") or mat.resource_name.begins_with("Hair") or mat.resource_name=="Head_Authored":protected.append([mat,mat.albedo_color,mat.albedo_texture])
   var instance: int=actor._model.get_instance_id()
   for species in Content.SPECIES:
    var descriptor := {weapon=species+"_"+role+"_2",helm=species+"_helm",body=species+"_body",boots=species+"_boots"}

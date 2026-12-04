@@ -38,9 +38,14 @@ const DATA := {
       "Aether_Guard_Run_Right"
     ],
     "equipment": {
-      "vertices": 695,
-      "triangles": 1278,
+      "vertices": 689,
+      "triangles": 1274,
       "materials": 1
+    },
+    "head": {
+      "head": "Aether_Head_sword_and_shield",
+      "triangles": 744,
+      "source": "tools/art/hunter_head.py"
     },
     "authoring_reach_adjustments_over_25mm": 0,
     "max_authoring_reach_adjustment_m": 0
@@ -70,9 +75,14 @@ const DATA := {
       "Aether_Run_Right"
     ],
     "equipment": {
-      "vertices": 558,
-      "triangles": 996,
+      "vertices": 541,
+      "triangles": 966,
       "materials": 1
+    },
+    "head": {
+      "head": "Aether_Head_aether_staff",
+      "triangles": 836,
+      "source": "tools/art/hunter_head.py"
     },
     "authoring_reach_adjustments_over_25mm": 0,
     "max_authoring_reach_adjustment_m": 0
@@ -107,6 +117,11 @@ const DATA := {
       "triangles": 1624,
       "materials": 1
     },
+    "head": {
+      "head": "Aether_Head_crusher",
+      "triangles": 834,
+      "source": "tools/art/hunter_head.py"
+    },
     "authoring_reach_adjustments_over_25mm": 0,
     "max_authoring_reach_adjustment_m": 0
   },
@@ -137,6 +152,11 @@ const DATA := {
       "vertices": 560,
       "triangles": 994,
       "materials": 1
+    },
+    "head": {
+      "head": "Aether_Head_marksman",
+      "triangles": 916,
+      "source": "tools/art/hunter_head.py"
     },
     "authoring_reach_adjustments_over_25mm": 0,
     "max_authoring_reach_adjustment_m": 0
