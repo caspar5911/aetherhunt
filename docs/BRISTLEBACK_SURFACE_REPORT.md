@@ -1,6 +1,6 @@
 # Bristleback surfaces and crest attachment
 
-Date:2026-12-04. Branch:codex/bristleback-painted-surfaces; baseline491e65f. Android0.31.0-quality19/code51. Corrected full check/export/signature and independent scoped review passed; publication/download verification pending. Broader game-quality goal remains active.
+Date:2026-12-04. Branch:codex/bristleback-painted-surfaces; baseline491e65f. Android0.31.0-quality19/code51. Corrected full check/export/signature and independent scoped review passed; published/downloaded APK verification passed. Broader game-quality goal remains active.
 
 ## Result
 The primary monster has chestnut hide, a darker dorsal/flank/lower-leg hierarchy, lighter shoulder/cheek regions and restrained directional fibres. Muzzle, bristles, ivory root wear/growth bands and hooves have distinct colour and roughness. The original eye/nostril surfaces remain unchanged. Crest roots follow the actual back profile instead of hovering above it; the leading tuft is shorter.
@@ -32,3 +32,6 @@ Final corrected tools/check.sh --export passed:96 units,74 Python art checks, sc
 Local gx10-current fur proposal:240 prompt/2612 completion tokens (299 reasoning),59.98s. Coordinator reproduced blank root rows, added deterministic phase jitter and two counterexample/extreme tests, and authored all final art/geometry/bake/runtime integration. No endpoint/settings change or runtime AI. Separate GLM review consumed4726 prompt/3500 reasoning tokens in97.2s and returned no content; it contributes no approval evidence.
 
 Fresh read-only review was partial before a session usage cap. Coordinator completed remaining inspection and found/fixed the crest attachment issue. After the stated reset time, independent review completed on the corrected fitter, preservation/baker/runtime changes and actual rendered views, with nine focused crest/fur checks passing. It found no Critical/Important code issue. It did catch one Compatibility broken-state PNG at588x1145 rather than1706x720: capture helpers now reject wrong actual dimensions or failed saves, and all eight normal/wide forest images were regenerated and dimension-audited. Re-review verified the corrected1706x720 broken-state image and closed the evidence finding. No outstanding Critical/Important finding remains in this scoped review. PR remains draft and main unmerged; no live service is deployed. Native/player/commercial acceptance remains open.
+
+## Delivery
+Published [v0.31.0-quality19](https://github.com/caspar5911/aetherhunt/releases/tag/v0.31.0-quality19), source `8f7974dcda9f525732eba9823afe846ab05161f5`, with [draft PR25](https://github.com/caspar5911/aetherhunt/pull/25) stacked on PR24. GitHub asset digest and an independently downloaded APK SHA-256 match the signed local build. Main remains unmerged; no live service or model serving change.
