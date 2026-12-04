@@ -87,3 +87,6 @@ No valuation or commercial success is claimed. Quality acceptance remains govern
 - Separate code-review request:4726 prompt/3500 reasoning tokens,97.2s, returned empty content. No review approval or code is attributed to that run; coordinator took over. Fresh read-only agent review was partial before a session usage cap, not a completed approval. Raw responses remain private; endpoint/model serving unchanged.
 
 - Follow-up independent review after the stated reset completed the corrected crest/surface pass; no Critical/Important code issue. Its capture-size evidence finding was fixed/rechecked. Empty GLM review is still not counted as approval; fresh reviewer evidence is recorded separately in BRISTLEBACK_SURFACE_REPORT.md.
+
+## 20261204-forest-bark
+Actual gx10-current (active GLM-5.3-Flash EXL3 4bpw, TP=2) bounded pure offline bark_groove proposal:137 prompt/1228 completion tokens(633 reasoning),30.26s. Parent reproduced finite1e308 trig overflow, added modulo reduction, narrowed the profile and authored all original material/geometry/integration. Four finite/invalid/periodic/seam/meander checks pass. No external artwork, automatic code application, runtime AI or model/endpoint change. Raw prompt/response/active metadata remain private in owned ignored execution workspace.

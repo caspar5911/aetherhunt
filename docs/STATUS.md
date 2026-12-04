@@ -1,5 +1,8 @@
 # Status
 
+## Forest landmark family (2026-12-04, codex/forest-landmark-art)
+Original geometry/material redesign under verification. Main shared landmarks75parts/7176tris; source simulation/content/network unchanged. Local GLM bounded bark helper corrected/tested; canopy seam counterexample fixed. Fresh review inward-normal finding reproduced/corrected; directional tests and independent normal/render recheck close it. Corrected full gates running. POCO unavailable; native FPS/heat/touch/player/commercial acceptance remain open. See FOREST_LANDMARK_ART_REPORT.md.
+
 ## Trusted acknowledgement verification (2026-12-04, codex/trusted-progression-settlement)
 GitHub found a timing assumption in the progression fixture: terminal combat was checked before a missing storage acknowledgement recovered. Real200ms delayedACK reproduction showed SQLitewins1 with adapterpendingfinish. Test now drives actual bounded authority retries; deterministic droppedfinishACK case passes, permanently missingACK still fails. Production game/authority/store/reward rules unchanged. Independent focused review clear; patch0.31.1-quality19/code52 local full check/export/signature and clean-runner GitHub CI passed (96 units,74 art checks plus full integrations). Published [v0.31.1-quality19](https://github.com/caspar5911/aetherhunt/releases/tag/v0.31.1-quality19), source `ec58b713fd541e100bb9288833a436259dd2a537`, with [draft PR26](https://github.com/caspar5911/aetherhunt/pull/26) stacked on PR25. Clean-runner CI, local full check/export, v2/v3 signature, server digest and independently downloaded APK SHA all pass. Main remains unmerged; no live/model/endpoint change. See TRUSTED_SETTLEMENT_CHECK_REPORT.md.
 

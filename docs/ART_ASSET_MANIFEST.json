@@ -1,7 +1,7 @@
 {
   "date": "2026-12-04",
   "base_gameplay": "v0.16.1-mf30 / 87385d4",
-  "version": "0.31.1-quality19 / code52",
+  "version": "0.32.0-quality20 / code53",
   "direction": "Jade aether woodland, ivory/gold armor and cyan crystal",
   "tool": "Blender5.0.1 and Godot4.7.2; reviewed GLM offline helpers; one built-in generated development concept outside runtime assets",
   "entries": [
@@ -98,9 +98,9 @@
     },
     {
       "path": "game/client/art/forest_landmarks.gd",
-      "sha256": "19502d61479a7dada1f2bab63490187a9c3d4cd110726b7d9d1d7b62a1403d87",
-      "source": "Original project-authored procedural geometry/shading; see FOREST_CRAFT_REPORT.md",
-      "license": "Original project source; no new third-party asset.",
+      "sha256": "417e32f98d6146629f062b378a8fc1c74bb5c9f212e9e6bc3e0e86aca1341de6",
+      "source": "Original project landmark geometry / tools/art/build_landmark_surfaces.py; reviewed corrected local GLM bark scalar only. See FOREST_LANDMARK_ART_REPORT.md",
+      "license": "Original project code/art; no third-party imagery. Existing world/character licences retained. See ASSET_LICENSES.md",
       "technical_checks_passed": true
     },
     {
@@ -119,9 +119,9 @@
     },
     {
       "path": "game/client/art/scenery_cutaway.gdshader",
-      "sha256": "3b048d70fe44abdd66d4dd58ded4c0546774b305412d9634813d34135943d8a0",
-      "source": "Original project-authored procedural geometry/shading; see FOREST_CRAFT_REPORT.md",
-      "license": "Original project source; no new third-party asset.",
+      "sha256": "6458ebd0ea197e365e101e507dc39a4426fb9220c3ad21d3f7eecced6d27f466",
+      "source": "Original project landmark geometry / tools/art/build_landmark_surfaces.py; reviewed corrected local GLM bark scalar only. See FOREST_LANDMARK_ART_REPORT.md",
+      "license": "Original project code/art; no third-party imagery. Existing world/character licences retained. See ASSET_LICENSES.md",
       "technical_checks_passed": true
     },
     {
@@ -668,6 +668,90 @@
       "sha256": "934cf75638d414bd7e115c78885f2aa2beaad6727b1ada9a1ad0027af6ce6546",
       "source": "tools/art/build_bristleback_surfaces.py; authored material-specific roughness; no metallic or AO bake",
       "license": "Original project geometry/rig/motion and authored surface data; no downloaded imagery. See ASSET_LICENSES.md.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/textures/landmarks/water_surface.png",
+      "sha256": "c69de8a8e0c82c3f99ea51fd9a5d9e23227adb3c7ac605d552625fa54d30849b",
+      "source": "Original project landmark geometry / tools/art/build_landmark_surfaces.py; reviewed corrected local GLM bark scalar only. See FOREST_LANDMARK_ART_REPORT.md",
+      "license": "Original project code/art; no third-party imagery. Existing world/character licences retained. See ASSET_LICENSES.md",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/textures/landmarks/bark_normal.png",
+      "sha256": "7a956423f45cc048a4440993c21a318a03287ee343b680240f76b181841f09e5",
+      "source": "Original project landmark geometry / tools/art/build_landmark_surfaces.py; reviewed corrected local GLM bark scalar only. See FOREST_LANDMARK_ART_REPORT.md",
+      "license": "Original project code/art; no third-party imagery. Existing world/character licences retained. See ASSET_LICENSES.md",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/textures/landmarks/camp_banner.png",
+      "sha256": "11bb607e0476cde63b882f37c042d9bbc182ad7e31ec2cf7451e3b80e896107b",
+      "source": "Original project landmark geometry / tools/art/build_landmark_surfaces.py; reviewed corrected local GLM bark scalar only. See FOREST_LANDMARK_ART_REPORT.md",
+      "license": "Original project code/art; no third-party imagery. Existing world/character licences retained. See ASSET_LICENSES.md",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/textures/landmarks/stone_surface.png",
+      "sha256": "a069ac3c3974d738af7240dddd59ad7fcc213ad75517a297777f343f6fd6baf2",
+      "source": "Original project landmark geometry / tools/art/build_landmark_surfaces.py; reviewed corrected local GLM bark scalar only. See FOREST_LANDMARK_ART_REPORT.md",
+      "license": "Original project code/art; no third-party imagery. Existing world/character licences retained. See ASSET_LICENSES.md",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/textures/landmarks/water_normal.png",
+      "sha256": "b31a5c3cf1dc76c4cccbd4bc8970e23c78d45b590ed69b2541e0f9493d852774",
+      "source": "Original project landmark geometry / tools/art/build_landmark_surfaces.py; reviewed corrected local GLM bark scalar only. See FOREST_LANDMARK_ART_REPORT.md",
+      "license": "Original project code/art; no third-party imagery. Existing world/character licences retained. See ASSET_LICENSES.md",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/textures/landmarks/foliage_surface.png",
+      "sha256": "8c90428df21e1f5c19976fd5928198a4cb5f3b5705a459279d759f72cc1df121",
+      "source": "Original project landmark geometry / tools/art/build_landmark_surfaces.py; reviewed corrected local GLM bark scalar only. See FOREST_LANDMARK_ART_REPORT.md",
+      "license": "Original project code/art; no third-party imagery. Existing world/character licences retained. See ASSET_LICENSES.md",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/textures/landmarks/foliage_normal.png",
+      "sha256": "5493c9595d1e25ad57ec346cb23134870f8ac3706303b49fe646884135617da0",
+      "source": "Original project landmark geometry / tools/art/build_landmark_surfaces.py; reviewed corrected local GLM bark scalar only. See FOREST_LANDMARK_ART_REPORT.md",
+      "license": "Original project code/art; no third-party imagery. Existing world/character licences retained. See ASSET_LICENSES.md",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/textures/landmarks/stone_normal.png",
+      "sha256": "d43ba170a14bc4c1fffdc028cf61801ad96ac244a5e8c0afa78f9bf2d79cacfc",
+      "source": "Original project landmark geometry / tools/art/build_landmark_surfaces.py; reviewed corrected local GLM bark scalar only. See FOREST_LANDMARK_ART_REPORT.md",
+      "license": "Original project code/art; no third-party imagery. Existing world/character licences retained. See ASSET_LICENSES.md",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/textures/landmarks/bark_surface.png",
+      "sha256": "1e15e6d84abf7604eb8321e7cd0b38047b4436ddfa81cf63407ba2724cad85d7",
+      "source": "Original project landmark geometry / tools/art/build_landmark_surfaces.py; reviewed corrected local GLM bark scalar only. See FOREST_LANDMARK_ART_REPORT.md",
+      "license": "Original project code/art; no third-party imagery. Existing world/character licences retained. See ASSET_LICENSES.md",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/textures/landmarks/endgrain_surface.png",
+      "sha256": "31be9015be20c41ea0c8ec9fd34371261c4dbeb3075d7399a4bb4d0a9f9899bf",
+      "source": "Original project landmark geometry / tools/art/build_landmark_surfaces.py; reviewed corrected local GLM bark scalar only. See FOREST_LANDMARK_ART_REPORT.md",
+      "license": "Original project code/art; no third-party imagery. Existing world/character licences retained. See ASSET_LICENSES.md",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/textures/landmarks/endgrain_normal.png",
+      "sha256": "804539fe17f170e8b9634eaa1c7ea781abbc87937de4490d86877bad1d8be190",
+      "source": "Original project landmark geometry / tools/art/build_landmark_surfaces.py; reviewed corrected local GLM bark scalar only. See FOREST_LANDMARK_ART_REPORT.md",
+      "license": "Original project code/art; no third-party imagery. Existing world/character licences retained. See ASSET_LICENSES.md",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/client/art/landmark_meshes.gd",
+      "sha256": "5d055739d0b9778ab4bdb2f0554f9e1387f5de6351743d281079e5add869e450",
+      "source": "Original project landmark geometry / tools/art/build_landmark_surfaces.py; reviewed corrected local GLM bark scalar only. See FOREST_LANDMARK_ART_REPORT.md",
+      "license": "Original project code/art; no third-party imagery. Existing world/character licences retained. See ASSET_LICENSES.md",
       "technical_checks_passed": true
     }
   ]

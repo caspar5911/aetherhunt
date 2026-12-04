@@ -152,3 +152,7 @@ Finished art, large object/monster rosters, shared public town and MMO populatio
 ## Q-21 Trusted acknowledgement verification
 - Correct immediate-ack timing assumption using bounded real-authority settlement, deterministic committed-but-unacknowledged victory and independent durable-write evidence; preserve all production timeouts/security/reward/idempotence logic.
 - Full real-process progression passes; permanently suppressedACK remains a failing deadline; focused review clear. Local full check/export/signature and clean-runner GitHub CI passed; v0.31.1-quality19/code52 patch published and independently downloaded SHA verified; PR26 remains draft. See TRUSTED_SETTLEMENT_CHECK_REPORT.md.
+
+## Q-22 Original forest landmark family
+- In progress: curved broken masonry, contained recessed spring, continuous old tree/crown/roots, hollow splintered nest stump/endgrain and original draped camp beacon. Existing shared world/layout rules unchanged; original mipmapped material family and preserved cutaway channels.
+- Acceptance: valid closed/appropriately outward geometry, body-height blocker fit, imported surface/normal/roughness, repeated offline builds, actual multi-angle/gameplay/wide/behind renderer views, full check/export and independent review. Phone/player/full world/commercial gates remain open. See FOREST_LANDMARK_ART_REPORT.md.

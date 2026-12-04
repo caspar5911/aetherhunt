@@ -188,3 +188,16 @@ Tracked1024 UV cache is prepared-source-hashed; unwrap when original source or c
 
 ## Trusted settlement verification (2026-12-04)
 `python3 tools/test_progression.py --godot /path/to/pinned/godot` now deterministically drops one committed finish acknowledgement through tools/fixtures/lost_finish_ack_server.py, a test-only wrapper of the production handler. It verifies real authority retry/settlement before craft, with durable-write proof and all existing lifecycle/outage/restart checks. Production adapter deadlines and behavior are unchanged.
+
+## Forest landmark art family (2026-12-04)
+```bash
+python3 tools/art/build_landmark_surfaces.py
+godot --headless --path game --import
+godot --headless --path game -s res://tests/landmark_art.gd
+godot --headless --path game -s res://tests/forest_craft.gd
+godot --path game --audio-driver Dummy -s res://tests/capture_landmark_stage.gd
+godot --path game --rendering-method gl_compatibility --audio-driver Dummy -s res://tests/capture_landmark_stage.gd -- --compat
+godot --path game --audio-driver Dummy -s res://tests/capture_forest_craft.gd
+godot --path game --rendering-method gl_compatibility --audio-driver Dummy -s res://tests/capture_forest_craft.gd -- --compat --wide --behind
+```
+Original512 RGBA maps pack albedoRGB/roughnessA; paired tangent normal maps use data sampling. Imports retain mips, disable alpha-border rewriting. Banner256 is opaque. Source render/normal/collision/cost checks and true native-phone limits are in FOREST_LANDMARK_ART_REPORT.md.

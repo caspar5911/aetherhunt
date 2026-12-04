@@ -1,21 +1,32 @@
 extends SceneTree
 func _initialize() -> void:run.call_deferred()
-func shot(label: String) -> void:
+var capture_size := Vector2i(1280,720)
+var suffix := ""
+func shot(label: String) -> bool:
+ if root.size!=capture_size:root.size=capture_size
  for i in range(3):await process_frame
  await RenderingServer.frame_post_draw
  var prefix := "map-craft-behind-" if "--behind" in OS.get_cmdline_user_args() else "map-craft-"
  if "--cutaway-off" in OS.get_cmdline_user_args():prefix="map-control-occlusion-"
- var path := ProjectSettings.globalize_path("res://../build/verification/"+prefix+label+".png")
- root.get_texture().get_image().save_png(path)
- print("Saved ",path)
+ var path := ProjectSettings.globalize_path("res://../build/verification/"+prefix+label+suffix+".png")
+ var screenshot := root.get_texture().get_image()
+ if screenshot.get_size()!=capture_size:push_error("Resized capture: "+str(screenshot.get_size()));quit(1);return false
+ if screenshot.save_png(path)!=OK:push_error("Capture save failed");quit(1);return false
+ print("Saved ",path," size=",screenshot.get_size());return true
 func run() -> void:
- preload("res://tests/capture_setup.gd").prepare(root,Vector2i(1280,720))
+ if "--wide" in OS.get_cmdline_user_args():capture_size=Vector2i(1706,720);suffix+="-wide"
+ if "--compat" in OS.get_cmdline_user_args():suffix+="-compat"
+ preload("res://tests/capture_setup.gd").prepare(root,capture_size)
+ root.unresizable=true
  var main: Node3D=load("res://client/main.tscn").instantiate()
  main.world_id="emerald_forest"
  main.seed_value=7
  main.training=true
  root.add_child(main)
  main.controller.sim.monster.paused=true
+ main.controller.set_physics_process(false)
+ main.hunter.set_physics_process(false)
+ main.set_process(false)
  # Scene-only art inspection: preserve gameplay HUD, omit the tutorial/debug overlays for clean evidence.
  if is_instance_valid(main.coach):main.coach.hide()
  main._debug.hide()
@@ -31,7 +42,7 @@ func run() -> void:
   main.hunter.velocity=Vector3.ZERO
   main.camera._place(1.0)
   for i in range(12):await physics_frame
-  await shot(String(placement.area))
+  if not await shot(String(placement.area)):return
  main.queue_free()
  await process_frame
  quit()
