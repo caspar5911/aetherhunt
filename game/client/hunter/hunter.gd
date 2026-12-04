@@ -416,6 +416,7 @@ func _attach_model() -> void:
 				var base := mi.mesh.surface_get_material(s)
 				if base is StandardMaterial3D:
 					var m: StandardMaterial3D = base.duplicate()
+					if base.resource_name=="Head_Authored":m.vertex_color_use_as_albedo=true
 					if not _authored_weapon and combat != null and combat.kit.get("geometry") == &"gun":
 						var palette := {"Grey":Color("275c68"),"White":Color("dedfd2"),"Brown":Color("263c4b"),"Orange":Color("c9a66b")}
 						if palette.has(base.resource_name):m.albedo_color=palette[base.resource_name]

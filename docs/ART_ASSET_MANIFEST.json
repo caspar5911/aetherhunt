@@ -1,7 +1,7 @@
 {
   "date": "2026-12-04",
   "base_gameplay": "v0.16.1-mf30 / 87385d4",
-  "version": "0.28.0-quality16 / code48",
+  "version": "0.29.0-quality17 / code49",
   "direction": "Jade aether woodland, ivory/gold armor and cyan crystal",
   "tool": "Blender5.0.1 and Godot4.7.2; reviewed GLM motion helper; no paid generation service",
   "entries": [
@@ -42,7 +42,7 @@
     },
     {
       "path": "game/assets/ui/portraits/crusher.png",
-      "sha256": "70e4a5eb4e0517577baf54854be145972c808bd3649143f1c5239ab49b16da49",
+      "sha256": "e48c14683aec160c124471809d67e3a2174cfeb4770c09918cae43b0a0833550",
       "source": "game/tests/capture_art_portraits.gd",
       "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
       "technical_checks_passed": true
@@ -63,14 +63,14 @@
     },
     {
       "path": "game/assets/ui/portraits/hunter.png",
-      "sha256": "301f5b22cf9fd933c93673ecfe0a1a1e956b9de1a9dd3acc542061eb96703f85",
+      "sha256": "ba048f06f3513aaa8fc5269ba97c5f378b02a7e0315790b64c3301dd54e5a5ee",
       "source": "game/tests/capture_art_portraits.gd",
       "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
       "technical_checks_passed": true
     },
     {
       "path": "game/assets/ui/portraits/marksman.png",
-      "sha256": "2bcead7a9c1051f64ffcd376329d18eee4a4a92e92abea47240625995018cf50",
+      "sha256": "910c028ff67bbd9456788cb573c0531712065ed8009712e4bbc36207c08517f4",
       "source": "game/tests/capture_art_portraits.gd",
       "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
       "technical_checks_passed": true
@@ -91,7 +91,7 @@
     },
     {
       "path": "game/assets/ui/portraits/staff.png",
-      "sha256": "866425f62220857101207a0949c8a2e140a2810353d2e58b0e99ca2c2a5c0653",
+      "sha256": "d7ccd7496f33ea22fb4209ca5834c08a2c04ee459490c4ca5718a02e994a1f19",
       "source": "game/tests/capture_art_portraits.gd",
       "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
       "technical_checks_passed": true
@@ -126,29 +126,29 @@
     },
     {
       "path": "game/assets/models/aether/hunter_sword_and_shield.glb",
-      "sha256": "326eb702e2596802d2e7c95fb4be347bbcbd441bda04d0e29bb167d1edec06b0",
-      "source": "tools/art/build_hunter_motion.py + hunter_equipment.py + garment_weights.py; original surfaces build_equipment_surfaces.py",
+      "sha256": "96b58614a0e8fc39a4c0c0917681f9b946614c3e28197e9db98ac3c82f8cebc3",
+      "source": "Existing recorded CC0 body/rig/motion with original authored Head mesh; tools/art/hunter_head.py + build_hunter_motion.py; one vertex-colour surface; existing crafted-gear regions retained",
       "license": "Recorded CC0 body/rig/source clips; original project weapons, armor additions and combat/ready keys. See ASSET_LICENSES.md.",
       "technical_checks_passed": true
     },
     {
       "path": "game/assets/models/aether/hunter_aether_staff.glb",
-      "sha256": "f0e90e27dca8e460721952a2d89399ed69618559c77ee4dd2b17692ee27d1d1d",
-      "source": "tools/art/build_hunter_motion.py + hunter_equipment.py + garment_weights.py; original surfaces build_equipment_surfaces.py",
+      "sha256": "faca78866cb50c3e5172481e56f5b28f82d913876fb54c7d6bcd782a6cb35579",
+      "source": "Existing recorded CC0 body/rig/motion with original authored Head mesh; tools/art/hunter_head.py + build_hunter_motion.py; one vertex-colour surface; existing crafted-gear regions retained",
       "license": "Recorded CC0 body/rig/source clips; original project weapons, armor additions and combat/ready keys. See ASSET_LICENSES.md.",
       "technical_checks_passed": true
     },
     {
       "path": "game/assets/models/aether/hunter_crusher.glb",
-      "sha256": "0e45477b94655fbff7904f04de9da142d959b06f0693a2827dd830b425398b51",
-      "source": "tools/art/build_hunter_motion.py + hunter_equipment.py + garment_weights.py; original surfaces build_equipment_surfaces.py",
+      "sha256": "bceea3037437e1c69208c1d0c5c929d1e250c56e9545414d40aee963da5a1755",
+      "source": "Existing recorded CC0 body/rig/motion with original authored Head mesh; tools/art/hunter_head.py + build_hunter_motion.py; one vertex-colour surface; existing crafted-gear regions retained",
       "license": "Recorded CC0 body/rig/source clips; original project weapons, armor additions and combat/ready keys. See ASSET_LICENSES.md.",
       "technical_checks_passed": true
     },
     {
       "path": "game/assets/models/aether/hunter_marksman.glb",
-      "sha256": "e12ab6909e63dd9824423543c2591a137e038ae308629bb61b8d15ffa823ae36",
-      "source": "tools/art/build_hunter_motion.py + hunter_equipment.py + garment_weights.py; original surfaces build_equipment_surfaces.py",
+      "sha256": "8e57325d2ceacc0f125dcb8797e6614cd865b0588c0f83ad0589273cdf0446c2",
+      "source": "Existing recorded CC0 body/rig/motion with original authored Head mesh; tools/art/hunter_head.py + build_hunter_motion.py; one vertex-colour surface; existing crafted-gear regions retained",
       "license": "Recorded CC0 body/rig/source clips; original project weapons, armor additions and combat/ready keys. See ASSET_LICENSES.md.",
       "technical_checks_passed": true
     },
@@ -620,6 +620,20 @@
       "license": "Project-authored code/art; see ASSET_LICENSES.md",
       "technical_checks_passed": true,
       "sha256": "831d304cca9e0bcace9ffc950904d9fd6dc118458c28c09cb7e5eba4d174e809"
+    },
+    {
+      "path": "tools/art/hunter_head.py",
+      "source": "Original project authored head geometry; reviewed local GLM pure mesh audit helper only where noted",
+      "license": "Project-authored code/art; existing source body/rig/motion CC0 terms remain; see ASSET_LICENSES.md",
+      "technical_checks_passed": true,
+      "sha256": "2757c66691b97a102e9b0f0de339a359b759f3063e1d6d53f2fa3c37eec8869c"
+    },
+    {
+      "path": "tools/art/mesh_audit.py",
+      "source": "Original project authored head geometry; reviewed local GLM pure mesh audit helper only where noted",
+      "license": "Project-authored code/art; existing source body/rig/motion CC0 terms remain; see ASSET_LICENSES.md",
+      "technical_checks_passed": true,
+      "sha256": "4fd9e487e048ee7c2ecca761e3eb7b93b3122eb4333c951c0073a20c705e99ea"
     }
   ]
 }

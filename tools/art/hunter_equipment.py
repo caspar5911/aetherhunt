@@ -163,7 +163,6 @@ def build(role,arm,rest):
   for side,angle in [('L',.72),('R',math.pi-.72)]:garment('VanguardShortTail_'+side,angle,.5,[(1.08,.18,.16),(.96,.21,.17),(.82,.23,.19),(.65,.25,.20)],side,0,.45)
   for x in [-.085,.085]:
    plate('HipTasset',[(x-.065,.86),(x+.065,.86),(x+.085,1.035),(x-.075,1.035)],-.192,'UpperLeg.L' if x>0 else 'UpperLeg.R',4,.015,.018)
-  strip('VanguardBrow',[(-.12,-.19,1.82),(0,-.21,1.86),(.12,-.19,1.82)],.025,'Head')
  elif role=='aether_staff':
   plate('StaffWaistcoat',[(-.10,1.055),(.10,1.055),(.135,1.39),(.08,1.46),(-.08,1.46),(-.135,1.39)],-.167,'Chest',6,.012,.012)
   for sign in [-1,1]:
@@ -174,7 +173,6 @@ def build(role,arm,rest):
    for i,angle in enumerate(angles):garment('StaffSplitCoat_'+side+str(i),angle,.64,[(1.08,.149,.125),(.98,.193,.16),(.85,.23,.18),(.70,.258,.20),(.53,.29,.22),(.40,.32,.23)],side,6 if i==0 else 0,.70)
   band('StaffSash',1.08,.151,.127,.055,'Body',7)
   pouch('StaffCharmPouch',-.16,1.04)
-  plate('StaffHoodCrest',[(-.035,1.85),(.035,1.85),(.055,1.91),(0,1.99),(-.055,1.91)],.025,'Head',3,0,.015)
  elif role=='crusher':
   shoulder('L',True);shoulder('R',True)
   plate('CrusherHarness',[(-.14,1.10),(.14,1.10),(.16,1.39),(.10,1.46),(-.10,1.46),(-.16,1.39)],-.17,'Chest',1,.012,.025)

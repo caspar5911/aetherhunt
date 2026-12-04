@@ -9,6 +9,7 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from quadruped_motion import knee_point
 import hunter_equipment
+import hunter_head
 FPS=60
 OUT=ROOT/'game/assets/models/aether'
 CATALOG={}
@@ -385,6 +386,7 @@ def build(role):
  ARM.data.pose_position='REST';activate(None);bpy.context.view_layer.update();weapons(role)
  if role=='marksman':PARTS=[];marksman_costume()
  equipment=hunter_equipment.build(role,ARM,REST)
+ head=hunter_head.build(role,ARM,REST)
  ARM.data.pose_position='POSE'
  attacks={'sword_and_shield':['SlashA','SlashB','Bash','Cleave','Charge','Slam'],
           'aether_staff':['Bolt','Field','Pierce','Channel','Blink'],
@@ -428,6 +430,7 @@ def build(role):
  from split_gear_slots import split
  split(path)
  metadata['equipment']=equipment
+ metadata['head']=head
  metadata['authoring_reach_adjustments_over_25mm']=len(ADJUSTMENTS)
  metadata['max_authoring_reach_adjustment_m']=max([abs(x[1]) for x in ADJUSTMENTS],default=0)
  CATALOG[role]=metadata
