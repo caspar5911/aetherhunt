@@ -1,13 +1,18 @@
 extends SceneTree
 var suffix := ""
+var capture_size := Vector2i(1280,720)
 const Rules := preload("res://simulation/progression_rules.gd")
 func _initialize() -> void:run.call_deferred()
 func frames() -> void:
  for i in 6:await process_frame
 func shot(label: String) -> void:
+ if root.size!=capture_size:root.size=capture_size
  await frames();await RenderingServer.frame_post_draw
  var path := ProjectSettings.globalize_path("res://../build/verification/gear-integrated-"+label+suffix+".png")
- root.get_texture().get_image().save_png(path);print("Saved ",path)
+ var screenshot := root.get_texture().get_image()
+ if screenshot.get_size()!=capture_size:push_error("Integrated capture resized");quit(1);return
+ if screenshot.save_png(path)!=OK:push_error("Integrated capture save failed");quit(1);return
+ print("Saved ",path)
 func fixture(role: String,crafted: bool) -> Dictionary:
  var profile := Rules.fresh("gear-capture");profile.wins=5;profile.rank=2
  if crafted:
@@ -21,8 +26,14 @@ func run() -> void:
  if "--compat" in OS.get_cmdline_user_args():suffix+="-compat"
  if "--head-craft" in OS.get_cmdline_user_args():suffix+="-head-craft"
  if "--vanguard-target" in OS.get_cmdline_user_args():suffix+="-vanguard-target"
- preload("res://tests/capture_setup.gd").prepare(root,size);root.content_scale_size=size
+ capture_size=size
+ preload("res://tests/capture_setup.gd").prepare(root,size);root.content_scale_size=size;root.unresizable=true
+ var only := ""
+ for arg in OS.get_cmdline_user_args():
+  if arg.begins_with("--only="):only=arg.trim_prefix("--only=")
+ if only!="":suffix+="-staff-target" if only=="aether_staff" else "-"+only
  for role in preload("res://client/hunter/motion_catalog.gd").DATA:
+  if only!="" and role!=only:continue
   if "--vanguard-target" in OS.get_cmdline_user_args() and role!="sword_and_shield":continue
   var path := "/tmp/aether-gear-capture-"+Crypto.new().generate_random_bytes(8).hex_encode()+".json"
   var store := preload("res://network/local_progression_store.gd").new(path)

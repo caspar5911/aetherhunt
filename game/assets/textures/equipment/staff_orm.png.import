@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ki2x65pfkax2"
-path="res://.godot/imported/hunter_aether_staff_equipment_albedo.png-5240571c6b4ea6e5f977f847db4f2bc2.ctex"
+uid="uid://4drxb2aelqge"
+path="res://.godot/imported/staff_orm.png-e7c2fbee79b697ac9cb66718df34491c.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "b79eee481f9b9fe7ec03db2046cadf54"
 }
 
 [deps]
 
-source_file="res://assets/models/aether/hunter_aether_staff_equipment_albedo.png"
-dest_files=["res://.godot/imported/hunter_aether_staff_equipment_albedo.png-5240571c6b4ea6e5f977f847db4f2bc2.ctex"]
+source_file="res://assets/textures/equipment/staff_orm.png"
+dest_files=["res://.godot/imported/staff_orm.png-e7c2fbee79b697ac9cb66718df34491c.ctex"]
 
 [params]
 

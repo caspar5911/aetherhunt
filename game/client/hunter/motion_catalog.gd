@@ -76,9 +76,10 @@ const DATA := {
       "Aether_Run_Right"
     ],
     "equipment": {
-      "vertices": 541,
-      "triangles": 966,
-      "materials": 1
+      "vertices": 3938,
+      "triangles": 4578,
+      "materials": 1,
+      "visual_target": "staff-body-v1"
     },
     "head": {
       "head": "Aether_Head_aether_staff",

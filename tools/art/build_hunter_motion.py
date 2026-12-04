@@ -49,7 +49,7 @@ def rotate_world(name,angles):
  current=world(name)
  set_world(name,make_world(name,current.translation,Euler(angles).to_quaternion()@current.to_quaternion()))
 
-def limb(upper,lower,end,target,hint,orientation=None):
+def limb(upper,lower,end,target,hint,orientation=None,stable_frame=False):
  shoulder=world(upper).translation
  upper_len=(REST[lower].translation-REST[upper].translation).length
  lower_len=(REST[end].translation-REST[lower].translation).length
@@ -67,7 +67,17 @@ def limb(upper,lower,end,target,hint,orientation=None):
  elbow=shoulder+u*a+v*h
  for name,child,start,end_pos in [(upper,lower,shoulder,elbow),(lower,end,elbow,goal)]:
   rest_vector=REST[child].translation-REST[name].translation
-  rotation=rest_vector.rotation_difference(end_pos-start)@REST[name].to_quaternion()
+  if stable_frame:
+   # A two-axis frame carries the bend plane through opposed directions.
+   # rotation_difference alone has an arbitrary roll at antiparallel vectors;
+   # parent/child counter-rolls can cancel at keys and separate the grip between them.
+   old_y=rest_vector.normalized();old_z=old_y.cross(Vector(hint)).normalized()
+   new_y=(end_pos-start).normalized();new_z=u.cross(v).normalized()
+   old_x=old_y.cross(old_z).normalized();new_x=new_y.cross(new_z).normalized()
+   old_frame=Matrix((old_x,old_y,old_x.cross(old_y))).transposed()
+   new_frame=Matrix((new_x,new_y,new_x.cross(new_y))).transposed()
+   rotation=(new_frame@old_frame.transposed()).to_quaternion()@REST[name].to_quaternion()
+  else:rotation=rest_vector.rotation_difference(end_pos-start)@REST[name].to_quaternion()
   set_world(name,make_world(name,start,rotation))
  q=orientation if orientation is not None else BASE_WORLD[end].to_quaternion()
  set_world(end,make_world(end,goal,q))
@@ -129,14 +139,9 @@ def weapons(role):
   build_vanguard_weapon(ARM,REST,GRIP,bind,join_parts,dict(jade=jade,steel=steel,bronze=bronze,wood=wood,crystal=crystal))
   return
  if role=='aether_staff':
-  rod('StaffGrip',grip+Vector((0,0,.16)),1.55,.035,'Wrist.R',wood)
-  for z in [-.5,-.2,.4,.72]:rod('StaffBand',grip+Vector((0,0,z)),.07,.055,'Wrist.R',bronze)
-  for side in [-1,1]:
-   branch=box('CrownProng',grip+Vector((side*.12,0,.90)),(.07,.09,.38),'Wrist.R',jade)
-   # Geometry only, retain the global rest-space positions while canting the prong.
-   for vertex in branch.data.vertices:
-    center=grip+Vector((side*.12,0,.90));vertex.co=center+Matrix.Rotation(-side*.23,3,'Y')@(vertex.co-center)
-  sphere('StaffCrystal',grip+Vector((0,0,1.03)),(.11,.08,.20),'Wrist.R',crystal)
+  from staff_weapon import build as build_staff_weapon
+  build_staff_weapon(ARM,REST,GRIP,bind,join_parts,dict(jade=jade,steel=steel,bronze=bronze,wood=wood,crystal=crystal))
+  return
  elif role=='crusher':
   rod('HammerHaft',grip+Vector((0,0,.20)),1.02,.045,'Wrist.R',wood)
   for z in [-.22,.09,.38]:rod('HammerBand',grip+Vector((0,0,z)),.08,.065,'Wrist.R',bronze)
@@ -165,7 +170,7 @@ def pose(right,direction,yaw=0,pitch=0,drop=0,left=None,shield=(0,-1,0)):
 
 def ready(role):
  if role=='sword_and_shield':return pose((-.30,-.18,1.14),(-.35,-.12,-.93),left=(.30,-.18,1.13))
- if role=='aether_staff':return pose((-.16,-.23,1.22),(.1,-.1,.99))
+ if role=='aether_staff':return pose((-.275,-.12,1.04),(-.15,-.03,.988))
  if role=='crusher':return pose((-.16,-.18,1.23),(-.15,-.15,.98),drop=-.035)
  return pose((-.10,-.22,1.39),(0,-1,.015))
 
@@ -252,7 +257,7 @@ def upper_pose(role,p):
  direction=p['direction'].normalized()
  delta=Vector((0,-1,0)).rotation_difference(direction)@Quaternion(Vector((0,-1,0)),math.pi)
  rq=delta@REST['Wrist.R'].to_quaternion()
- right=limb('UpperArm.R','LowerArm.R','Wrist.R',p['right']+body_delta,(-1,.2,-.25),rq)
+ right=limb('UpperArm.R','LowerArm.R','Wrist.R',p['right']+body_delta,(-1,.2,-.25),rq,stable_frame=role=='aether_staff')
  if role=='sword_and_shield':
   left=p['left']+body_delta
   left_delta=Vector((0,0,1)).rotation_difference(p['shield'])
@@ -265,7 +270,7 @@ def upper_pose(role,p):
   left_delta=delta
   left=right+delta@GRIP['R']+direction*along-delta@GRIP['L']
   lq=left_delta@REST['Wrist.L'].to_quaternion()
- limb('UpperArm.L','LowerArm.L','Wrist.L',left,(1,.2,-.25),lq)
+ limb('UpperArm.L','LowerArm.L','Wrist.L',left,(1,.2,-.25),lq,stable_frame=role=='aether_staff')
  curl_hand('R',delta)
  curl_hand('L',left_delta)
 
@@ -366,6 +371,7 @@ def build(role):
  BASE_WORLD={b.name:world(b.name).copy() for b in ARM.pose.bones}
  ARM.data.pose_position='REST';activate(None);bpy.context.view_layer.update();weapons(role)
  if role=='marksman':PARTS=[];marksman_costume()
+ if role=='aether_staff':subprocess.run(['python3',str(ROOT/'tools/art/build_staff_surfaces.py')],check=True)
  if role=='sword_and_shield':subprocess.run(['python3',str(ROOT/'tools/art/build_vanguard_surfaces.py')],check=True)
  equipment=hunter_equipment.build(role,ARM,REST)
  head=hunter_head.build(role,ARM,REST)

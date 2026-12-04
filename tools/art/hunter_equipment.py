@@ -14,10 +14,10 @@ ATLAS=None
 GEM=None
 ROLE=''
 
-def atlas_material(orm_name='equipment_orm.png'):
+def atlas_material(orm_name='equipment_orm.png',albedo_name='equipment_albedo.png'):
  m=bpy.data.materials.new('Craft_EquipmentAtlas');m.use_nodes=True
  nodes=m.node_tree.nodes;p=nodes.get('Principled BSDF')
- colour=nodes.new('ShaderNodeTexImage');colour.image=bpy.data.images.load(str(ROOT/'game/assets/textures/equipment/equipment_albedo.png'),check_existing=True)
+ colour=nodes.new('ShaderNodeTexImage');colour.image=bpy.data.images.load(str(ROOT/'game/assets/textures/equipment'/albedo_name),check_existing=True)
  orm=nodes.new('ShaderNodeTexImage');orm.image=bpy.data.images.load(str(ROOT/'game/assets/textures/equipment'/orm_name),check_existing=True);orm.image.colorspace_settings.name='Non-Color'
  separate=nodes.new('ShaderNodeSeparateColor');m.node_tree.links.new(orm.outputs['Color'],separate.inputs['Color'])
  m.node_tree.links.new(colour.outputs['Color'],p.inputs['Base Color'])
@@ -159,21 +159,14 @@ def build(role,arm,rest):
  ARM=arm;REST=rest;PARTS=[];ROLE=role
  for o in list(bpy.context.scene.objects):
   if o.type=='MESH' and (o.name in ['Aether_hunter','Aether_Marksman_Costume'] or o.name.startswith('Craft_Equipment_')):bpy.data.objects.remove(o,do_unlink=True)
- ATLAS=atlas_material('vanguard_orm.png' if role=='sword_and_shield' else 'equipment_orm.png')
+ ATLAS=atlas_material('vanguard_orm.png' if role=='sword_and_shield' else 'staff_orm.png' if role=='aether_staff' else 'equipment_orm.png','staff_albedo.png' if role=='aether_staff' else 'equipment_albedo.png')
  # Fitted torso plate and belt share one texture/material despite different material families.
  if role=='sword_and_shield':
   from vanguard_outfit import build as build_vanguard
   build_vanguard(ARM,REST)
  elif role=='aether_staff':
-  plate('StaffWaistcoat',[(-.10,1.055),(.10,1.055),(.135,1.39),(.08,1.46),(-.08,1.46),(-.135,1.39)],-.167,'Chest',6,.012,.012)
-  for sign in [-1,1]:
-   plate('StaffMantle',[(sign*.08,1.39),(sign*.22,1.37),(sign*.255,1.46),(sign*.14,1.54),(sign*.07,1.52)],-.137,'Chest',0,.006,.015)
-   strip('StaffMantleTrim',[(sign*.08,-.153,1.40),(sign*.20,-.153,1.39),(sign*.24,-.153,1.46)],.014,'Chest')
-   plate('HighCollar',[(sign*.055,1.45),(sign*.12,1.47),(sign*.12,1.62),(sign*.075,1.65)],-.045,'Neck',6,0,.03)
-  for side,angles in [('L',[-math.pi*.25,math.pi*.25]),('R',[-math.pi*.75,math.pi*.75])]:
-   for i,angle in enumerate(angles):garment('StaffSplitCoat_'+side+str(i),angle,.64,[(1.08,.149,.125),(.98,.193,.16),(.85,.23,.18),(.70,.258,.20),(.53,.29,.22),(.40,.32,.23)],side,6 if i==0 else 0,.70)
-  band('StaffSash',1.08,.151,.127,.055,'Body',7)
-  pouch('StaffCharmPouch',-.16,1.04)
+  from staff_outfit import build as build_staff
+  build_staff(ARM,REST)
  elif role=='crusher':
   shoulder('L',True);shoulder('R',True)
   plate('CrusherHarness',[(-.14,1.10),(.14,1.10),(.16,1.39),(.10,1.46),(-.10,1.46),(-.16,1.39)],-.17,'Chest',1,.012,.025)
@@ -195,7 +188,7 @@ def build(role,arm,rest):
   for i in range(4):
    x=-.08+i*.055;plate('AetherCartridge',[(x-.012,.975),(x+.012,.975),(x+.012,1.055),(x,1.07),(x-.012,1.055)],-.211,'Body',3,0,.016)
  # Shared small wrist/knee trim puts skinning seams under fitted edges rather than huge round shells.
- for side,sign in ([] if role=='sword_and_shield' else [('L',1),('R',-1)]):
+ for side,sign in ([] if role in ['sword_and_shield','aether_staff'] else [('L',1),('R',-1)]):
   x=sign*.097
   plate('KneePlate_'+side,[(x-.055,.49),(x+.055,.49),(x+.07,.575),(x,.62),(x-.07,.575)],-.16,'LowerLeg.'+side,2,.012,.018)
  bpy.ops.object.select_all(action='DESELECT')
@@ -207,4 +200,4 @@ def build(role,arm,rest):
  joined.data.materials.clear();joined.data.materials.append(ATLAS)
  triangles=sum(len(poly.vertices)-2 for poly in joined.data.polygons)
  print('EQUIPMENT_CRAFT',role,len(joined.data.vertices),triangles,'materials',len(joined.data.materials))
- return {'vertices':len(joined.data.vertices),'triangles':triangles,'materials':len(joined.data.materials),**({'visual_target':'vanguard-body-v1'} if role=='sword_and_shield' else {})}
+ return {'vertices':len(joined.data.vertices),'triangles':triangles,'materials':len(joined.data.materials),**({'visual_target':'vanguard-body-v1'} if role=='sword_and_shield' else {'visual_target':'staff-body-v1'} if role=='aether_staff' else {})}

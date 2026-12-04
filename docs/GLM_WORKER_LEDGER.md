@@ -90,3 +90,6 @@ No valuation or commercial success is claimed. Quality acceptance remains govern
 
 ## 20261204-forest-bark
 Actual gx10-current (active GLM-5.3-Flash EXL3 4bpw, TP=2) bounded pure offline bark_groove proposal:137 prompt/1228 completion tokens(633 reasoning),30.26s. Parent reproduced finite1e308 trig overflow, added modulo reduction, narrowed the profile and authored all original material/geometry/integration. Four finite/invalid/periodic/seam/meander checks pass. No external artwork, automatic code application, runtime AI or model/endpoint change. Raw prompt/response/active metadata retained privately under ignored build/worker-audits/20261204-forest-bark, outside exported resources.
+
+## 20261205-staff-crescent
+Actual gx10-current bounded offline outline request220prompt/3000completion tokens(all3000reasoning),74.38s returned empty content. No code/review accepted. Parent takeover authored/tested crescent geometry math and all model/pose/integration work. Raw prompt/response retained privately under ignored build/worker-audits/20261205-staff-crescent, outside exported resources; no runtime AI or model/endpoint/settings change.

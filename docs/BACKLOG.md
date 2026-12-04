@@ -156,3 +156,7 @@ Finished art, large object/monster rosters, shared public town and MMO populatio
 ## Q-22 Original forest landmark family
 - Implemented: curved broken masonry, contained recessed spring, continuous old tree/crown/roots, hollow splintered nest stump/endgrain and original draped camp beacon. Existing shared world/layout rules unchanged; original mipmapped material family and preserved cutaway channels.
 - Geometry/material/collision/rebuild/actual renderer checks, corrected independent review and full local check/export/signature pass. Source562b625/draftPR27; clean-runner CI and v0.32.0-quality20 preview passed with downloaded APK SHA verified. Phone/player/full world/commercial gates remain open. See FOREST_LANDMARK_ART_REPORT.md.
+
+## Q-23 Aether Staff full-body target
+- Implemented under final verification: original continuous fitted tunic/sleeves, layered ivory mantle, split lined tails, leather details/lower body and connected asymmetric crescent staff, preserving source hands/head/rig and other kit exports. Original generated reference outside runtime.
+- Source-linked preservation,3133imported poses,4948covered garment rays, actual renderer/integrated views and corrected independent re-review pass. Current cache/portrait/provenance updated; corrected full check/export/signature passed96unit/90art plus integrations; Clean-runner CI passed; v0.33.0-quality21/code54 development preview published and independent public-download APK SHA256 verified. Native/player/full-roster/commercial gates remain open. See STAFF_VISUAL_TARGET_REPORT.md.
