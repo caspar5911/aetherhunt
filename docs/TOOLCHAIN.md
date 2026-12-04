@@ -185,3 +185,6 @@ godot --path game --audio-driver Dummy --rendering-method gl_compatibility --scr
 godot --path game --audio-driver Dummy --rendering-method mobile --script res://tests/capture_art_portraits.gd -- --only=bristleback
 ```
 Tracked1024 UV cache is prepared-source-hashed; unwrap when original source or crest-fit geometry changes. unwrap_bristleback.py and the baker deterministically prepare the fitted source under build/art, preserving original input. Crest fitting modifies only the documented POSITION/NORMAL streams; all other original streams remain. Shared baker adds new UVs to originally unwrapped primitives without changing original accessor/BIN bytes. Tracked map imports enable mipmaps. Capture suffixes preserve baseline evidence; forest states are labelled practice fixtures, not earned natural hunts. Whole-game/native/player quality is not inferred from these checks.
+
+## Trusted settlement verification (2026-12-04)
+`python3 tools/test_progression.py --godot /path/to/pinned/godot` now deterministically drops one committed finish acknowledgement through tools/fixtures/lost_finish_ack_server.py, a test-only wrapper of the production handler. It verifies real authority retry/settlement before craft, with durable-write proof and all existing lifecycle/outage/restart checks. Production adapter deadlines and behavior are unchanged.

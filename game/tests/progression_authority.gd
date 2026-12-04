@@ -36,7 +36,15 @@ func _initialize() -> void:
 		session.step()
 	check(session.sim.result == &"won","actual authoritative strikes defeat monster")
 	var progress: RefCounted = session.members[actor].progression
-	check(progress.error == "" and progress.profile.wins == 1 and progress.profile.inventory.get("bristleback_common",0) == 3,"hunt events committed before result view")
+	# The live adapter deliberately times out quickly and retains an ordered retry queue.
+	# Drive real authority retries after combat ends before entering preparation checks.
+	var settlement_deadline := Time.get_ticks_msec()+6000
+	while not progress.pending.is_empty() and Time.get_ticks_msec()<settlement_deadline:
+		session.step()
+		OS.delay_msec(5)
+	if progress.error != "":print("PERSISTENCE_DIAG ",JSON.stringify({"error":progress.error,"pending_types":progress.pending.map(func(a):return a.type),"wins":progress.profile.wins,"revision":progress.profile.revision}))
+	check(progress.pending.is_empty() and progress.error == "" and progress.profile.wins == 1 and progress.profile.inventory.get("bristleback_common",0) == 3,"acknowledged hunt events settle before preparation")
+
 	var r: Dictionary = storage.transact(progress.profile,"online-helm","craft",{"recipe":"bristleback_helm","source":""})
 	check(r.ok,"online craft with shared reducer")
 	if r.ok:
