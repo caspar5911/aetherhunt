@@ -17,7 +17,7 @@ const WYVERN_ANIMS := {graze = "Flying_Idle", idle = "Flying_Idle", walk = "Fast
 	sweep = "Headbutt", stomp_up = "Headbutt", stomp_down = "Headbutt", throw = "Punch",
 	stagger = "HitReact", rest = "Flying_Idle", death = "Death"}
 const MODELS := {
-	&"bristleback": {path = "res://assets/models/aether/bristleback.glb", scale = 1.0, anims = MONSTER_ANIMS, quadruped = true},
+	&"bristleback": {path = "res://assets/models/aether/bristleback_surfaced.glb", scale = 1.0, anims = MONSTER_ANIMS, quadruped = true},
 	&"moss_golem": {path = "res://assets/models/aether/moss_golem_surfaced.glb", scale = 1.9, anims = MONSTER_ANIMS},
 	&"bogfrog": {path = "res://assets/models/monster_frog.glb", scale = 2.3, anims = MONSTER_ANIMS, eyes = true},
 	&"gloomling": {path = "res://assets/models/monster_gloomling.glb", scale = 2.1, anims = MONSTER_ANIMS, horns = true},

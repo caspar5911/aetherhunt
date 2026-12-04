@@ -81,3 +81,9 @@ No valuation or commercial success is claimed. Quality acceptance remains govern
 ## 20261204-vanguard-target
 - Actual gx10-current pure profile-sampling proposal:177 prompt/1411 completion tokens (6 reasoning),25.37 seconds through existing provider settings.
 - Accepted bounded/clamped profile interpolation after reviewing validation and immutability cases. Coordinator added an extreme finite-height test, reproduced overflow/NaN and corrected interpolation with scaled heights and weighted endpoint blending; six helper checks pass. Coordinator authored all outfit/weapon/material/animation integration and preservation/pose/render QA. Raw proposal stays private; no automatic application, runtime AI or endpoint/settings change.
+
+## 20261204-bristleback-fur and review
+- Fur mask:240 prompt/2612 completion tokens(299 reasoning),59.98s. Accepted after coordinator reproduced regular blank rows and added deterministic root-phase jitter plus counterexample/extreme tests. Coordinator authored all paint/UV/bake/runtime work.
+- Separate code-review request:4726 prompt/3500 reasoning tokens,97.2s, returned empty content. No review approval or code is attributed to that run; coordinator took over. Fresh read-only agent review was partial before a session usage cap, not a completed approval. Raw responses remain private; endpoint/model serving unchanged.
+
+- Follow-up independent review after the stated reset completed the corrected crest/surface pass; no Critical/Important code issue. Its capture-size evidence finding was fixed/rechecked. Empty GLM review is still not counted as approval; fresh reviewer evidence is recorded separately in BRISTLEBACK_SURFACE_REPORT.md.
