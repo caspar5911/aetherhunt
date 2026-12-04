@@ -1,5 +1,5 @@
 # ADR 0026: original forest landmark family
-Date: 2026-12-04. Status: accepted implementation; delivery verification pending.
+Date: 2026-12-04. Status: accepted; corrected implementation and development-preview delivery verified.
 
 Owner delegated original art redesign. The older arch/spring/tree/stump/banner were generic primitives beside the newer hunter/monster surfaces. A colour change leaves the silhouettes unresolved; a new world layout risks navigation and shared authority without solving asset craft. Choose an original reusable metre-scale masonry/timber kit assembled at the existing world centres/blocker islands.
 
