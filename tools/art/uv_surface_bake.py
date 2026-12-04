@@ -13,14 +13,14 @@ def bake_asset(SOURCE,OUT,TEXTURES,uv_path,report_path,prefix,selected_primitive
   primitive=doc['meshes'][mesh_id]['primitives'][primitive_id];material=primitive['material']
   original_attributes={k:accessor(source,blob,v) for k,v in primitive['attributes'].items()}
   indices=[r[0] for r in accessor(source,blob,primitive['indices'])]
-  new_rows={k:[] for k in original_attributes};new_indices=[];remap={}
+  new_rows={k:[] for k in original_attributes};new_rows.setdefault("TEXCOORD_0",[]);new_indices=[];remap={}
   for start in range(0,len(indices),3):
    uv=next(corners);ids=indices[start:start+3]
    for vertex,coord in zip(ids,uv):
     key=(vertex,*coord)
     if key not in remap:
      remap[key]=len(remap)
-     for attr,rows in original_attributes.items():new_rows[attr].append(tuple(coord) if attr=='TEXCOORD_0' else rows[vertex])
+     for attr in new_rows:new_rows[attr].append(tuple(coord) if attr=='TEXCOORD_0' else original_attributes[attr][vertex])
     new_indices.append((remap[key],))
    a,b,c=[(u*SIZE,v*SIZE) for u,v in uv]
    determinant=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1])
@@ -49,7 +49,8 @@ def bake_asset(SOURCE,OUT,TEXTURES,uv_path,report_path,prefix,selected_primitive
      point=[sum(weights[k]*positions[k][d] for k in range(3)) for d in range(3)]
      colour,channels=paint(point,material);albedo[at*3:at*3+3]=bytes(colour);orm[at*3:at*3+3]=bytes(channels);occupied[at]=1;distance[at]=dist
   for attr,rows in new_rows.items():
-   primitive['attributes'][attr]=append(doc,blob,rows,source['accessors'][primitive['attributes'][attr]])
+   template=source['accessors'][primitive['attributes'][attr]] if attr in primitive['attributes'] else {'componentType':5126,'type':'VEC2'}
+   primitive['attributes'][attr]=append(doc,blob,rows,template)
   primitive['indices']=append(doc,blob,new_indices,{'componentType':5123,'type':'SCALAR'},34963)
   stats.append({'material':material,'source_vertices':len(original_attributes['POSITION']),'vertices':len(remap),'triangles':len(indices)//3})
  coverage=sum(covered)/(SIZE*SIZE)

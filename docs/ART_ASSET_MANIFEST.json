@@ -1,7 +1,7 @@
 {
   "date": "2026-12-04",
   "base_gameplay": "v0.16.1-mf30 / 87385d4",
-  "version": "0.30.0-quality18 / code50",
+  "version": "0.31.0-quality19 / code51",
   "direction": "Jade aether woodland, ivory/gold armor and cyan crystal",
   "tool": "Blender5.0.1 and Godot4.7.2; reviewed GLM offline helpers; one built-in generated development concept outside runtime assets",
   "entries": [
@@ -35,7 +35,7 @@
     },
     {
       "path": "game/assets/ui/portraits/bristleback.png",
-      "sha256": "35b2142915dc042b989acacd1b34c70ec3162c8ee83cc43d54a75051d227ed0a",
+      "sha256": "885d06f90a07625ae8c21398f1882638d34ca9430b60add792001838521c3d52",
       "source": "game/tests/capture_art_portraits.gd",
       "license": "Original project-authored geometry, rig and motion; no imported base mesh/animation.",
       "technical_checks_passed": true
@@ -238,7 +238,7 @@
     },
     {
       "path": "game/client/camera/monster_framing.gd",
-      "sha256": "7e69420cd63769948330fd3a501a9608df5b3f24e724f05bc7397559a477e953",
+      "sha256": "4b67ea4415e5f09ca21abcb5f46c0ecacffcd3a46d6f5d8ae0a6f8c4217cf120",
       "source": "Original project framing metadata/render layout; see COMBAT_FRAMING_REPORT.md",
       "license": "Original project source/derived bounds; existing source model licences retained.",
       "technical_checks_passed": true
@@ -266,7 +266,7 @@
     },
     {
       "path": "game/client/monster/bristleback_view.gd",
-      "sha256": "5247227c48816336fae8acf93749f6e9f102218029bd5693db381d599bea434a",
+      "sha256": "a66ef627e4d62977d912a2405db6b0e5ccfc89b6f8629affb6cf0d7d4ca87f9f",
       "source": "Project-authored runtime presentation; bounded reviewed local GLM palette proposal",
       "license": "Original project code/palette; underlying recorded model licences unchanged.",
       "technical_checks_passed": true
@@ -647,6 +647,27 @@
       "sha256": "e8998982846e2db5c90eef0ee0b9e7d94904c27306e5ccd6e33a650df81470c6",
       "source": "Godot-extracted embedded Vanguard ORM from production GLB",
       "license": "Original project physical data derived from existing equipment ORM; no external imagery.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/models/aether/bristleback_surfaced.glb",
+      "sha256": "16c5b01bee7453e63f8614b7bfe14170c81a01acdaadab2e1b0549ae4ac01b9b",
+      "source": "Original bristleback.glb + fit_bristleback_crest.py (explicit crest POSITION/NORMAL fit only) + source-preserving UV/bake pipeline; see BRISTLEBACK_SURFACE_REPORT.md",
+      "license": "Original project geometry/rig/motion and authored surface data; no downloaded imagery. See ASSET_LICENSES.md.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/textures/monsters/bristleback_albedo.png",
+      "sha256": "56546ca84b63f9f3895014c585cfc8a3d166f59ab89b5590742638db5e8632dc",
+      "source": "tools/art/build_bristleback_surfaces.py; original source-position pigment/fur fields",
+      "license": "Original project geometry/rig/motion and authored surface data; no downloaded imagery. See ASSET_LICENSES.md.",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/textures/monsters/bristleback_orm.png",
+      "sha256": "934cf75638d414bd7e115c78885f2aa2beaad6727b1ada9a1ad0027af6ce6546",
+      "source": "tools/art/build_bristleback_surfaces.py; authored material-specific roughness; no metallic or AO bake",
+      "license": "Original project geometry/rig/motion and authored surface data; no downloaded imagery. See ASSET_LICENSES.md.",
       "technical_checks_passed": true
     }
   ]

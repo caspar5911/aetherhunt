@@ -171,3 +171,17 @@ godot --path game --audio-driver Dummy --rendering-method mobile --script res://
 godot --path game --audio-driver Dummy --rendering-method gl_compatibility --script res://tests/capture_gear_integrated.gd -- --vanguard-target --wide --compat
 ```
 The builder regenerates Vanguard-only enamel physical data with system Python/Pillow before export. Frozen pre-redesign contract is git-verified a6af053 data; never replace it using the redesigned model. Scoped source/motion/UV/material checks run in the standard Python discovery; actual61-sample/eight-clip checks are registered in tools/check.sh. Captures use separate Vanguard-target names and valid isolated starter/mixed profiles, not earned gameplay. The concept reference and prompt are under docs/art-targets, outside runtime resources. No native phone measurement is claimed.
+
+## Bristleback painted surfaces (2026-12-04)
+```bash
+blender --background --python-exit-code 1 --python tools/art/unwrap_bristleback.py
+python3 tools/art/build_bristleback_surfaces.py
+godot --headless --path game --editor --import
+godot --headless --path game --script res://tests/bristleback_surface_scene.gd
+godot --path game --audio-driver Dummy --rendering-method mobile --script res://tests/capture_bristleback_surfaces.gd
+godot --path game --audio-driver Dummy --rendering-method mobile --script res://tests/capture_bristleback_surfaces.gd -- --candidate
+godot --path game --audio-driver Dummy --rendering-method mobile --script res://tests/capture_bristleback_hunt.gd -- --surfaced
+godot --path game --audio-driver Dummy --rendering-method gl_compatibility --script res://tests/capture_bristleback_hunt.gd -- --surfaced --compat --wide
+godot --path game --audio-driver Dummy --rendering-method mobile --script res://tests/capture_art_portraits.gd -- --only=bristleback
+```
+Tracked1024 UV cache is prepared-source-hashed; unwrap when original source or crest-fit geometry changes. unwrap_bristleback.py and the baker deterministically prepare the fitted source under build/art, preserving original input. Crest fitting modifies only the documented POSITION/NORMAL streams; all other original streams remain. Shared baker adds new UVs to originally unwrapped primitives without changing original accessor/BIN bytes. Tracked map imports enable mipmaps. Capture suffixes preserve baseline evidence; forest states are labelled practice fixtures, not earned natural hunts. Whole-game/native/player quality is not inferred from these checks.
