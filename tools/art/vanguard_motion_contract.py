@@ -41,16 +41,23 @@ def preserved_uvs(d,b,node):
    assert key not in rows,'ambiguous preserved UV triangle'
    rows[key]=dict(material=material,uv=[attrs['TEXCOORD_0'][v] for v in triangle])
  return rows
-def contract(path):
+def contract(path,edited_clips=None,contact_clips=None,body_skin_only=False,keep_upper_contacts=True):
+ edited_clips=EDITED_CLIPS if edited_clips is None else edited_clips
+ contact_clips=CONTACT_CLIPS if contact_clips is None else contact_clips
  d,b=read(path);protected={};contacts={};channels=[]
  for animation in d['animations']:
   for channel in animation['channels']:
    target=channel['target'];bone=d['nodes'][target['node']]['name'];key=animation['name']+'|'+bone+'|'+target['path'];channels.append(key)
    sampler=animation['samplers'][channel['sampler']];times=[x[0] for x in accessor(d,b,sampler['input'])];values=accessor(d,b,sampler['output']);interpolation=sampler.get('interpolation','LINEAR')
-   if not(animation['name'] in EDITED_CLIPS and upper_limb(bone)):
+   if not(animation['name'] in edited_clips and upper_limb(bone)):
     protected[key]=digest([interpolation,times,values])
-   if animation['name'] in CONTACT_CLIPS:
-    assert interpolation in ('LINEAR','STEP');contacts[key]=sample(times,values,.4,interpolation)
+   if animation['name'] in contact_clips and (keep_upper_contacts or not upper_limb(bone)):
+    assert interpolation in ('LINEAR','STEP');contacts[key]=sample(times,values,0.0 if animation['name']=='Aether_Channel' else .4,interpolation)
+ if body_skin_only:
+  for node in d['nodes']:
+   if node.get('name')=='Medieval_Body':
+    mesh=d['meshes'][node['mesh']]
+    mesh['primitives']=[p for p in mesh['primitives'] if d['materials'][p['material']]['name'] in ['Skin','Craft_GloveAtlas']]
  semantic=signatures(path)
  preserved={n['name']:preserved_uvs(d,b,n) for n in d['nodes'] if 'mesh' in n and (n.get('name')=='Medieval_Body' or 'Head' in n.get('name',''))}
  geometry={n['name']:body_geometry(d,b,n) for n in d['nodes'] if 'mesh' in n and (n.get('name')=='Medieval_Body' or 'Head' in n.get('name',''))}

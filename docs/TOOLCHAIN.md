@@ -201,3 +201,19 @@ godot --path game --audio-driver Dummy -s res://tests/capture_forest_craft.gd
 godot --path game --rendering-method gl_compatibility --audio-driver Dummy -s res://tests/capture_forest_craft.gd -- --compat --wide --behind
 ```
 Original512 RGBA maps pack albedoRGB/roughnessA; paired tangent normal maps use data sampling. Imports retain mips, disable alpha-border rewriting. Banner256 is opaque. Source render/normal/collision/cost checks and true native-phone limits are in FOREST_LANDMARK_ART_REPORT.md.
+
+## Aether Staff full-body target (2026-12-05)
+```bash
+blender --background --python-exit-code 1 --python tools/art/build_hunter_motion.py -- --role=aether_staff
+godot --headless --path game --import
+godot --headless --path game -s res://tests/staff_visual_target.gd
+godot --headless --path game -s res://tests/staff_garment_fit.gd
+godot --headless --path game --script ../tools/art/measure_monster_framing.gd
+godot --path game --audio-driver Dummy -s res://tests/capture_art_portraits.gd -- --only=staff
+godot --path game --audio-driver Dummy -s res://tests/capture_staff_target.gd
+godot --path game --rendering-method gl_compatibility --audio-driver Dummy -s res://tests/capture_staff_target.gd -- --compat
+godot --path game --audio-driver Dummy -s res://tests/capture_staff_hunt.gd -- --surfaced
+godot --path game --rendering-method gl_compatibility --audio-driver Dummy -s res://tests/capture_staff_hunt.gd -- --surfaced --compat --wide
+godot --path game --audio-driver Dummy -s res://tests/capture_gear_integrated.gd -- --only=aether_staff
+```
+Staff source/import60Hz and stable arm bend-plane frames are explicit; other rig/kit defaults remain unchanged. Frozen2322114 source contract preserves original Skin/head/rig/non-upper motion/timing; legacy clothing is intentionally replaced. The garment test's optional --source=<pre-fix.glb> supports a bounded Ready negative control. Reference/prompt paths and exact tested limits are in STAFF_VISUAL_TARGET_REPORT.md. No native phone measurement is inferred.

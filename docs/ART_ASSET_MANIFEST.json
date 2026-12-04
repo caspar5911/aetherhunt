@@ -1,9 +1,9 @@
 {
   "date": "2026-12-04",
   "base_gameplay": "v0.16.1-mf30 / 87385d4",
-  "version": "0.32.0-quality20 / code53",
+  "version": "0.33.0-quality21 / code54",
   "direction": "Jade aether woodland, ivory/gold armor and cyan crystal",
-  "tool": "Blender5.0.1 and Godot4.7.2; reviewed GLM offline helpers; one built-in generated development concept outside runtime assets",
+  "tool": "Blender5.0.1 and Godot4.7.2; reviewed offline helpers; built-in generated Vanguard/Staff development references outside runtime assets",
   "entries": [
     {
       "path": "game/assets/models/aether/bristleback.glb",
@@ -91,9 +91,9 @@
     },
     {
       "path": "game/assets/ui/portraits/staff.png",
-      "sha256": "d7ccd7496f33ea22fb4209ca5834c08a2c04ee459490c4ca5718a02e994a1f19",
-      "source": "game/tests/capture_art_portraits.gd",
-      "license": "Source portions CC0; original additions project-owned. See ASSET_LICENSES.md.",
+      "sha256": "6a8c6f0b9490c518be5e8b08204ea07369937e5b44c58ccb6506bed9be3a9fb6",
+      "source": "Original staff_outfit.py / staff_weapon.py / build_staff_surfaces.py and source-preserving authoring pipeline; actual imported-model portrait. See STAFF_VISUAL_TARGET_REPORT.md",
+      "license": "Original project geometry/material data; existing recorded source hands/head/rig/motion licences retained. No third-party imagery; see ASSET_LICENSES.md",
       "technical_checks_passed": true
     },
     {
@@ -133,9 +133,9 @@
     },
     {
       "path": "game/assets/models/aether/hunter_aether_staff.glb",
-      "sha256": "faca78866cb50c3e5172481e56f5b28f82d913876fb54c7d6bcd782a6cb35579",
-      "source": "Existing recorded CC0 body/rig/motion with original authored Head mesh; tools/art/hunter_head.py + build_hunter_motion.py; one vertex-colour surface; existing crafted-gear regions retained",
-      "license": "Recorded CC0 body/rig/source clips; original project weapons, armor additions and combat/ready keys. See ASSET_LICENSES.md.",
+      "sha256": "3bee96fa4a64910749792fa9dd99d9afc3fe683019ed509eae8cca86dd0a5a98",
+      "source": "Original staff_outfit.py / staff_weapon.py / build_staff_surfaces.py and source-preserving authoring pipeline; actual imported-model portrait. See STAFF_VISUAL_TARGET_REPORT.md",
+      "license": "Original project geometry/material data; existing recorded source hands/head/rig/motion licences retained. No third-party imagery; see ASSET_LICENSES.md",
       "technical_checks_passed": true
     },
     {
@@ -178,20 +178,6 @@
       "sha256": "4b1decc09f915576524b1800415f3ab2e3e5ca6553f24af7baeba0eaaf1a2297",
       "source": "tools/art/build_equipment_surfaces.py",
       "license": "Original project-authored mathematical surface patterns; no external imagery.",
-      "technical_checks_passed": true
-    },
-    {
-      "path": "game/assets/models/aether/hunter_aether_staff_equipment_albedo.png",
-      "sha256": "d9d341375d702f37ff5f1b35bf77772e9a5f7312fd150613656c95a5a67a46c5",
-      "source": "Godot-extracted texture copy from original equipment atlas embedded by tools/art/build_hunter_motion.py",
-      "license": "Original project-authored mathematical surface patterns; same provenance as assets/textures/equipment.",
-      "technical_checks_passed": true
-    },
-    {
-      "path": "game/assets/models/aether/hunter_aether_staff_equipment_orm.png",
-      "sha256": "4b1decc09f915576524b1800415f3ab2e3e5ca6553f24af7baeba0eaaf1a2297",
-      "source": "Godot-extracted texture copy from original equipment atlas embedded by tools/art/build_hunter_motion.py",
-      "license": "Original project-authored mathematical surface patterns; same provenance as assets/textures/equipment.",
       "technical_checks_passed": true
     },
     {
@@ -752,6 +738,41 @@
       "sha256": "5d055739d0b9778ab4bdb2f0554f9e1387f5de6351743d281079e5add869e450",
       "source": "Original project landmark geometry / tools/art/build_landmark_surfaces.py; reviewed corrected local GLM bark scalar only. See FOREST_LANDMARK_ART_REPORT.md",
       "license": "Original project code/art; no third-party imagery. Existing world/character licences retained. See ASSET_LICENSES.md",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/textures/equipment/staff_albedo.png",
+      "sha256": "2c9e714433a4a17bd5066043e235031e0f6629e8ffd99813b083876c386229e6",
+      "source": "Original staff_outfit.py / staff_weapon.py / build_staff_surfaces.py and source-preserving authoring pipeline; actual imported-model portrait. See STAFF_VISUAL_TARGET_REPORT.md",
+      "license": "Original project geometry/material data; existing recorded source hands/head/rig/motion licences retained. No third-party imagery; see ASSET_LICENSES.md",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/textures/equipment/staff_orm.png",
+      "sha256": "8327676a3cfbda1395a5ed89bc9d0650675ee6cb0756908d8e537cafa59fa95b",
+      "source": "Original staff_outfit.py / staff_weapon.py / build_staff_surfaces.py and source-preserving authoring pipeline; actual imported-model portrait. See STAFF_VISUAL_TARGET_REPORT.md",
+      "license": "Original project geometry/material data; existing recorded source hands/head/rig/motion licences retained. No third-party imagery; see ASSET_LICENSES.md",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/models/aether/hunter_aether_staff_staff_albedo.png",
+      "sha256": "2c9e714433a4a17bd5066043e235031e0f6629e8ffd99813b083876c386229e6",
+      "source": "Original staff_outfit.py / staff_weapon.py / build_staff_surfaces.py and source-preserving authoring pipeline; actual imported-model portrait. See STAFF_VISUAL_TARGET_REPORT.md",
+      "license": "Original project geometry/material data; existing recorded source hands/head/rig/motion licences retained. No third-party imagery; see ASSET_LICENSES.md",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "game/assets/models/aether/hunter_aether_staff_staff_orm.png",
+      "sha256": "8327676a3cfbda1395a5ed89bc9d0650675ee6cb0756908d8e537cafa59fa95b",
+      "source": "Original staff_outfit.py / staff_weapon.py / build_staff_surfaces.py and source-preserving authoring pipeline; actual imported-model portrait. See STAFF_VISUAL_TARGET_REPORT.md",
+      "license": "Original project geometry/material data; existing recorded source hands/head/rig/motion licences retained. No third-party imagery; see ASSET_LICENSES.md",
+      "technical_checks_passed": true
+    },
+    {
+      "path": "docs/art-targets/staff-body-v1.png",
+      "sha256": "9ece1ecf1130b560257e45c592c81facd40eef668decde79112ba0b2d7372d1c",
+      "source": "Built-in image-generation development reference; exact prompt/mode saved in docs/art-targets/staff-body-v1-prompt.md; outside runtime resources",
+      "license": "Original generated development artwork; no franchise reference imagery; see ASSET_LICENSES.md",
       "technical_checks_passed": true
     }
   ]

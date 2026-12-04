@@ -19,8 +19,9 @@ class VanguardPreservation(unittest.TestCase):
   self.assertEqual(actual['contacts'].keys(),expected['contacts'].keys())
   for key,values in expected['contacts'].items():
    for a,b in zip(values,actual['contacts'][key]):self.assertLessEqual(abs(a-b),1e-6,key)
- def test_other_three_kits_remain_byte_identical(self):
+ def test_unchanged_kits_remain_exact_and_staff_has_chained_contract(self):
   reference=json.loads((ROOT/'tools/art/data/vanguard_before_contract.json').read_text())
   for role,sha in reference['other_kit_sha256'].items():
+   if role=='aether_staff':continue # Explicit staff-body-v1 redesign has its own chained source contract in test_staff_motion.py.
    self.assertEqual(hashlib.sha256((ROOT/'game/assets/models/aether'/('hunter_'+role+'.glb')).read_bytes()).hexdigest(),sha,role)
 if __name__=='__main__':unittest.main()

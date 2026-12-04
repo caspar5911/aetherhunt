@@ -138,17 +138,19 @@ def merge(parts,name):
  for obj in parts:obj.select_set(True);E.PARTS.remove(obj)
  bpy.context.view_layer.objects.active=parts[0];bpy.ops.object.join();parts[0].name=name;return parts[0]
 
-def lower_body(arm):
+def lower_body(arm,prefix="Vanguard",cloth_cell=0,leg_rings=None,centre_taper=0.0,waist_anchor=False):
  old_legs=bpy.data.objects['Medieval_Legs'];old_feet=bpy.data.objects['Medieval_Feet']
  fields={(side,kind):source_field(obj,sign) for side,sign in [('L',1),('R',-1)] for kind,obj in [('leg',old_legs),('foot',old_feet)]}
- old_legs.name='LegacyVanguardLegs';old_feet.name='LegacyVanguardFeet'
- cloth=E.ATLAS.copy();cloth.name='Craft_VanguardClothAtlas';boots=E.ATLAS.copy();boots.name='Craft_VanguardBootAtlas'
+ old_legs.name='Legacy'+prefix+'Legs';old_feet.name='Legacy'+prefix+'Feet'
+ cloth=E.ATLAS.copy();cloth.name='Craft_'+prefix+'ClothAtlas';boots=E.ATLAS.copy();boots.name='Craft_'+prefix+'BootAtlas'
  legs=[];feet=[]
  def loft(name,rings,x,weights,cell,material):
   sides=20;verts=[]
   for z,rx,ry,cy in rings:
    for i in range(sides):
-    a=i*math.tau/sides;px=x+rx*math.cos(a);py=cy+ry*math.sin(a);height=z
+    a=i*math.tau/sides;cx=x
+    if material is cloth and centre_taper>0:cx-=math.copysign(centre_taper*max(0,min(1,(z-.7)/.375)),x)
+    px=cx+rx*math.cos(a);py=cy+ry*math.sin(a);height=z
     if material is boots:
      # Rounded toe/heel rocker follows the unchanged walking contact arc.
      # Keep the midsole grounded instead of lifting the whole boot.
@@ -162,9 +164,18 @@ def lower_body(arm):
   return surface(name,verts,faces,'Body',cell,weights,material)
  for side,sign in [('L',1),('R',-1)]:
   x=sign*.097
-  legs.append(loft('VanguardFittedLeg'+side,[(.52,.065,.076,-.085),(.64,.075,.090,-.08),(.82,.084,.100,-.065),(.97,.094,.11,-.045),(1.075,.104,.12,-.04)],x,fields[side,'leg'],0,cloth))
-  feet.append(loft('VanguardSole'+side,[(.006,.067,.174,-.12),(.018,.076,.181,-.12),(.052,.076,.180,-.12),(.066,.068,.171,-.12)],x,fields[side,'foot'],1,boots))
-  feet.append(loft('VanguardBoot'+side,[(.054,.066,.166,-.12),(.105,.070,.165,-.12),(.17,.062,.123,-.09),(.24,.061,.091,-.07),(.42,.060,.080,-.08),(.55,.066,.078,-.085)],x,fields[side,'foot'],1,boots))
+  profile=leg_rings if leg_rings is not None else [(.52,.065,.076,-.085),(.64,.075,.090,-.08),(.82,.084,.100,-.065),(.97,.094,.11,-.045),(1.075,.104,.12,-.04)]
+  original_weights=fields[side,'leg']
+  def leg_weights(v,field=original_weights):
+   weights=field(v)
+   if waist_anchor:
+    t=max(0,min(1,(v.z-.95)/.105));t=t*t*(3-2*t)
+    weights={name:value*(1-t) for name,value in weights.items()}
+    weights['Body']=weights.get('Body',0)+t
+   return weights
+  legs.append(loft(prefix+'FittedLeg'+side,profile,x,leg_weights if waist_anchor else original_weights,cloth_cell,cloth))
+  feet.append(loft(prefix+'Sole'+side,[(.006,.067,.174,-.12),(.018,.076,.181,-.12),(.052,.076,.180,-.12),(.066,.068,.171,-.12)],x,fields[side,'foot'],1,boots))
+  feet.append(loft(prefix+'Boot'+side,[(.054,.066,.166,-.12),(.105,.070,.165,-.12),(.17,.062,.123,-.09),(.24,.061,.091,-.07),(.42,.060,.080,-.08),(.55,.066,.078,-.085)],x,fields[side,'foot'],1,boots))
  new_legs=merge(legs,'Medieval_Legs');new_feet=merge(feet,'Medieval_Feet')
  bpy.data.objects.remove(old_legs,do_unlink=True);bpy.data.objects.remove(old_feet,do_unlink=True)
  vertices=[];faces=[]
