@@ -1,0 +1,8 @@
+# ADR 0026: original forest landmark family
+Date: 2026-12-04. Status: accepted; corrected implementation and development-preview delivery verified.
+
+Owner delegated original art redesign. The older arch/spring/tree/stump/banner were generic primitives beside the newer hunter/monster surfaces. A colour change leaves the silhouettes unresolved; a new world layout risks navigation and shared authority without solving asset craft. Choose an original reusable metre-scale masonry/timber kit assembled at the existing world centres/blocker islands.
+
+Worn beveled masonry and curved arch segments, actual recessed annular spring, continuous curved old trunk with clustered opaque foliage, hollow jagged stump with a separate endgrain lip, draped original jade/gold camp emblem. Large forms lead; baked original stone/bark/water/endgrain/foliage albedo/roughness and shallow tangent normals support them. Shared512 maps plus256 banner, mipmapped, no texture downloads, alpha vegetation or runtime AI. Body-height geometry is checked against the shared original blockers; low dressing and overhead forms remain visual only. Cache static meshes by shape parameters. Retain view-aware opaque dither cutaway with material channels.
+
+Local GLM supplies bounded offline bark math only; parent corrects/refines/tests and owns geometry, paint, integration and acceptance. No serving changes. Original bad geometry/normals are corrected rather than frozen for source equality. Simulation/content/network/authority data remain byte-identical to d12a741. Native phone/player/commercial acceptance remains open; POCO unavailable. No main merge/store/live deployment.
