@@ -20,8 +20,10 @@ func run() -> void:
  if size.x>1280:suffix="-wide"
  if "--compat" in OS.get_cmdline_user_args():suffix+="-compat"
  if "--head-craft" in OS.get_cmdline_user_args():suffix+="-head-craft"
+ if "--vanguard-target" in OS.get_cmdline_user_args():suffix+="-vanguard-target"
  preload("res://tests/capture_setup.gd").prepare(root,size);root.content_scale_size=size
  for role in preload("res://client/hunter/motion_catalog.gd").DATA:
+  if "--vanguard-target" in OS.get_cmdline_user_args() and role!="sword_and_shield":continue
   var path := "/tmp/aether-gear-capture-"+Crypto.new().generate_random_bytes(8).hex_encode()+".json"
   var store := preload("res://network/local_progression_store.gd").new(path)
   if store.save_profile(fixture(role,false))!=OK:push_error("invalid starter capture fixture");quit(1);return

@@ -420,7 +420,7 @@ func _attach_model() -> void:
 					if not _authored_weapon and combat != null and combat.kit.get("geometry") == &"gun":
 						var palette := {"Grey":Color("275c68"),"White":Color("dedfd2"),"Brown":Color("263c4b"),"Orange":Color("c9a66b")}
 						if palette.has(base.resource_name):m.albedo_color=palette[base.resource_name]
-					if not (_authored_weapon and (mi.name in ["Sword","Shield","Rifle"] or base.resource_name.begins_with("Craft_"))):
+					if not (_authored_weapon and (mi.name in ["Sword","Shield","Rifle"] or base.resource_name.begins_with("Craft_") or base.resource_name=="Vanguard_AetherCore")):
 						m.roughness = 0.82
 						m.metallic = 0.0
 					m.rim_enabled = true

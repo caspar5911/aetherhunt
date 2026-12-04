@@ -2,7 +2,7 @@
 blender -b -t 2 -P tools/art/build_hunter_motion.py
 Inputs remain intact. Runtime integration selects the reviewed role-specific outputs.
 """
-import bpy, math, sys, json, statistics
+import bpy, math, sys, json, statistics, subprocess
 from pathlib import Path
 from mathutils import Vector, Matrix, Euler, Quaternion
 ROOT=Path(__file__).resolve().parents[2]
@@ -125,19 +125,10 @@ def weapons(role):
  crystal=material('Weapon_Aether',(.10,.61,.65),.1,.6)
  grip=REST['Wrist.R'].translation+GRIP['R']
  if role=='sword_and_shield':
-  rod('Grip',grip+Vector((0,0,-.07)),.27,.035,'Wrist.R',wood)
-  box('Crossguard',grip+Vector((0,0,.13)),(.33,.07,.07),'Wrist.R',bronze)
-  # A shaped taper, central fuller and inset crystal distinguish the original blade from a box.
-  vertices=[];faces=[]
-  for z,width in [(.16,.10),(.35,.115),(.90,.065),(1.08,.004)]:
-   for x,y in [(-width,-.025),(width,-.025),(width,.025),(-width,.025)]:vertices.append(grip+Vector((x,y,z)))
-  for i in range(3):
-   for j in range(4):faces.append((i*4+j,i*4+(j+1)%4,(i+1)*4+(j+1)%4,(i+1)*4+j))
-  faces.extend([(3,2,1,0),(12,13,14,15)])
-  mesh=bpy.data.meshes.new('Blade');mesh.from_pydata(vertices,[],faces);mesh.update();o=bpy.data.objects.new('Blade',mesh);bpy.context.collection.objects.link(o);bind(o,'Wrist.R',steel)
-  box('Fuller',grip+Vector((0,-.028,.49)),(.028,.012,.55),'Wrist.R',jade,.005)
-  sphere('BladeGem',grip+Vector((0,-.05,.20)),(.055,.025,.075),'Wrist.R',crystal)
- elif role=='aether_staff':
+  from vanguard_weapon import build as build_vanguard_weapon
+  build_vanguard_weapon(ARM,REST,GRIP,bind,join_parts,dict(jade=jade,steel=steel,bronze=bronze,wood=wood,crystal=crystal))
+  return
+ if role=='aether_staff':
   rod('StaffGrip',grip+Vector((0,0,.16)),1.55,.035,'Wrist.R',wood)
   for z in [-.5,-.2,.4,.72]:rod('StaffBand',grip+Vector((0,0,z)),.07,.055,'Wrist.R',bronze)
   for side in [-1,1]:
@@ -167,23 +158,13 @@ def weapons(role):
  for part in PARTS:
   for vertex in part.data.vertices:vertex.co=grip+q@(vertex.co-grip)
  join_parts(PARTS,'Rifle' if role=='marksman' else 'Sword')
- if role=='sword_and_shield':
-  PARTS=[];left=REST['Wrist.L'].translation+GRIP['L']
-  sphere('ShieldWood',left+Vector((0,-.07,0)),(.35,.055,.43),'Wrist.L',jade)
-  for side in [-1,1]:box('ShieldRim',left+Vector((side*.30,-.08,0)),(.06,.07,.59),'Wrist.L',bronze)
-  box('ShieldSpine',left+Vector((0,-.14,0)),(.06,.045,.70),'Wrist.L',steel,.015)
-  sphere('ShieldGem',left+Vector((0,-.17,.06)),(.095,.035,.13),'Wrist.L',crystal)
-  q=Vector((0,-1,0)).rotation_difference(Vector((0,0,1)))
-  for part in PARTS:
-   for vertex in part.data.vertices:vertex.co=left+q@(vertex.co-left)
-  join_parts(PARTS,'Shield')
 
 
 def pose(right,direction,yaw=0,pitch=0,drop=0,left=None,shield=(0,-1,0)):
  return dict(right=Vector(right),direction=Vector(direction).normalized(),yaw=yaw,pitch=pitch,drop=drop,left=Vector(left) if left else None,shield=Vector(shield).normalized())
 
 def ready(role):
- if role=='sword_and_shield':return pose((-.26,-.17,1.12),(-.12,.05,.99),left=(.27,-.20,1.20))
+ if role=='sword_and_shield':return pose((-.30,-.18,1.14),(-.35,-.12,-.93),left=(.30,-.18,1.13))
  if role=='aether_staff':return pose((-.16,-.23,1.22),(.1,-.1,.99))
  if role=='crusher':return pose((-.16,-.18,1.23),(-.15,-.15,.98),drop=-.035)
  return pose((-.10,-.22,1.39),(0,-1,.015))
@@ -385,6 +366,7 @@ def build(role):
  BASE_WORLD={b.name:world(b.name).copy() for b in ARM.pose.bones}
  ARM.data.pose_position='REST';activate(None);bpy.context.view_layer.update();weapons(role)
  if role=='marksman':PARTS=[];marksman_costume()
+ if role=='sword_and_shield':subprocess.run(['python3',str(ROOT/'tools/art/build_vanguard_surfaces.py')],check=True)
  equipment=hunter_equipment.build(role,ARM,REST)
  head=hunter_head.build(role,ARM,REST)
  ARM.data.pose_position='POSE'
