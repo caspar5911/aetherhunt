@@ -1,9 +1,10 @@
 extends RefCounted
 ## One-tap upgrades on top of the existing crafting rules (no rule change, nothing new to save): the player sees two
 ## tracks, Weapon and Armor, each with one button. Underneath, "Upgrade weapon" crafts the next weapon recipe for the
-## chosen weapon kit (base, then its _2 upgrade) and "Upgrade armor" crafts the next missing piece (helm, body,
-## boots), paying with whichever monster's materials can afford it; the new item is then equipped.
-## Also: friendly names for materials.
+## chosen weapon kit (forged base, then levels 2, 3 and 4) and "Upgrade armor" crafts the next missing piece (helm,
+## body, boots), then reinforces each piece; the new item is then equipped. A new item is paid with whichever monster's
+## materials can afford it; an upgrade stays with the item's own monster.
+## Also: friendly names for materials, and where to find what is missing.
 
 const Content := preload("res://content/progression_content.gd")
 const SPECIES := Content.SPECIES
@@ -11,8 +12,14 @@ const ARMOR_SLOTS := ["helm", "body", "boots"]
 const NAMES := {
 	"bristleback_common": "Bristleback Hide", "bristleback_part": "Bristleback Tusk", "bristleback_rare": "Boar Heart",
 	"moss_golem_common": "Mossstone", "moss_golem_part": "Golem Plate", "moss_golem_rare": "Golem Core",
+	"bogfrog_common": "Slick Hide", "bogfrog_part": "Frog Tongue", "bogfrog_rare": "Bog Pearl",
+	"gloomling_common": "Gloom Pelt", "gloomling_part": "Gloom Claw", "gloomling_rare": "Shade Heart",
+	"emberwing_common": "Ember Scale", "emberwing_part": "Wing Membrane", "emberwing_rare": "Flame Gland",
+	"sporeling_common": "Spore Cap", "sporeling_part": "Fungal Stalk", "sporeling_rare": "Spore Heart",
 	"rampage": "Rampage Essence", "mossguard": "Mossguard Essence", "carve_bonus": "Bonus Hide",
 }
+const MONSTER_NAMES := {"bristleback": "Bristleback", "moss_golem": "Moss Golem", "bogfrog": "Bogfrog",
+	"gloomling": "Gloomling", "emberwing": "Emberwing", "sporeling": "Sporeling"}
 
 
 static func material_name(id: String) -> String:
@@ -23,47 +30,48 @@ static func _recipe_of(p: Dictionary, item: String) -> Dictionary:
 	return Content.recipes().get(p.items[item].recipe, {}) if p.items.has(item) else {}
 
 
-## The best owned weapon item for this weapon kit ("" when none): an upgraded (_2) one first.
+static func _level(p: Dictionary, item: String) -> int:
+	return 0 if item == "" else Content.level_of(String(p.items[item].recipe))
+
+
+## The best owned weapon item for this weapon kit ("" when none): the highest level.
 static func weapon_item(p: Dictionary, weapon: String) -> String:
 	var best := ""
 	for item in p.items:
 		var r := _recipe_of(p, item)
-		if r.get("slot", "") == "weapon" and r.get("weapon", "") == weapon:
-			if best == "" or String(r.id).ends_with("_2"):
-				best = item
+		if r.get("slot", "") == "weapon" and r.get("weapon", "") == weapon and _level(p, item) > _level(p, best):
+			best = item
 	return best
 
 
-## 0 = starter, 1 = forged, 2 = upgraded (the most there is for now).
+## 0 = starter, 1 = forged, 2..4 = upgraded.
 static func weapon_level(p: Dictionary, weapon: String) -> int:
-	var item := weapon_item(p, weapon)
-	if item == "":
-		return 0
-	return 2 if String(p.items[item].recipe).ends_with("_2") else 1
+	return _level(p, weapon_item(p, weapon))
 
 
 static func weapon_max() -> int:
-	return 2
+	return 1 + Content.WEAPON_LEVELS.size()
 
 
-## How many armor pieces (helm, body, boots) are owned: 0..3.
+## Armor progress 0..6: each of helm, body and boots counts 1 when forged and 2 when reinforced.
 static func armor_level(p: Dictionary) -> int:
 	var n := 0
 	for slot in ARMOR_SLOTS:
-		if armor_item(p, slot) != "":
-			n += 1
+		n += _level(p, armor_item(p, slot))
 	return n
 
 
 static func armor_max() -> int:
-	return ARMOR_SLOTS.size()
+	return ARMOR_SLOTS.size() * 2
 
 
+## The best owned piece for an armor slot ("" when none).
 static func armor_item(p: Dictionary, slot: String) -> String:
+	var best := ""
 	for item in p.items:
-		if _recipe_of(p, item).get("slot", "") == slot:
-			return item
-	return ""
+		if _recipe_of(p, item).get("slot", "") == slot and _level(p, item) > _level(p, best):
+			best = item
+	return best
 
 
 static func can_pay(p: Dictionary, cost: Dictionary) -> bool:
@@ -90,9 +98,10 @@ static func next_weapon(p: Dictionary, weapon: String) -> Dictionary:
 	var current := 0.0
 	if item != "":
 		var have := String(p.items[item].recipe)
-		if have.ends_with("_2"):
+		var level := Content.level_of(have)
+		if level >= weapon_max():
 			return {}
-		recipe_id = have + "_2"
+		recipe_id = "%s_%d" % [Content.base_of(have), level + 1]
 		source = item
 		current = float(recipes[have].damage)
 	else:
@@ -102,15 +111,45 @@ static func next_weapon(p: Dictionary, weapon: String) -> Dictionary:
 		gain = "+%d%% damage" % roundi((float(r.damage) - current) * 100.0)}
 
 
-## The next armor piece: {recipe, source, slot, cost, gain} or {} when helm, body and boots are all owned.
+## The next armor step: a missing piece first (helm, body, boots), then reinforcing each piece.
+## {recipe, source, slot, cost, gain} or {} when every piece is reinforced.
 static func next_armor(p: Dictionary) -> Dictionary:
+	var recipes := Content.recipes()
 	for slot in ARMOR_SLOTS:
 		if armor_item(p, slot) == "":
 			var recipe_id := _pick_species(p, slot)
-			var r: Dictionary = Content.recipes()[recipe_id]
+			var r: Dictionary = recipes[recipe_id]
 			return {recipe = recipe_id, source = "", slot = slot, cost = r.cost,
 				gain = "+%d HP (%s)" % [int(r.hp), slot.capitalize()]}
+	for slot in ARMOR_SLOTS:
+		var item := armor_item(p, slot)
+		if _level(p, item) < 2:
+			var have := String(p.items[item].recipe)
+			var r: Dictionary = recipes[have + "_2"]
+			return {recipe = have + "_2", source = item, slot = slot, cost = r.cost,
+				gain = "+%d HP (reinforced %s)" % [int(r.hp) - int(recipes[have].hp), slot.capitalize()]}
 	return {}
+
+
+## Where to get what a cost still lacks, e.g. "Hunt Bristleback. Boar Heart: Alpha/Elder wins and Today's Trial."
+static func hint(p: Dictionary, cost: Dictionary) -> String:
+	var monsters := []
+	var rares := []
+	for id in cost:
+		if int(p.inventory.get(id, 0)) >= int(cost[id]):
+			continue
+		var species := String(id).left(String(id).rfind("_"))
+		var monster: String = MONSTER_NAMES.get(species, species.capitalize())
+		if monster not in monsters:
+			monsters.append(monster)
+		if String(id).ends_with("_rare"):
+			rares.append(material_name(id))
+	if monsters.is_empty():
+		return ""
+	var text := "Hunt " + " or ".join(monsters) + "."
+	if not rares.is_empty():
+		text += " %s: guaranteed from Alpha and Elder wins and Today's Trial." % ", ".join(rares)
+	return text
 
 
 ## How close the materials are to paying for a cost, 0..1 (for the progress bar).

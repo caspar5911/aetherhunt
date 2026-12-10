@@ -50,8 +50,10 @@ func apply(identity: Dictionary,weapon: String) -> bool:
    else:
     var accent: bool=entry.name in ["Weapon_Bronze","Weapon_Aether","Weapon_IvorySteel","Gold","Orange"]
     mat.albedo_color=Color(style.accent if accent else style.primary)
-   if entry.slot=="weapon" and recipe.ends_with("_2") and entry.name=="Weapon_Aether":
-    mat.emission_enabled=true;mat.emission=Color(style.accent);mat.emission_energy_multiplier=.35
+   # (upgraded weapons glow, brighter with every level: an upgrade you can see)
+   var level: int=preload("res://content/progression_content.gd").level_of(recipe)
+   if entry.slot=="weapon" and level>=2 and entry.name=="Weapon_Aether":
+    mat.emission_enabled=true;mat.emission=Color(style.accent);mat.emission_energy_multiplier=[0.0,0.0,.35,.7,1.2][mini(level,4)]
   _owner._base_emission[mat.get_instance_id()]=[mat.emission_enabled,mat.emission,mat.emission_energy_multiplier]
  _clear_crest()
  if not identity.helm.is_empty():_build_crest(String(_recipes[identity.helm].species))

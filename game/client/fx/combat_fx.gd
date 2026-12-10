@@ -55,6 +55,11 @@ func on_sim_event(e: Dictionary) -> void:
 			_banner(monster_view.global_position + Vector3(0, 4.0, 0), "It lost interest", Color(0.85, 0.85, 0.85))
 		&"staggered":
 			_banner(monster_view.global_position + Vector3(0, 4.0, 0), "Staggered!", Color(0.6, 0.9, 1.0))
+		&"last_stand":
+			_banner(monster_view.global_position + Vector3(0, 4.6, 0), "LAST STAND!", Color(1.0, 0.3, 0.2))
+			_add_shake(0.35)
+			if sound != null:
+				sound.play("roar", 0.0)
 		&"enraged":
 			_banner(monster_view.global_position + Vector3(0, 4.2, 0), "Enraged!", Color(1.0, 0.35, 0.25))
 			_add_shake(0.2)

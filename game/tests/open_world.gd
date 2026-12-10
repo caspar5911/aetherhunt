@@ -152,37 +152,33 @@ func monster_behaviour() -> void:
 			check(false, "a roaming monster is never stuck for 5 s (at %s)" % str(m.pos))
 	check(visited.size() >= 3, "in 4 minutes it roams through several areas (%s)" % str(visited.keys()))
 	check(not in_camp and not visited.has(&"camp"), "it never enters the camp")
-	# weak: it routes round the forest to its nest (no straight way from the meadow), sleeps, heals a capped amount
+	# weak: a last stand, not a flight: it stays, enraged to the end (no run to the nest, no healing)
 	m = _forest_monster(Vector2(0, 10))
 	m.aware = true
-	var hunter := {id = 1, pos = Vector2(0, 26), radius = 0.45, alive = true}
+	var hunter := {id = 1, pos = Vector2(0, 16), radius = 0.45, alive = true}
 	m.hp = m.max_hp * 0.32
-	var fled := false
+	var stand := false
 	for e in m.take_strike({hunter = 1, shape = {kind = &"circle", centre = m.pos + Vector2(0, 2), radius = 1.5},
 			damage = m.max_hp * 0.05, stagger = 0.0}, 1):
-		fled = fled or e.type == &"fleeing"
-	check(fled and m.fleeing, "below 30% it flees")
-	var rested_at := -1
-	for t in range(2, 60 * 90):
-		for e in m.step(t, [hunter]):
-			if e.type == &"resting" and rested_at < 0:
-				rested_at = t
-		if rested_at > 0:
-			break
-	check(rested_at > 0 and m.pos.distance_to(m.world.nest) < 3.0,
-		"it finds its way round to the nest and lies down (%.0f s, %.1f m from it)" % [rested_at / 60.0, m.pos.distance_to(m.world.nest)])
+		stand = stand or e.type == &"last_stand"
+		check(e.type != &"fleeing", "it never flees")
+	check(stand and m.last_stand and not m.fleeing, "below 30% it makes a last stand")
 	var hp0: float = m.hp
-	for t in range(rested_at + 1, rested_at + 60 * 30):
-		m.step(t, [])
-	check(m.hp > hp0 and m.hp - hp0 <= m.max_hp * 0.12 + 0.01, "resting heals, at most 12%% (%.0f → %.0f of %.0f)" % [hp0, m.hp, m.max_hp])
-	check(m.state != &"resting", "and it wakes when the rest is over")
+	var attacked := false
+	for t in range(2, 60 * 40):
+		for e in m.step(t, [hunter]):
+			attacked = attacked or e.type == &"attack_active"
+			check(e.type not in [&"resting", &"fleeing", &"calmed"], "no rest, flight or calming down in a last stand (%s)" % e.type)
+	check(m.is_enraged(60 * 40), "still enraged 40 s later")
+	check(attacked, "and it keeps fighting")
+	check(m.hp <= hp0 and m.pos.distance_to(m.world.nest) > 20.0, "no healing and no trip to the nest")
 	m.hp = m.max_hp * 0.2
 	var again := false
 	for e in m.take_strike({hunter = 1, shape = {kind = &"circle", centre = m.pos + Vector2(0, 2), radius = 1.5},
-			damage = 10.0, stagger = 0.0}, rested_at + 60 * 31):
-		again = again or e.type == &"fleeing"
-	check(not again, "it flees only once a hunt")
-	# the Moss Golem (plates that regrow, a thrown boulder, root lines) roams, flees and rests the same way
+			damage = 10.0, stagger = 0.0}, 60 * 41):
+		again = again or e.type == &"last_stand"
+	check(not again, "the last stand starts only once a hunt")
+	# the Moss Golem (plates that regrow, a thrown boulder, root lines) roams and makes its last stand the same way
 	var golem_data: Dictionary = preload("res://content/content_registry.gd").monster("moss_golem")
 	var g := MonsterSim.new(golem_data, 6, Vector2(-34, -14))
 	g.world = Worlds.make(&"emerald_forest")
@@ -195,22 +191,8 @@ func monster_behaviour() -> void:
 	for e in g.take_strike({hunter = 1, shape = {kind = &"circle", centre = g.pos + Vector2(0, 1.5), radius = 2.0},
 			damage = g.max_hp * 0.05, stagger = 0.0}, gt):
 		pass
-	check(g.fleeing, "the Golem flees when weak (its plates break on the way: %s)" % str(g.broken.keys()))
-	var g_rest := -1
-	var g_hunter := {id = 1, pos = g.pos + Vector2(0, 6), radius = 0.45, alive = true}
-	for t in range(gt + 1, gt + 60 * 120):
-		for e in g.step(t, [g_hunter]):
-			if e.type == &"resting" and g_rest < 0:
-				g_rest = t
-		if g_rest > 0:
-			break
-	check(g_rest > 0 and g.pos.distance_to(g.world.nest) < 3.0, "the Golem reaches its nest and rests (%s)" % str(g.pos))
-	var woke := false
-	for e in g.take_strike({hunter = 1, shape = {kind = &"circle", centre = g.pos + Vector2(0, 1.5), radius = 2.0},
-			damage = 5.0, stagger = 0.0}, g_rest + 30):
-		woke = woke or e.type == &"woke"
-	check(woke and g.is_enraged(g_rest + 31), "woken by a hit, the Golem is enraged")
-	for t in range(g_rest + 31, g_rest + 60 * 30):
+	check(g.last_stand and not g.fleeing and g.is_enraged(gt + 1), "the Golem makes a last stand when weak")
+	for t in range(gt + 1, gt + 60 * 30):
 		g.step(t, [{id = 1, pos = g.pos + Vector2(0, 3), radius = 0.45, alive = true}])
 	check(g.state != &"dead" and g.hp > 0.0, "and fights on afterwards without errors (state %s)" % g.state)
 

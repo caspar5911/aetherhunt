@@ -19,6 +19,9 @@ const Bristleback := preload("res://content/bristleback.gd")
 const SnS := preload("res://content/sword_and_shield.gd")
 const Registry := preload("res://content/content_registry.gd")
 const AbilityView := preload("res://client/fx/ability_view.gd")
+const Roamers := preload("res://client/hunt/roamers.gd")
+## Where a fresh forest visit's monster grazes: the meadow, a short walk from camp (the fight comes quickly).
+const MEADOW_START := Vector2(4, 16)
 
 const HUNTER_EVENTS := [&"dodged_start", &"face", &"move_started", &"hit", &"guarded", &"perfect_guard", &"perfect_dodge",
 	&"downed", &"back_to_camp", &"shielded", &"shield_absorbed", &"strike"]
@@ -48,6 +51,12 @@ var _safe_poll := .5
 var _home_button: Button
 var _settings_button: Button
 var _pointer: Control
+## The roaming forest (client/hunt/roamers.gd): monsters carried from the previous hunt of a chain ({species, pos}),
+## start positions for a chained hunt ({hunter, monster}), and how many hunts this forest visit has chained.
+var roamer_entries: Array = []
+var start_override := {}
+var chain := 0
+var roamers: Node3D
 
 var hunter: Hunter
 var camera: HuntCamera
@@ -83,6 +92,14 @@ func _ready() -> void:
 	if world == null:
 		push_error("Unknown world " + world_id)
 		return
+	# (real forest hunts roam: other monsters wander, and a fresh visit's monster grazes near camp)
+	var roaming: bool = world.open and not training and progression != null
+	if roaming and start_override.is_empty():
+		start_override = {monster = MEADOW_START}
+	if start_override.has("monster"):
+		world.monster_start = start_override.monster
+	if start_override.has("hunter"):
+		world.hunter_start = start_override.hunter
 	var view: Node3D = Clearing.new() if world.id == &"clearing" else ForestView.new(world)
 	view.name = "World"
 	add_child(view)
@@ -101,6 +118,15 @@ func _ready() -> void:
 	controller.setup(species, kit, hunter, seed_value if seed_value != 0 else randi(), world)
 	monster_view.sim = controller.sim.monster
 	hunter.configure_appearance()
+	if roaming:
+		roamers = Roamers.new()
+		roamers.name = "Roamers"
+		add_child(roamers)
+		var entries: Array = roamer_entries
+		if entries.is_empty():
+			entries = Roamers.generate(world, progression.profile, [world.hunter_start, world.monster_start], Roamers.COUNT,
+				seed_value if seed_value != 0 else randi())
+		roamers.setup(world, tier_id, entries, hunter, seed_value + 7 if seed_value != 0 else randi())
 	controller.sim_event.connect(_on_sim_event)
 	camera = HuntCamera.new()
 	camera.name = "HuntCamera"
@@ -170,6 +196,7 @@ func _ready() -> void:
 	hud.sim = controller.sim
 	hud.restart_requested.connect(restart)
 	hud.upgrades_requested.connect(return_to_upgrades)
+	hud.next_requested.connect(next_monster)
 	ui.add_child(hud)
 	var pointer := preload("res://client/ui/monster_pointer.gd").new()
 	pointer.name = "MonsterPointer"
@@ -258,6 +285,8 @@ func _on_sim_event(e: Dictionary) -> void:
 		ability_view.on_sim_event(e)
 	if e.type == &"monster_dead" or e.type == &"hunt_over":
 		Controls.release_all()
+	if e.type == &"monster_dead" and is_instance_valid(roamers):
+		roamers.fight_on = false
 	if e.type == &"monster_dead":
 		# (the kill flash: a quick gold pulse when the monster falls — the payoff beat)
 		fx._edge_flash(Color(1.0,0.85,0.35,0.4),0.5)
@@ -336,6 +365,36 @@ func restart() -> void:
 	fresh.world_id = world_id
 	fresh.progress_path = progress_path
 	fresh.training = training
+	var parent := get_parent()
+	Controls.release_all()
+	queue_free()
+	parent.add_child.call_deferred(fresh)
+
+
+## After a win in the roaming forest: go after the nearest roaming monster. A new hunt (its own saved record) starts
+## where everyone stands; the other roamers carry over and one more wanders in, so the forest never runs dry.
+func next_monster() -> void:
+	if not is_instance_valid(roamers) or roamers.roamers.is_empty() or controller.sim.result != &"won":
+		return
+	var me := Vector2(hunter.global_position.x, hunter.global_position.z)
+	var target: Dictionary = roamers.nearest(me)
+	if not _prepare_departure():
+		return
+	var carried: Array = roamers.entries(target)
+	var taken: Array = [me, target.sim.pos]
+	for e in carried:
+		taken.append(e.pos)
+	carried.append_array(Roamers.generate(world, progression.profile, taken, 1, randi()))
+	var fresh: Node3D = load("res://client/main.tscn").instantiate()
+	fresh.weapon_id = weapon_id
+	fresh.species_id = String(target.species)
+	fresh.tier_id = tier_id
+	fresh.trial_id = trial_id
+	fresh.world_id = world_id
+	fresh.progress_path = progress_path
+	fresh.roamer_entries = carried
+	fresh.start_override = {hunter = me, monster = target.sim.pos}
+	fresh.chain = chain + 1
 	var parent := get_parent()
 	Controls.release_all()
 	queue_free()
@@ -452,5 +511,8 @@ func _debrief_report() -> Dictionary:
 		var plan := preload("res://client/ui/upgrade_plan.gd")
 		var step: Dictionary=plan.next_weapon(progression.profile,weapon_id)
 		if step.is_empty():step=plan.next_armor(progression.profile)
-		next_text="Your current equipment is fully upgraded. Try another weapon or a tougher hunt." if step.is_empty() else ("Upgrade available / "+String(step.gain) if plan.can_pay(progression.profile,step.cost) else "Next upgrade / "+plan.cost_text(progression.profile,step.cost))
-	return {outcome=String(controller.sim.result),species=species_id,monster_name=String(controller.sim.monster.data.name),ground_name="Emerald Forest" if world.open else "Woodland clearing",ticks=controller.sim.tick,parts=controller.sim.monster.broken.keys(),faints=controller.sim.faints,rewards=rewards,practice=practice,saving=saving,collecting=not practice and controller.sim.result==&"won" and is_instance_valid(loot) and loot.pending()>0,next_text=next_text}
+		next_text="Your current equipment is fully upgraded. Try another weapon or a tougher hunt." if step.is_empty() else ("Upgrade available / "+String(step.gain) if plan.can_pay(progression.profile,step.cost) else "Next upgrade / "+plan.cost_text(progression.profile,step.cost)+"\n"+plan.hint(progression.profile,step.cost))
+	var next_name := ""
+	if not practice and controller.sim.result==&"won" and is_instance_valid(roamers) and not roamers.roamers.is_empty():
+		next_name=roamers.display_name(roamers.nearest(Vector2(hunter.global_position.x,hunter.global_position.z)))
+	return {next_name=next_name,chain=chain,outcome=String(controller.sim.result),species=species_id,monster_name=String(controller.sim.monster.data.name),ground_name="Emerald Forest" if world.open else "Woodland clearing",ticks=controller.sim.tick,parts=controller.sim.monster.broken.keys(),faints=controller.sim.faints,rewards=rewards,practice=practice,saving=saving,collecting=not practice and controller.sim.result==&"won" and is_instance_valid(loot) and loot.pending()>0,next_text=next_text}

@@ -24,11 +24,12 @@ func _initialize() -> void:
 func frames(count: int) -> void:
 	for i in count: await process_frame
 func run() -> void:
-	for action in ["return_to_selection","restart"]:
+	for action in ["return_to_selection","restart","next_monster"]:
 		var path := "/tmp/aetherhunt-navigation-"+Crypto.new().generate_random_bytes(8).hex_encode()+".json"
 		var main: Node = load("res://client/main.tscn").instantiate()
 		main.progress_path = path
 		main.seed_value = 7
+		if action == "next_monster": main.world_id = "emerald_forest" # (NEXT exists only in the roaming forest)
 		root.add_child(main)
 		await frames(2)
 		main.controller.set_physics_process(false)
@@ -36,6 +37,7 @@ func run() -> void:
 		main.progression.store = failing
 		failing.blocked = true
 		main.controller.sim.monster.paused = true
+		if action == "next_monster": main.controller.sim.monster.pos = Vector2(0,-8.2)
 		main.controller.sim.monster.hp = 1
 		var sim: RefCounted = main.controller.sim
 		for tick in 90:
@@ -53,7 +55,7 @@ func run() -> void:
 		check(loaded.ok and loaded.profile.wins == 1,"recovered victory saved exactly once: "+action)
 		var launchers := root.get_children().filter(func(node): return node.get_script() == load("res://client/town/town.gd"))
 		var hunts := root.get_children().filter(func(node): return node.get_script() == load("res://client/main.gd"))
-		check(not launchers.is_empty() if action == "return_to_selection" else hunts.size() == 1,"navigation succeeds after write recovery: "+action)
+		check(not launchers.is_empty() if action == "return_to_selection" else (hunts.size() == 1 and hunts[0] != main),"navigation succeeds after write recovery: "+action)
 		for node in launchers+hunts: node.queue_free()
 		await frames(2)
 		for suffix in ["",".bak",".tmp"]:

@@ -2,12 +2,14 @@ extends Control
 ## Read-only presentation of committed hunt data. Transactions stay in the existing progression adapter.
 signal replay_requested
 signal upgrades_requested
+signal next_requested
 const ThemeKit := preload("res://client/ui/theme_kit.gd")
 const Rows := preload("res://client/ui/reward_rows.gd")
 const Names := preload("res://client/ui/upgrade_plan.gd")
 const COLOURS := {"essence":Color("c6a1f2"),"rare":Color("8bbdf5"),"part":Color("e9bb7c"),"common":Color("8fd1bc")}
 var replay_button: Button
 var upgrades_button: Button
+var next_button: Button # (roaming forest: go after the nearest roaming monster)
 var reward_grid: GridContainer
 var save_label: Label
 var title_label: Label
@@ -83,14 +85,24 @@ func _ready() -> void:
  upgrades_button=_button(actions,"Upgrade gear",func():upgrades_requested.emit())
  upgrades_button.theme_type_variation="PrimaryButton"
  replay_button=_button(actions,"Hunt again",func():replay_requested.emit())
- for a in [upgrades_button,replay_button]:
-  var b: Button=replay_button if a==upgrades_button else upgrades_button
-  for edge in ["left","right","top","bottom"]:a.set("focus_neighbor_"+edge,a.get_path_to(b))
-  a.focus_next=a.get_path_to(b)
-  a.focus_previous=a.get_path_to(b)
+ next_button=_button(actions,"Next monster",func():next_requested.emit())
+ next_button.name="NextButton"
+ next_button.hide()
+ _wire_focus()
  resized.connect(_layout)
  _layout()
  hide()
+
+## Left/right/tab cycle through the visible action buttons.
+func _wire_focus() -> void:
+ var shown: Array=[upgrades_button,replay_button,next_button].filter(func(b):return b.visible)
+ for i in shown.size():
+  var a: Button=shown[i]
+  var right: Button=shown[(i+1)%shown.size()]
+  var left: Button=shown[(i-1+shown.size())%shown.size()]
+  a.focus_neighbor_right=a.get_path_to(right);a.focus_next=a.get_path_to(right)
+  a.focus_neighbor_left=a.get_path_to(left);a.focus_previous=a.get_path_to(left)
+  a.focus_neighbor_top=a.get_path_to(a);a.focus_neighbor_bottom=a.get_path_to(a)
 
 func _label(parent: Node, text: String, font_size: int, colour: Color) -> Label:
  var label := Label.new()
@@ -170,11 +182,21 @@ func _refresh() -> void:
  upgrades_button.theme_type_variation="PrimaryButton" if won and not practice else "Button"
  replay_button.text="Practice again" if practice else ("Hunt again" if won else "Try again")
  replay_button.theme_type_variation="Button" if won and not practice else "PrimaryButton"
- for button in [upgrades_button,replay_button]:
+ var next_name := String(report.get("next_name",""))
+ var chained := next_name!="" and won and not practice
+ next_button.visible=chained
+ if chained:
+  next_button.text="NEXT: "+next_name
+  next_button.theme_type_variation="PrimaryButton"
+  upgrades_button.theme_type_variation="Button"
+  if int(report.get("chain",0))>0:title_label.text="Hunt complete  x%d" % (int(report.get("chain",0))+1)
+ _wire_focus()
+ for button in [upgrades_button,replay_button,next_button]:
   var colour: Color=Color("2a1a05") if button.theme_type_variation=="PrimaryButton" else ThemeKit.TEXT
   for state in ["font_color","font_hover_color","font_pressed_color","font_focus_color","font_hover_pressed_color"]:button.add_theme_color_override(state,colour)
  upgrades_button.disabled=saving or collecting
  replay_button.disabled=saving or collecting
+ next_button.disabled=saving or collecting
 
 func _reward_card(row: Dictionary) -> void:
  var card := PanelContainer.new()
@@ -195,7 +217,7 @@ func _reward_card(row: Dictionary) -> void:
 
 func _restore_focus() -> void:
  if not visible:return
- if upgrades_button.disabled and replay_button.disabled:
+ if upgrades_button.disabled and replay_button.disabled and (not next_button.visible or next_button.disabled):
   focus_mode=FOCUS_ALL
   for edge in ["left","right","top","bottom"]:set("focus_neighbor_"+edge,NodePath("."))
   focus_next=NodePath(".");focus_previous=NodePath(".")
@@ -204,7 +226,7 @@ func _restore_focus() -> void:
   return
  var focus := get_viewport().gui_get_focus_owner()
  if _focus_pending or focus==null or not is_ancestor_of(focus):
-  var first: Button=upgrades_button if report.get("outcome","")=="won" and not report.get("practice",false) else replay_button
+  var first: Button=next_button if next_button.visible else (upgrades_button if report.get("outcome","")=="won" and not report.get("practice",false) else replay_button)
   first.grab_focus()
   _focus_pending=false
 
