@@ -9,6 +9,7 @@ const Status := preload("res://client/ui/combat_status.gd")
 
 signal restart_requested
 signal upgrades_requested
+signal next_requested
 var debrief: Control
 var report := {}
 
@@ -41,6 +42,7 @@ func _ready() -> void:
 	add_child(debrief)
 	debrief.replay_requested.connect(func():restart_requested.emit())
 	debrief.upgrades_requested.connect(func():upgrades_requested.emit())
+	debrief.next_requested.connect(func():next_requested.emit())
 
 
 func _process(_delta: float) -> void:
