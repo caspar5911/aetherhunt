@@ -1,9 +1,28 @@
 extends RefCounted
-const VERSION := "progression-1"
+const VERSION := "progression-3"
 const SPECIES := ["bristleback","moss_golem","bogfrog","gloomling","emberwing","sporeling"]
 const ESSENCES := {"rampage":{"species":"bristleback","text":"Charge gains stagger; dodge recharge +0.4s"},"mossguard":{"species":"moss_golem","text":"Perfect defence grants a one-hit shell; move speed -8%"},"bounce":{"species":"bogfrog","text":"Dodge recharges 0.2 s faster"},"spite":{"species":"gloomling","text":"Perfect dodges charge the ultimate 50% faster"},"kindle":{"species":"emberwing","text":"Damage dealt charges the ultimate 25% faster"},"rot":{"species":"sporeling","text":"The first skill recharges 20% faster"}}
 ## Wins needed before a species may be hunted (absent = open from the start).
 const RANK_GATES := {"moss_golem":1,"bogfrog":2,"gloomling":3,"emberwing":4,"sporeling":5}
+
+## Weapon levels 2-4 after the forged base (level 1): damage bonus and cost. Levels 3 and 4 need the species' rare
+## material (pity drops, and guaranteed from Alpha/Elder wins, Trials and the Trial quest): the harder hunts feed the
+## top of the ladder.
+const WEAPON_LEVELS := [
+	{"damage":0.3,"cost":{"common":4,"part":2}},
+	{"damage":0.5,"cost":{"common":6,"part":3,"rare":1}},
+	{"damage":0.75,"cost":{"common":8,"part":4,"rare":3}},
+]
+## Reinforced armor (level 2 of each piece): health and cost.
+const ARMOR_REINFORCED := {"hp":28,"cost":{"common":3,"part":2,"rare":1}}
+
+
+static func _cost(species: String, cost: Dictionary) -> Dictionary:
+	var out := {}
+	for kind in cost:
+		out[species+"_"+kind] = cost[kind]
+	return out
+
 
 static func recipes() -> Dictionary:
 	var out := {}
@@ -14,6 +33,25 @@ static func recipes() -> Dictionary:
 			out[id] = {"id":id,"species":species,"slot":"weapon" if weapon else slot,"weapon":slot if weapon else "",
 				"cost":{species+"_common":2,species+"_part":1},"hp":0 if weapon else 12,"damage":0.15 if weapon else 0.0,"upgrade_from":""}
 			if weapon:
-				out[id+"_2"] = {"id":id+"_2","species":species,"slot":"weapon","weapon":slot,
-					"cost":{species+"_common":4,species+"_part":2},"hp":0,"damage":0.3,"upgrade_from":id}
+				var previous := id
+				for i in WEAPON_LEVELS.size():
+					var level: Dictionary = WEAPON_LEVELS[i]
+					var next_id := "%s_%d" % [id, i + 2]
+					out[next_id] = {"id":next_id,"species":species,"slot":"weapon","weapon":slot,
+						"cost":_cost(species, level.cost),"hp":0,"damage":level.damage,"upgrade_from":previous}
+					previous = next_id
+			else:
+				out[id+"_2"] = {"id":id+"_2","species":species,"slot":slot,"weapon":"",
+					"cost":_cost(species, ARMOR_REINFORCED.cost),"hp":ARMOR_REINFORCED.hp,"damage":0.0,"upgrade_from":id}
 	return out
+
+
+## A recipe's level on its track: 1 for a forged base, else its numeric suffix (_2, _3, _4).
+static func level_of(recipe_id: String) -> int:
+	var tail := recipe_id.get_slice("_", recipe_id.get_slice_count("_") - 1)
+	return int(tail) if tail.is_valid_int() else 1
+
+
+## The base recipe of a track ("bristleback_marksman_3" -> "bristleback_marksman").
+static func base_of(recipe_id: String) -> String:
+	return recipe_id.left(recipe_id.rfind("_")) if level_of(recipe_id) > 1 else recipe_id

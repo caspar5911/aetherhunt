@@ -452,5 +452,5 @@ func _debrief_report() -> Dictionary:
 		var plan := preload("res://client/ui/upgrade_plan.gd")
 		var step: Dictionary=plan.next_weapon(progression.profile,weapon_id)
 		if step.is_empty():step=plan.next_armor(progression.profile)
-		next_text="Your current equipment is fully upgraded. Try another weapon or a tougher hunt." if step.is_empty() else ("Upgrade available / "+String(step.gain) if plan.can_pay(progression.profile,step.cost) else "Next upgrade / "+plan.cost_text(progression.profile,step.cost))
+		next_text="Your current equipment is fully upgraded. Try another weapon or a tougher hunt." if step.is_empty() else ("Upgrade available / "+String(step.gain) if plan.can_pay(progression.profile,step.cost) else "Next upgrade / "+plan.cost_text(progression.profile,step.cost)+"\n"+plan.hint(progression.profile,step.cost))
 	return {outcome=String(controller.sim.result),species=species_id,monster_name=String(controller.sim.monster.data.name),ground_name="Emerald Forest" if world.open else "Woodland clearing",ticks=controller.sim.tick,parts=controller.sim.monster.broken.keys(),faints=controller.sim.faints,rewards=rewards,practice=practice,saving=saving,collecting=not practice and controller.sim.result==&"won" and is_instance_valid(loot) and loot.pending()>0,next_text=next_text}

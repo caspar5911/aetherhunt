@@ -335,8 +335,16 @@ func _upgrade_row(parent: Node, title: String, action: Callable) -> Dictionary:
 	box.add_child(bar)
 	var cost := Label.new()
 	_styled(cost, "Muted")
+	cost.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(cost)
-	return {title = title, name = name, gain = gain, button = go, bar = bar, cost = cost}
+	# (where the missing materials come from: which monster, and which hunts guarantee rares)
+	var where := Label.new()
+	where.name = title + "Hint"
+	where.add_theme_font_size_override("font_size", 15)
+	where.add_theme_color_override("font_color", ThemeKit.GOLD)
+	where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(where)
+	return {title = title, name = name, gain = gain, button = go, bar = bar, cost = cost, hint = where}
 
 
 ## The original developer controls, unchanged, in a hidden panel (Settings → Developer tools).
@@ -575,8 +583,9 @@ func refresh() -> void:
 func _fill_row(row: Dictionary, step: Dictionary, level: int, top: int) -> void:
 	row.name.text = "%s   Lv %d / %d" % [row.title, level + 1, top + 1]
 	if step.is_empty():
-		row.gain.text = "Fully upgraded for now"
+		row.gain.text = "Fully upgraded"
 		row.cost.text = ""
+		row.hint.text = ""
 		row.bar.value = 1.0
 		row.button.disabled = true
 		row.button.text = "MAX"
@@ -585,6 +594,7 @@ func _fill_row(row: Dictionary, step: Dictionary, level: int, top: int) -> void:
 	row.cost.text = Plan.cost_text(profile, step.cost)
 	row.bar.value = Plan.progress(profile, step.cost)
 	var ready := Plan.can_pay(profile, step.cost)
+	row.hint.text = "" if ready else Plan.hint(profile, step.cost)
 	row.button.disabled = not ready
 	row.button.text = "UPGRADE"
 	row.button.theme_type_variation = "PrimaryButton" if ready else ""
