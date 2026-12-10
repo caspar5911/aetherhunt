@@ -46,7 +46,9 @@ func run() -> void:
   await frames(6)
   var loaded: Dictionary=Local.new(path).load_profile()
   check(loaded.ok and loaded.profile.hunts.values()[0].carved,"Early Home/upgrade departure commits once-per-hunt bonus")
-  var launcher: Node=root.get_children().filter(func(n):return n.get_script()==load("res://client/launcher.gd"))[0]
+  var town: Node=root.get_children().filter(func(n):return n.get_script()==load("res://client/town/town.gd"))[0]
+  check(town.overlay!=null and town.overlay._home_page=="forge","Upgrade route arrives in town with the Forge open")
+  var launcher: Node=town.overlay
   check(launcher.weapon_id==weapon,"Upgrade route preserves the selected weapon")
   check(launcher.focus_upgrades,"Upgrade route opens the actual upgrade destination")
   check(launcher.profile.inventory==loaded.profile.inventory,"Loaded bag equals durable victory plus carve")
@@ -55,7 +57,7 @@ func run() -> void:
   var stronger: Dictionary=preload("res://simulation/progression_rules.gd").resolve(launcher.profile,weapon)
   check(float(stronger.chain[0].damage)>before_damage,"Actual upgrade action crafts/equips a stronger "+weapon)
   check(Local.new(path).load_profile().profile.equipped==launcher.profile.equipped,"Crafted equipment persists before another hunt")
-  launcher.queue_free();await frames();clean(path)
+  town.queue_free();await frames();clean(path)
  # Failed finish and failed carve must remain visible and block departure until real IO recovers.
  for operation in ["finish","carve"]:
   var path := "/tmp/aether-debrief-save-"+Crypto.new().generate_random_bytes(8).hex_encode()+".json"

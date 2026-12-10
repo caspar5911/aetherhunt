@@ -64,7 +64,7 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	for node in root.get_children():
-		if node.get_script() == load("res://client/launcher.gd"): node.queue_free()
+		if node.get_script() in [load("res://client/launcher.gd"), load("res://client/town/town.gd")]: node.queue_free()
 	await process_frame
 	print("Progression actual hunt/Forge/relaunch: %d failed" % failures)
 	quit(0 if failures == 0 else 1)

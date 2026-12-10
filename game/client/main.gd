@@ -359,16 +359,17 @@ func return_to_upgrades() -> void:
 func return_to_selection(focus_upgrades: bool=false) -> void:
 	if not _prepare_departure():return
 	Controls.release_all()
-	var launcher: Node = load("res://client/launcher.tscn").instantiate()
-	launcher.profile_path = progress_path
-	launcher.weapon_id=weapon_id
-	launcher.species_id=species_id
-	launcher.tier_id=tier_id
-	launcher.world_id=world_id
-	launcher.focus_upgrades=focus_upgrades
+	# (home is the town, Mossbrook: client/town/town.gd; "Upgrade gear" arrives at the Smith with the Forge open)
+	var town: Node = load("res://client/town/town.tscn").instantiate()
+	town.profile_path = progress_path
+	town.weapon_id=weapon_id
+	town.species_id=species_id
+	town.tier_id=tier_id
+	town.world_id=world_id
+	town.open_page="forge" if focus_upgrades else ""
 	var parent := get_parent()
 	queue_free()
-	parent.add_child.call_deferred(launcher)
+	parent.add_child.call_deferred(town)
 
 
 func _sync_safe_ui() -> void:
