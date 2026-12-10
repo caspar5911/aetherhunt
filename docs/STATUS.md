@@ -1,5 +1,13 @@
 # Status
 
+## Hunt loop: rare-fed upgrades, roaming forest, last stand (2026-12-11, claude/hunt-loop)
+Owner asked to "make it a complete and fun game". Three changes to the kill, loot, upgrade, repeat loop:
+- **Rares now matter.** Weapons go to level 4 (+30/+50/+75%; levels 3-4 cost the monster's rare) and each armor piece can be reinforced (+28 HP, one rare). The Forge and debrief say which monster to hunt and that Alpha/Elder wins and the Trial guarantee rares. Weapons glow brighter per level, and every material has a name. Content is now `progression-3`; old saves stay valid.
+- **Roaming forest.** Real forest hunts have two other unlocked monsters roaming (their own sims, not solid, not targets, tagged, kept away during a fight). A fresh visit's monster grazes in the meadow near camp. After a win, NEXT settles the win and carve, then starts a new saved hunt against the nearest roamer where it stands. The chain carries over and refills.
+- **Last stand.** A monster weakened below 30% in the forest rages to the end instead of fleeing to its nest to heal.
+
+Tests: new forest_roaming; NEXT added to the write-failure navigation test; upgrade-plan units for the ladder, old saves and hints; open_world rewritten for the last stand. Forest bots on 5 seeds: careless loses all, skilled wins all. Roamers add about 50 draw calls (623 vs 577, desktop). See docs/adr/0029-hunt-loop.md. POCO playtest still pending.
+
 ## Mossbrook town hub (2026-12-10, claude/town-hub)
 Owner asked for a town with NPCs. The game now boots into Mossbrook, a walkable town: the Hunt Master at the gate (Target/HUNT), the Smith (Forge), the Elder (Quests) and the Trainer (Loadout/Practice). Each one's TALK opens their page of the unchanged preparation screen over the town. Four villagers walk and chatter, and gold "!" alerts show an affordable upgrade or a claimable quest. Home and Upgrade gear return to the town, and Hunt again still restarts directly. The town is presentation only: no progression, reward or authority change. New tests: tests/town_scene.gd (real scene: walk, wall, TALK per NPC, menu blocks town input, HUNT, Home, Upgrade gear, broken save) and tests/unit/test_town_layout.gd. Existing navigation tests were updated to expect the town. Real-window captures: tests/capture_town.gd. Phase 2 (several roaming monsters in the forest) is not started. See docs/adr/0028-town-hub.md. POCO playtest still pending.
 
