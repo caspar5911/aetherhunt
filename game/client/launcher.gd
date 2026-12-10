@@ -27,6 +27,11 @@ var tier_id := "" # ("" = standard, "alpha" = the harder Alpha variant, unlocked
 var world_id := "emerald_forest" # (HUNT goes to the open forest; Practice uses the training clearing)
 var profile_path := ""
 var focus_upgrades := false
+## Set by the town (client/town/town.gd) when this screen opens over it: HUNT replaces the town, and a Town button
+## closes the screen (`closed`). `start_page` is the page the NPC that was talked to opens.
+signal closed
+var host: Node = null
+var start_page := ""
 var store: RefCounted
 var profile := {}
 var status: Label
@@ -146,6 +151,7 @@ func _ready() -> void:
 		target.grab_focus.call_deferred()
 		status.text="Turn your hunt materials into stronger gear."
 	else:hunt_button.grab_focus()
+	if start_page!="" and not profile.is_empty() and not focus_upgrades:select_home_page(start_page)
 
 
 ## Static backdrop and isolated hunter preview replace the continuously rendered forest background.
@@ -207,6 +213,8 @@ func _build_home() -> void:
 	var spacer := Control.new();spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL;top.add_child(spacer)
 	rank_label=Label.new();_styled(rank_label,"Muted");rank_label.size_flags_vertical=Control.SIZE_SHRINK_CENTER;top.add_child(rank_label)
 	var settings := button(top,"Settings",func() -> void:player_settings_panel.open_panel());settings.custom_minimum_size=Vector2(120,50)
+	if host!=null:
+		var town := button(top,"Town",func() -> void:closed.emit());town.name="TownButton";town.custom_minimum_size=Vector2(120,50)
 	var navigation := HBoxContainer.new();navigation.add_theme_constant_override("separation",10);page.add_child(navigation)
 	for id in ["loadout","target","forge","quests"]:
 		var tab := button(navigation,id.capitalize(),select_home_page.bind(id));tab.toggle_mode=true;tab.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -649,5 +657,7 @@ func start_hunt(training: bool = false, world_override: String = "") -> void:
 	hunt_scene.progress_path = profile_path
 	hunt_scene.training = training
 	Controls.release_all()
-	get_parent().add_child(hunt_scene)
-	queue_free()
+	# (opened over the town: the hunt replaces the whole town, this screen with it)
+	var replaced: Node = host if is_instance_valid(host) else self
+	replaced.get_parent().add_child(hunt_scene)
+	replaced.queue_free()

@@ -1,0 +1,288 @@
+extends Node3D
+## Mossbrook, the hub between hunts: walk the town with the joystick, talk to the people who run it.
+## - Captain Reyna (Hunt Master, by the forest gate): choose a monster and difficulty, then HUNT.
+## - Brann the Smith (Forge): turn materials into stronger gear.
+## - Elder Wynn (Hunters' Hall): daily quests and Today's Trial.
+## - Tomas (Trainer, training yard): choose a weapon; Practice.
+## Talking opens that page of the hunt-preparation screen (client/launcher.gd) over the town; its Town button closes it.
+## The town is presentation only: saves, rewards and hunts go through the same launcher and hunt code as before.
+
+const Layout := preload("res://client/town/town_layout.gd")
+const TownArt := preload("res://client/town/town_art.gd")
+const TownNpc := preload("res://client/town/town_npc.gd")
+const Hunter := preload("res://client/hunter/hunter.gd")
+const HunterCombat := preload("res://simulation/hunter_combat.gd")
+const HuntCamera := preload("res://client/camera/hunt_camera.gd")
+const Registry := preload("res://content/content_registry.gd")
+const Rules := preload("res://simulation/progression_rules.gd")
+const LocalStore := preload("res://network/local_progression_store.gd")
+const ThemeKit := preload("res://client/ui/theme_kit.gd")
+const Plan := preload("res://client/ui/upgrade_plan.gd")
+const Quests := preload("res://content/quests.gd")
+const SafeArea := preload("res://client/ui/safe_area.gd")
+
+## Same hand-over fields as the launcher (client/launcher.gd) so hunts return here with the player's choices.
+var profile_path := ""
+var weapon_id := "sword_and_shield"
+var species_id := "bristleback"
+var tier_id := ""
+var world_id := "emerald_forest"
+## "" = arrive at the gate; "forge" = arrive at the Smith with the Forge open (a debrief's Upgrade gear).
+var open_page := ""
+
+var profile := {}
+var hunter: Hunter
+var camera: HuntCamera
+var touch: Control
+var npcs := {} # id -> TownNpc
+var villagers: Array = []
+var overlay: Control # (the open launcher, or null)
+var talk_button: Button
+var _ui: CanvasLayer
+var _overlay_layer: CanvasLayer
+var _near := {} # (the NPC entry in talking range, or {})
+var _banner: Label
+var _menu_button: Button
+
+
+func _ready() -> void:
+	if profile_path.is_empty():
+		profile_path = OS.get_environment("AETHERHUNT_LOCAL_PROFILE")
+		if profile_path.is_empty():
+			profile_path = "user://development-profile.json"
+	_load_profile()
+	var art := TownArt.new()
+	art.name = "Town"
+	add_child(art)
+	var arrive := Layout.SPAWN_FROM_FORGE if open_page == "forge" else Layout.SPAWN
+	_spawn_hunter(arrive)
+	camera = HuntCamera.new()
+	camera.name = "TownCamera"
+	camera.distance = 12.5
+	camera.follow = hunter
+	add_child(camera)
+	camera.make_current()
+	for entry in Layout.NPCS:
+		var npc := TownNpc.new()
+		npc.setup(entry, true)
+		npc.observer = hunter
+		add_child(npc)
+		npcs[entry.id] = npc
+	for entry in Layout.VILLAGERS:
+		var v := TownNpc.new()
+		v.setup(entry, false)
+		v.observer = hunter
+		add_child(v)
+		villagers.append(v)
+	_build_ui()
+	_refresh_alerts()
+	Controls.action_pressed.connect(_on_action)
+	# (a broken save or an unfinished hunt needs the preparation screen's Recover / Close buttons straight away)
+	if profile.is_empty() or String(profile.get("active", "")) != "":
+		open_overlay("loadout")
+	elif open_page != "":
+		open_overlay(open_page, open_page == "forge")
+
+
+func _exit_tree() -> void:
+	if Controls.action_pressed.is_connected(_on_action):
+		Controls.action_pressed.disconnect(_on_action)
+
+
+func _load_profile() -> void:
+	var loaded: Dictionary = LocalStore.new(profile_path).load_profile()
+	profile = loaded.profile if loaded.ok else {}
+
+
+## The hunter as the player has kitted it: chosen weapon plus equipped gear (so upgrades show in town too).
+func _spawn_hunter(at: Vector2) -> void:
+	var kit: Dictionary = Rules.resolve(profile, weapon_id) if not profile.is_empty() else Registry.weapon(weapon_id)
+	if kit.is_empty():
+		kit = Registry.weapon("sword_and_shield")
+	hunter = Hunter.new()
+	hunter.name = "Hunter"
+	hunter.position = Vector3(at.x, 0.2, at.y)
+	hunter.combat = HunterCombat.new(kit, 1)
+	add_child(hunter)
+	hunter.configure_appearance()
+	hunter.rotation.y = 0.0
+
+
+func _respawn_hunter() -> void:
+	var at := Vector2(hunter.global_position.x, hunter.global_position.z)
+	var turn := hunter.rotation.y
+	hunter.queue_free()
+	remove_child(hunter)
+	_spawn_hunter(at)
+	hunter.rotation.y = turn
+	camera.follow = hunter
+	for npc in npcs.values():
+		npc.observer = hunter
+	for v in villagers:
+		v.observer = hunter
+
+
+func _build_ui() -> void:
+	_ui = CanvasLayer.new()
+	_ui.name = "UI"
+	add_child(_ui)
+	touch = preload("res://client/town/town_touch.gd").new()
+	touch.name = "TouchControls"
+	touch.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_ui.add_child(touch)
+	var theme := ThemeKit.make()
+	_banner = Label.new()
+	_banner.name = "Banner"
+	_banner.text = "MOSSBROOK"
+	_banner.theme = theme
+	_banner.theme_type_variation = "Title"
+	_banner.add_theme_font_size_override("font_size", 40)
+	_banner.add_theme_color_override("font_outline_color", Color(0.04, 0.07, 0.1, 0.9))
+	_banner.add_theme_constant_override("outline_size", 12)
+	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_banner.position.y = 28
+	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui.add_child(_banner)
+	var fade := _banner.create_tween()
+	fade.tween_interval(2.2)
+	fade.tween_property(_banner, "modulate:a", 0.0, 1.0)
+	_menu_button = Button.new()
+	_menu_button.name = "MenuButton"
+	_menu_button.text = "Menu"
+	_menu_button.theme = theme
+	_menu_button.custom_minimum_size = Vector2(120, 52)
+	_menu_button.position = Vector2(16, 16)
+	_menu_button.pressed.connect(func() -> void: open_overlay("loadout"))
+	_ui.add_child(_menu_button)
+	talk_button = Button.new()
+	talk_button.name = "TalkButton"
+	talk_button.theme = theme
+	talk_button.theme_type_variation = "PrimaryButton"
+	talk_button.add_theme_font_size_override("font_size", 26)
+	talk_button.visible = false
+	talk_button.focus_mode = Control.FOCUS_NONE
+	talk_button.pressed.connect(talk)
+	_ui.add_child(talk_button)
+	_overlay_layer = CanvasLayer.new()
+	_overlay_layer.name = "Overlay"
+	_overlay_layer.layer = 10
+	add_child(_overlay_layer)
+	get_viewport().size_changed.connect(_place_ui)
+	_place_ui()
+
+
+## TALK sits where ATTACK does in a hunt: bottom right, thumb-sized (about a quarter of the screen height).
+func _place_ui() -> void:
+	var view := get_viewport().get_visible_rect().size
+	var safe := SafeArea.current(get_viewport())
+	if safe.size.x <= 0.0:
+		safe = Rect2(Vector2.ZERO, view)
+	var d := clampf(view.y * 0.24, 110.0, 220.0)
+	talk_button.size = Vector2(d * 1.5, d * 0.7)
+	talk_button.position = safe.end - talk_button.size - Vector2(d * 0.25, d * 0.3)
+	_menu_button.position = safe.position + Vector2(16, 16)
+	touch.excluded_rects.assign([Rect2(talk_button.position, talk_button.size), Rect2(_menu_button.position, _menu_button.size)])
+
+
+func _process(_delta: float) -> void:
+	if overlay != null:
+		return
+	var me := Vector2(hunter.global_position.x, hunter.global_position.z)
+	var near := Layout.npc_near(me)
+	if near.get("id", "") != _near.get("id", ""):
+		_near = near
+		talk_button.visible = not near.is_empty()
+		if not near.is_empty():
+			talk_button.text = "%s\n%s" % [{target = "HUNT", forge = "FORGE", quests = "QUESTS", loadout = "WEAPONS"}[near.page], near.name]
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if overlay == null and event is InputEventKey and event.pressed and not event.echo \
+			and (event.keycode == KEY_E or event.keycode == KEY_ENTER):
+		talk()
+		get_viewport().set_input_as_handled()
+
+
+func _on_action(action: StringName) -> void:
+	# (the hunt's ATTACK key also talks in town, so keyboard players need nothing new)
+	if action == &"attack" and overlay == null:
+		talk()
+
+
+## Talk to the NPC in range: they answer, and their page of the preparation screen opens.
+func talk() -> void:
+	if overlay != null or _near.is_empty():
+		return
+	var npc: Node = npcs.get(_near.id)
+	if npc != null:
+		npc.say(String(_near.hello), 2.5)
+	open_overlay(String(_near.page))
+
+
+## Open the hunt-preparation screen on one page, over the town. The town stops taking input while it is open.
+## `focus_upgrades`: arriving from a debrief's Upgrade gear (the Forge's upgrade button takes focus).
+func open_overlay(page: String, focus_upgrades: bool = false) -> void:
+	if overlay != null:
+		overlay.select_home_page(page)
+		return
+	Controls.release_all()
+	touch.set_process_input(false)
+	touch.hide()
+	talk_button.hide()
+	_menu_button.hide()
+	hunter.set_physics_process(false)
+	var launcher: Control = load("res://client/launcher.tscn").instantiate()
+	launcher.profile_path = profile_path
+	launcher.weapon_id = weapon_id
+	launcher.species_id = species_id
+	launcher.tier_id = tier_id
+	launcher.world_id = world_id
+	launcher.host = self
+	launcher.start_page = page
+	launcher.focus_upgrades = focus_upgrades
+	launcher.closed.connect(close_overlay)
+	overlay = launcher
+	_overlay_layer.add_child(launcher)
+
+
+## Back to the town: keep the player's choices, show any new gear, and take input again.
+func close_overlay() -> void:
+	if overlay == null:
+		return
+	var changed_kit: bool = overlay.weapon_id != weapon_id or JSON.stringify(overlay.profile.get("equipped", {})) \
+		!= JSON.stringify(profile.get("equipped", {}))
+	weapon_id = overlay.weapon_id
+	species_id = overlay.species_id
+	tier_id = overlay.tier_id
+	world_id = overlay.world_id
+	overlay.queue_free()
+	overlay = null
+	_load_profile()
+	if changed_kit:
+		_respawn_hunter()
+	Controls.release_all()
+	touch.set_process_input(true)
+	touch.show()
+	_menu_button.show()
+	hunter.set_physics_process(true)
+	_near = {}
+	_refresh_alerts()
+
+
+## "!" over the Smith when an upgrade is affordable, and over the Elder when a daily quest can be claimed.
+func _refresh_alerts() -> void:
+	if profile.is_empty():
+		return
+	var forge := false
+	for step in [Plan.next_weapon(profile, weapon_id), Plan.next_armor(profile)]:
+		if not step.is_empty() and Plan.can_pay(profile, step.cost):
+			forge = true
+	npcs.smith.set_alert(forge)
+	var quests: Dictionary = profile.get("quests", {})
+	var claimable := false
+	if String(quests.get("date", "")) == Time.get_date_string_from_system():
+		for q in Quests.progress(quests):
+			if q.have >= q.goal and not q.claimed:
+				claimable = true
+	npcs.elder.set_alert(claimable)

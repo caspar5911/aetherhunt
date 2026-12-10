@@ -51,7 +51,7 @@ func run() -> void:
 		await frames(4)
 		var loaded: Dictionary = Local.new(path).load_profile()
 		check(loaded.ok and loaded.profile.wins == 1,"recovered victory saved exactly once: "+action)
-		var launchers := root.get_children().filter(func(node): return node.get_script() == load("res://client/launcher.gd"))
+		var launchers := root.get_children().filter(func(node): return node.get_script() == load("res://client/town/town.gd"))
 		var hunts := root.get_children().filter(func(node): return node.get_script() == load("res://client/main.gd"))
 		check(not launchers.is_empty() if action == "return_to_selection" else hunts.size() == 1,"navigation succeeds after write recovery: "+action)
 		for node in launchers+hunts: node.queue_free()

@@ -32,13 +32,15 @@ func run() -> void:
 	main.progression.carve()
 	main.return_to_selection()
 	await frames(4)
-	var launcher: Node = root.get_children().filter(func(n): return n.get_script() == load("res://client/launcher.gd"))[0]
+	var town: Node = root.get_children().filter(func(n): return n.get_script() == load("res://client/town/town.gd"))[0]
+	town.open_overlay("forge")
+	var launcher: Node = town.overlay
 	launcher.recipe_picker.select(launcher.recipe_ids.find("bristleback_helm"))
 	launcher.craft()
 	launcher.equip()
 	launcher.mutate("essence",{"id":"rampage"})
 	await capture(args[1]+"/forge.png")
-	launcher.queue_free()
+	town.queue_free()
 	await frames(2)
 	print("Rendered progression reward/Forge fixture captured")
 	quit(0)
