@@ -22,6 +22,10 @@ var _mats := {}
 func _ready() -> void:
 	_ink = VIEW._ink_pass()
 	Clearing.add_environment(self)
+	# (the town is small and seen from one angle: a short, two-split shadow range is enough, and much cheaper)
+	for sun in find_children("*", "DirectionalLight3D", false, false):
+		sun.directional_shadow_max_distance = 40.0
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	_ground()
 	_plaza()
 	_paths()
@@ -43,6 +47,7 @@ func _ready() -> void:
 		_lantern(at)
 	_forest()
 	_greenery()
+	_merge_static()
 
 
 # ---- helpers -------------------------------------------------------------------------------------------------------
@@ -146,6 +151,39 @@ func _solid_round(at: Vector2, radius: float, height := 2.0) -> void:
 	shape.shape = cyl
 	body.add_child(shape)
 	add_child(body)
+
+
+## Static batching: every primitive piece built above (hundreds of boxes, stakes and setts) is merged into one mesh
+## per material, so the town costs a few dozen draw calls instead of thousands. Moving pieces (meta "dynamic"),
+## the CC0 models and the tree batches are left alone.
+func _merge_static() -> void:
+	var groups := {} # material -> SurfaceTool
+	var merged: Array[Node] = []
+	var inverse := global_transform.affine_inverse()
+	for node in find_children("*", "MeshInstance3D", true, false):
+		var piece := node as MeshInstance3D
+		if piece.material_override == null or piece.has_meta("dynamic") or not (piece.mesh is PrimitiveMesh):
+			continue
+		# (grouped by material and by shadow casting: flat ground pieces keep casting none)
+		var key := [piece.material_override, piece.cast_shadow]
+		if not groups.has(key):
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			groups[key] = st
+		(groups[key] as SurfaceTool).append_from(piece.mesh, 0, inverse * piece.global_transform)
+		merged.append(piece)
+	for piece in merged:
+		piece.get_parent().remove_child(piece)
+		piece.free()
+	var i := 0
+	for key in groups:
+		var batch := MeshInstance3D.new()
+		batch.name = "TownBatch%d" % i
+		batch.mesh = (groups[key] as SurfaceTool).commit()
+		batch.material_override = key[0]
+		batch.cast_shadow = key[1]
+		add_child(batch)
+		i += 1
 
 
 # ---- ground --------------------------------------------------------------------------------------------------------
@@ -260,7 +298,7 @@ func _forest() -> void:
 	var spots := []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	for ring in 3:
+	for ring in 2:
 		var r := Layout.RADIUS + 3.0 + ring * 3.4
 		var count := int(TAU * r / 3.6)
 		for i in count:
@@ -417,6 +455,14 @@ func _hall(b: Dictionary) -> void:
 	_box(root, Vector3(1.2, 2.0, 0.08), Vector3(0, 1.45, s.y * 0.5 + 0.03), PALETTE.timber)
 	for wx in [-1.0, 1.0]:
 		_box(root, Vector3(0.7, 1.0, 0.06), Vector3(wx * s.x * 0.33, 2.0, s.y * 0.5 + 0.04), PALETTE.glow, Vector3.ZERO, 0.9)
+	# (the side walls face the camera from the plaza: give them windows and timber too)
+	for side in [-1.0, 1.0]:
+		for k in [-1.0, 1.0]:
+			_box(root, Vector3(0.06, 1.0, 0.8), Vector3(side * (s.x * 0.5 + 0.04), 2.0, k * s.y * 0.22), PALETTE.glow,
+				Vector3.ZERO, 0.9)
+			_box(root, Vector3(0.12, 0.1, 0.95), Vector3(side * (s.x * 0.5 + 0.06), 1.45, k * s.y * 0.22), PALETTE.timber)
+		_box(root, Vector3(0.3, 3.0, 0.3), Vector3(side * s.x * 0.5, 1.95, 0), PALETTE.timber)
+		_box(root, Vector3(0.08, 0.2, s.y), Vector3(side * (s.x * 0.5 + 0.02), 3.3, 0), PALETTE.timber)
 	var label := Label3D.new()
 	label.text = "HUNTERS' HALL"
 	label.font_size = 48
@@ -444,6 +490,7 @@ func _waystone(at: Vector2) -> void:
 	crystal.size = Vector3(0.7, 1.6, 0.7)
 	var top := _part(root, crystal, Vector3(0, 2.3, 0), "4fc6d8", Vector3.ZERO, 0.9)
 	top.name = "Crystal"
+	top.set_meta("dynamic", true) # (it turns: stays its own mesh)
 	var bottom := _part(root, crystal, Vector3(0, 1.0, 0), "4fc6d8", Vector3(PI, 0, 0), 0.9)
 	bottom.position.y = 1.5 + 0.8 - 1.6
 	var light := OmniLight3D.new()

@@ -141,6 +141,20 @@ func run() -> void:
 	check(Vector2(at.x, at.z).distance_to(Layout.SPAWN_FROM_FORGE) < 0.5, "beside the Smith")
 	town.queue_free()
 	await frames(2)
+	# an unfinished hunt opens the preparation screen at once (Close unfinished hunt lives there)
+	var store := Local.new(path)
+	var saved: Dictionary = store.load_profile()
+	var unfinished: Dictionary = saved.profile.duplicate(true)
+	unfinished.active = unfinished.hunts.keys()[0] if not unfinished.hunts.is_empty() else ""
+	if unfinished.active != "":
+		unfinished.hunts[unfinished.active].result = ""
+		check(store.save_profile(unfinished) == OK, "fixture: an unfinished hunt saves as a valid profile")
+	town = await make_town(path)
+	check(unfinished.active != "" and town.overlay != null, "an unfinished hunt opens the menu straight away")
+	if town.overlay != null:
+		check(town.overlay.abandon_button.visible, "with Close unfinished hunt on screen")
+	town.queue_free()
+	await frames(2)
 	# a broken save opens the preparation screen at once (Recover backup lives there)
 	var broken := "/tmp/aetherhunt-town-broken-" + Crypto.new().generate_random_bytes(8).hex_encode() + ".json"
 	var f := FileAccess.open(broken, FileAccess.WRITE)

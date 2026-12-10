@@ -50,7 +50,8 @@ func _ready() -> void:
 		_model = (load(path) as PackedScene).instantiate()
 		_model.scale = Vector3.ONE * MODEL_SCALE
 		add_child(_model)
-		_tint(_model, entry.get("tint", Color.WHITE))
+		# (only the four people you talk to get the ink outline; nobody but the hunter casts a shadow: cheaper on phones)
+		_tint(_model, entry.get("tint", Color.WHITE), talkable)
 		var players := _model.find_children("*", "AnimationPlayer", true, false)
 		if not players.is_empty():
 			_player = players[0]
@@ -205,11 +206,12 @@ func _play(anim: String) -> void:
 
 
 ## Per-NPC colours: each surface's albedo pulled towards the NPC's tint (cloth more than skin), with the ink outline.
-static func _tint(root: Node, tint: Color) -> void:
+static func _tint(root: Node, tint: Color, ink: bool) -> void:
 	for node in root.find_children("*", "MeshInstance3D", true, false):
 		var mesh_node := node as MeshInstance3D
 		if mesh_node.mesh == null:
 			continue
+		mesh_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for s in mesh_node.mesh.get_surface_count():
 			var source := mesh_node.get_active_material(s) as StandardMaterial3D
 			if source == null:
@@ -219,5 +221,5 @@ static func _tint(root: Node, tint: Color) -> void:
 			var weight: float = CLOTH.get(source.resource_name, 0.0)
 			if weight > 0.0:
 				mat.albedo_color = mat.albedo_color.lerp(tint, weight)
-			mat.next_pass = VIEW._ink_pass()
+			mat.next_pass = VIEW._ink_pass() if ink else null
 			mesh_node.set_surface_override_material(s, mat)
