@@ -56,7 +56,9 @@ var roam_to := Vector2.ZERO
 var lost_since := -1 # (tick it last had no hunter in range while aware)
 var fled := false # (it has fled once this hunt: it flees only once)
 var met_hunters := false # (it has noticed hunters before this hunt: later notices are quick)
-var fleeing := false # (heading to its nest)
+var fleeing := false # (heading to its nest: an older rule, no longer started; see last_stand)
+var last_stand := false # (weak in the open: enraged to the end instead of fleeing)
+const LAST_STAND_TIME := 600.0 # (seconds: in practice, until it falls)
 var rest_until := -1
 var heal_left := 0.0 # (what the nest may still heal this hunt)
 var _last_pos := Vector2.ZERO
@@ -507,10 +509,13 @@ func take_strike(strike: Dictionary, tick: int) -> Array:
 		events.append({type = &"monster_dead"})
 		return events
 	if world.open and not fled and hp <= max_hp * float(data.get(&"flee_at", 0.3)):
+		# Last stand (owner: the fight is the fun; no flee-to-nest chase and heal): weak, it does not run home but
+		# rages, faster, until the end of the hunt. Once per hunt. (_go_home remains for saves of an older rule.)
 		fled = true
-		fleeing = true
-		heal_left = max_hp * float(data.get(&"rest_heal", 0.12))
-		events.append({type = &"fleeing"})
+		last_stand = true
+		enraged_until = tick + ticks(LAST_STAND_TIME)
+		rage_acc = 0.0
+		events.append({type = &"last_stand"})
 	if not is_enraged(tick):
 		rage_acc += dmg
 		if rage_acc >= float(data.rage_threshold):
