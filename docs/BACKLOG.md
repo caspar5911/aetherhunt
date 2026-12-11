@@ -8,10 +8,10 @@ Historical phase rows below remain for traceability; they are not a current impl
 
 | ID | Deliverable | Acceptance | Status |
 |---|---|---|---|
-| HL-01 | Safe repeated hunt navigation | Rapid and mixed NEXT/Replay/Home actions produce one destination and one active saved hunt; failed-write retries still work | Focused regressions pass; final checks/review pending |
-| HL-02 | Legal roamer starting positions | All six species fit the ground and clear shared rocks/landmarks before their first tick | 64 generated entries over 32 deterministic seeds pass |
-| HL-03 | Last stand lasts until defeat | Long hunts keep last-stand rage/speed and never emit calm; ordinary rage still ends | Focused regression passes |
-| HL-04 | Takeover patch release | Full checks/export, independent review, signed APK and downloaded checksum, CI and truthful prerelease | Pending v0.35.1-loop2 |
+| HL-01 | Safe repeated hunt navigation | Rapid and mixed NEXT/Replay/Home actions produce one destination and one active saved hunt; failed-write retries still work | ✅ Full local gate, clean-runner CI and independent review passed |
+| HL-02 | Legal roamer starting positions | All six species fit the ground and clear shared rocks/landmarks before their first tick | ✅ 64 generated entries over 32 seeds plus full gate/review |
+| HL-03 | Last stand lasts until defeat | Long hunts keep last-stand rage/speed and never emit calm; ordinary rage still ends | ✅ Full local gate, clean-runner CI and independent review passed |
+| HL-04 | Takeover patch release | Full checks/export, independent review, signed APK and downloaded checksum, CI and truthful prerelease | ✅ Published v0.35.1-loop2; tag, server digests and independent public download/checksum verified |
 | COOP-01 | Integrated authoritative party client | Session/lobby, server-owned state, prediction/reconciliation, safe reconnect and trusted progression in the playable app; repeat impaired transport tests | Next core-mechanics priority; current standalone probes are not completion |
 | DEVICE-01 | Physical-phone acceptance | Install/touch/readability, sustained frame times and heat, repeat-hunt feedback on the actual Android device | Still pending device access |
 

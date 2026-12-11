@@ -1,5 +1,26 @@
 # Core mechanics audit
 
+## Current takeover inventory — 2026-12-11
+
+Source: Claude's latest `fae8f2b` plus the reviewed stability patch `42b6c08` on `codex/hunt-loop-stability`. The December 1 audit below is retained as history. It does not describe the current playable build.
+
+| Area | Current implementation | Remaining acceptance |
+|---|---|---|
+| Combat/content | Four kits, six species, Standard/Alpha/Elder, statuses, breaks, fixed-tick combat and manual touch controls | Human balance/feel and physical-phone checks |
+| Preparation/town | Walkable Mossbrook, Hunt Master/Smith/Elder/Trainer, quests, trials, loadout and Forge | A shared online town is not implemented |
+| Progression | Saved rewards/carve, gear and rare-fed upgrades, essences/mastery; separate trusted progression and recovery tests | Integrate this boundary into the playable online party client; never import the local development profile as trusted progress |
+| Hunting map | Freely traversable Emerald Forest, local roamers, NEXT encounter chaining, low-health last stand | Roamers and chaining currently belong to the local presentation; shared online session lifecycle is unfinished |
+| Navigation stability | Single destination on repeated NEXT/Replay/Home; existing failed-write retries remain available | New regression covers all nine ordered action pairs and persisted win/carve ownership |
+| Multiplayer components | Dedicated authority, strict intent validation, shared rules, two/four independent process synchronization and transactional reward integration | Playable party admission/readiness, rendered party members, prediction/reconciliation, reconnect reservation and restored progress |
+| Transport | Existing WebSocket authority and isolated certificate-verified ENet/DTLS candidate | WebSocket missed impaired-network timing; ENet's prototype pass must be repeated against the integrated current protocol and client |
+| Android | Reproducible native arm64 debug exports with signature/package checks | Physical touch/readability, sustained FPS/heat and player feedback remain unverified |
+
+The later owner direction is fight → loot → upgrade → repeat. Tracking, gathering, expedition mode and flee-to-nest healing were dropped; do not restore those historical checklist items when continuing. See ADR0028/0029 and `TAKEOVER_PROGRESS_2026-12-11.md` for takeover evidence and delivery status.
+
+The next development slice should connect two actual rendered clients to one authority with separate trusted profiles, then extend to four, lifecycle/reconnect and impaired-network acceptance. Keep server ownership of position, combat and rewards; clients submit intents. Only after that integrated loop and phone acceptance pass can the mechanics foundation be described as settled. Ordinary additions of supported content can reuse the current rules; new ability families can still need code.
+
+## Historical P1 audit
+
 Date: 2026-12-01. Source inspected: `fc81c98` on `codex/p1-completion`.
 
 **Later implementation:** this table is the historical P1 audit, not the current branch inventory. Through `609779d`, reviewed dedicated authority, mixed kits/species, statuses/party rules and selectable local combat presentation are implemented and tested. See `STATUS.md`, `NETWORK_PROTOCOL.md` and `TEST_REPORT_MF1.md` for actual evidence. Durable progression, open-map loop and the full online client remain pending; the initial WebSocket latency criterion failed under actual impairment.
