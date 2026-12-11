@@ -58,7 +58,6 @@ var fled := false # (it has fled once this hunt: it flees only once)
 var met_hunters := false # (it has noticed hunters before this hunt: later notices are quick)
 var fleeing := false # (heading to its nest: an older rule, no longer started; see last_stand)
 var last_stand := false # (weak in the open: enraged to the end instead of fleeing)
-const LAST_STAND_TIME := 600.0 # (seconds: in practice, until it falls)
 var rest_until := -1
 var heal_left := 0.0 # (what the nest may still heal this hunt)
 var _last_pos := Vector2.ZERO
@@ -83,7 +82,7 @@ static func ticks(seconds: float) -> int:
 
 
 func is_enraged(tick: int) -> bool:
-	return tick < enraged_until
+	return last_stand or tick < enraged_until
 
 
 func _speed(tick: int) -> float:
@@ -139,7 +138,7 @@ func step(tick: int, hunters: Array) -> Array:
 			return events
 	if paused:
 		return events
-	if enraged_until > 0 and tick == enraged_until:
+	if not last_stand and enraged_until > 0 and tick == enraged_until:
 		events.append({type = &"calmed"})
 	if world.open:
 		hunters = _outside_camp(hunters)
@@ -513,7 +512,7 @@ func take_strike(strike: Dictionary, tick: int) -> Array:
 		# rages, faster, until the end of the hunt. Once per hunt. (_go_home remains for saves of an older rule.)
 		fled = true
 		last_stand = true
-		enraged_until = tick + ticks(LAST_STAND_TIME)
+		enraged_until = -1 # The last-stand flag owns this duration; normal rage keeps its deadline.
 		rage_acc = 0.0
 		events.append({type = &"last_stand"})
 	if not is_enraged(tick):

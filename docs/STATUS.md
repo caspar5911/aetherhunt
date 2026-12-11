@@ -1,5 +1,13 @@
 # Status
 
+## Codex takeover and hunt-chain stability (2026-12-11, codex/hunt-loop-stability)
+
+The owner asked Codex to check progress and take over from Claude. The latest clean source is `fae8f2b` on `claude/hunt-loop`, released as `v0.35.0-loop1`; its draft PR30 CI passed. Codex continues from that source on a new branch in the existing town worktree. Claude's branch, main, earlier worktrees and the published APK remain preserved.
+
+The fresh baseline full check passed: 102 unit tests, 90 Python art checks, all scene/gameplay/UI suites, clearing/forest/Alpha bots, two/four-process authority synchronization and trusted progression/restart/lost-ack checks. The current roster is four weapons and six species, with tiers, quests/trials, saved equipment/essences, the town and the roaming local hunt loop. The latest owner direction remains combat/loot/upgrades/repeat: tracks, gathering and expeditions were dropped in the later direction recorded below. Full online-party presentation/lobby/reconnect and native phone acceptance remain unfinished.
+
+Takeover review reproduced a duplicate-navigation save lock. New tests also reproduced scenery-overlapping roamer starts and a last stand that expired after ten minutes. The corrected focused tests pass: 105 unit tests and all nine pairs of successful NEXT/Replay/Home navigation, with one destination and exactly-once win/carve. Changes keep failed-write retry available, place each species outside shared scenery footprints, and keep a last stand enraged until the monster falls while ordinary rage still expires. Full final verification, review and `v0.35.1-loop2` publication are pending; this is not a release claim. See `TAKEOVER_PROGRESS_2026-12-11.md`.
+
 ## Hunt loop: rare-fed upgrades, roaming forest, last stand (2026-12-11, claude/hunt-loop)
 Owner asked to "make it a complete and fun game". Three changes to the kill, loot, upgrade, repeat loop:
 - **Rares now matter.** Weapons go to level 4 (+30/+50/+75%; levels 3-4 cost the monster's rare) and each armor piece can be reinforced (+28 HP, one rare). The Forge and debrief say which monster to hunt and that Alpha/Elder wins and the Trial guarantee rares. Weapons glow brighter per level, and every material has a name. Content is now `progression-3`; old saves stay valid.

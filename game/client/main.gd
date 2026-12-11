@@ -402,6 +402,9 @@ func next_monster() -> void:
 
 
 func _prepare_departure() -> bool:
+	# queue_free is deferred: another button can fire before this scene actually leaves the tree.
+	# The first successful transition owns the destination; failed saves still allow a later retry.
+	if is_queued_for_deletion():return false
 	if progression==null:return true
 	progression.abandon(controller.sim.tick)
 	if not progression.retry():return false
