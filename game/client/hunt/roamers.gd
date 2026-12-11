@@ -41,6 +41,12 @@ static func generate(the_world: RefCounted, profile: Dictionary, avoid: Array, c
 	var out: Array = []
 	var areas: Array = SPAWN_AREAS.duplicate()
 	for i in count:
+		# Choose the body before its position: bounds alone don't account for rocks or landmark footprints.
+		var choices: Array = pool.filter(func(s): return not out.any(func(r): return r.species == s))
+		if choices.is_empty():
+			choices = pool
+		var species: String = choices[rng.randi_range(0, choices.size() - 1)]
+		var radius: float = Registry.monster(species).body_radius
 		var best := Vector2.INF
 		var best_score := -1.0
 		for area_id in areas:
@@ -49,7 +55,9 @@ static func generate(the_world: RefCounted, profile: Dictionary, avoid: Array, c
 				continue
 			for attempt in 8:
 				var p: Vector2 = (a.centre as Vector2) + Vector2.from_angle(rng.randf() * TAU) * float(a.radius) * 0.45
-				if not the_world.inside(p, 1.6):
+				if not the_world.inside(p, radius):
+					continue
+				if the_world.obstacles.any(func(o): return p.distance_to(o.centre) < radius + float(o.radius) + 0.05):
 					continue
 				var score := INF
 				for q in avoid:
@@ -60,11 +68,7 @@ static func generate(the_world: RefCounted, profile: Dictionary, avoid: Array, c
 		if best == Vector2.INF:
 			continue
 		avoid = avoid + [best]
-		# (prefer a species not yet roaming, so the forest shows variety once more are unlocked)
-		var choices: Array = pool.filter(func(s): return not out.any(func(r): return r.species == s))
-		if choices.is_empty():
-			choices = pool
-		out.append({species = choices[rng.randi_range(0, choices.size() - 1)], pos = best})
+		out.append({species = species, pos = best})
 	return out
 
 
