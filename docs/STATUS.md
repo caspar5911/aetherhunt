@@ -1,5 +1,9 @@
 # Status
 
+## Protected party transport (2026-12-13, codex/protected-party-transport, in progress)
+
+The verified0.37.0-rpg2 preview remains available; this new branch implements the already-required protected UDP evaluation using actual native party semantics. A bounded per-binding input journal is RED→GREEN on14 new unit cases: later movement cannot overtake a missing skill, retries are immutable/idempotent, queues/replies/rate/age are bounded and retired bindings cannot reach a rebound actor. Four-kit authority regression requires actual aimed casts/strikes/cooldown and exact state/events against in-order reference, including a four-tick missing packet. Native DTLS integration and current-payload/action impairment acceptance are unfinished; this is not a new APK or transport acceptance claim. Spec/plan: `superpowers/plans/2026-12-13-protected-party-transport.md`.
+
 ## Playable party development preview (2026-12-13, codex/playable-party-session)
 
 Protocol7 adds explicit readiness,30-second vulnerable reservations and same-actor waiting/combat rejoin without restarting progression. A full targeted gate passed127 units, existing network/progression and real2/4 trusted-owner proofs, including reward earned while disconnected, lost ACK, transient admission retry and durable closure (8/16 ledger operations). Native client work adds a town Party entry, masked invite, roster/Ready, all six creature/party views, touch combat/revive, bounded movement prediction and remote interpolation, visible trusted XP/material/save state and rejoin errors. The online view does not run combat or write local adventure saves.
