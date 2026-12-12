@@ -62,6 +62,22 @@ def wait_for(function, description, timeout=12):
     raise TimeoutError(description)
 
 
+def state_differences(expected, actual, path="$", limit=5):
+    """Keep canonical agreement strict, but retain the exact mismatched fields."""
+    differences=[]
+    if isinstance(expected,dict) and isinstance(actual,dict):
+        if expected.keys()!=actual.keys():return [(path+".keys",sorted(expected),sorted(actual))]
+        pairs=((key,expected[key],actual[key]) for key in expected)
+    elif isinstance(expected,list) and isinstance(actual,list):
+        if len(expected)!=len(actual):return [(path+".length",len(expected),len(actual))]
+        pairs=((f"[{index}]",left,right) for index,(left,right) in enumerate(zip(expected,actual)))
+    else:return [] if expected==actual else [(path,expected,actual)]
+    for key,left,right in pairs:
+        differences.extend(state_differences(left,right,path+(str(key) if str(key).startswith("[") else "."+str(key)),limit-len(differences)))
+        if len(differences)>=limit:break
+    return differences
+
+
 def run(exe, directory, size, mode="boss", client_script="res://tests/network_peer.gd", weapons=None, rendered_clients=False, capture_dir=None, resolution="1280x720", rendered_slots=None, server_script="res://network/authority_server.gd"):
     children = []
     failed=False
@@ -118,8 +134,9 @@ def run(exe, directory, size, mode="boss", client_script="res://tests/network_pe
             if len(ticks) < 3:
                 return None
             for tick in ticks:
-                if any(s[tick] != sets[0][tick] for s in sets[1:]):
-                    raise ValueError(f"divergent snapshot at {tick}")
+                for peer,states in zip(clients,sets[1:]):
+                    if states[tick]!=sets[0][tick]:
+                        raise ValueError(f"divergent snapshot at {tick} from {peer.path.name}: "+json.dumps(state_differences(sets[0][tick],states[tick])))
             return sorted(ticks)
 
         ticks = wait_for(shared, "canonical field snapshots after actual defeat" if mode == "field" else "canonical snapshots", timeout=30 if mode == "field" else 12)

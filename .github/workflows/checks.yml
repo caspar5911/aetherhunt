@@ -35,3 +35,13 @@ jobs:
         run: python -m pip install -r tools/art/requirements.txt
       - name: Import, combat and playable regressions, bots and real-process co-op checks
         run: tools/check.sh
+      - name: Retain failed test evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: headless-failure-evidence
+          retention-days: 3
+          path: |
+            build/logs/*.log
+            build/verification/network-failures/**/*.log
+            build/verification/network-failures/**/processes.json
