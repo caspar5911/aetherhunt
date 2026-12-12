@@ -35,7 +35,7 @@
 **Files:** Modify `tools/test_network.py`, `game/tests/network_peer.gd`, `tools/check.sh` only if needed; update current network/status/backlog/report.
 **Interfaces:** `run(exe,directory,size,mode="boss")`; actual field peers walk from camp and attack until a creature falls, with matching snapshots on all clients. Default checks run both boss and field cases with2 and4 clients; focused `--field-only` is available.
 
-- [ ] Observe a failing independent-client field proof before changing the harness/server entry.
-- [ ] Implement the actual process proof, retain legacy/fifth-client rejection and boss reconnect fixtures; label field reconnect pending rather than faking it.
-- [ ] Run the complete project check, request one fresh whole-branch review, reproduce/fix Important findings through RED→GREEN and the appropriate full gate.
+- [x] Confirm independent-client field proof fails against the old authority entry (bounded negative control; current positive implementation already existed when this counterfactual ran).
+- [x] Implement the actual process proof, retain legacy/fifth-client rejection and boss reconnect fixtures; label field reconnect pending rather than faking it.
+- [x] Run the complete project check, request one fresh whole-branch review, reproduce/fix Important findings through RED→GREEN and the appropriate full gate.
 - [ ] Push only the feature branch/draft PR, record exact evidence and remaining party-client/ready/reconnect/transport work. Do not repackage an unchanged solo APK as a new playable milestone.

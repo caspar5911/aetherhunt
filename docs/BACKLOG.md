@@ -11,6 +11,7 @@ device checks prove them. Design details: docs/GDD.md (section 12 lists scope pe
 | RPG-03 | Playable field milestone | Town entry, visible XP/loot, return/specialize/relaunch, save outage/recovery, layouts/render/export/review/verified APK | ✅ Released0.36.0-rpg1; signed APK, CI and independent public-download checksum match |
 | RPG-04 | Party adventure bridge | Integrated authoritative1–4-player field client, prediction/interpolation, reconnect, trusted saved progress and measured transport | In progress: server-owned fields/snapshots and real2/4-client defeat proof; rendered client/ready/reconnect/transport acceptance remain |
 | RPG-05 | Party dungeon and boss loop | Bounded dungeon with party objective and boss, trusted outcomes and town return using RPG-04 | After party bridge |
+| RPG-06 | Field snapshot state hardening | Reject unsupported creature states while accepting all legitimate simulation states | Deferred minor from party authority review; inherited monster-state string helper remains permissive |
 
 ## Current takeover priorities (2026-12-11)
 
