@@ -32,6 +32,7 @@ for suite in bristleback_surface_scene staff_visual_target staff_garment_fit van
   checked_godot "$suite" --headless --fixed-fps 60 --path game -s "res://tests/${suite}.gd"
 done
 echo "== quadruped trajectory and IK geometry"
+checked_godot ability_cleanup --headless --fixed-fps 60 --path game --script res://tests/ability_cleanup.gd
 python3 -m unittest discover -s tools/art -p "test_*.py"
 echo "== bot playtest (careless must lose, skilled must win)"
 checked_godot bot_hunt --headless --fixed-fps 60 --path game -s res://tests/bot_hunt.gd -- "seeds=${BOT_SEEDS:-7}"
@@ -51,6 +52,9 @@ python3 tools/test_party_session.py --godot "$GODOT"
 echo "== actual native party controls, four kits and trusted reconnect"
 python3 tools/test_party_client.py --godot "$GODOT"
 python3 tools/test_party_session.py --godot "$GODOT" --native-client --output build/verification/party-session-native.json
+echo "== certificate-checked native WSS controls and wrong-hostname refusal"
+GODOT_BIN="$GODOT" python3 tools/test_party_transport.py --local-smoke --duration-ms 6000
+GODOT_BIN="$GODOT" python3 tools/test_party_transport.py --identity-only --duration-ms 1000
 
 if [[ "${1:-}" == "--export" ]]; then
   mkdir -p build/web build/android build/logs

@@ -74,6 +74,7 @@ func _spawn(strike: Dictionary) -> MeshInstance3D:
 
 ## Every effect ends with a quick bright pop, not a silent vanish.
 func _expire(node: MeshInstance3D) -> void:
+	var expired_root:=node
 	if node.material_override is ShaderMaterial:
 		var ring := node.material_override as ShaderMaterial
 		var fade := create_tween()
@@ -87,7 +88,7 @@ func _expire(node: MeshInstance3D) -> void:
 	mat.albedo_color = Color(mat.albedo_color.r, mat.albedo_color.g, mat.albedo_color.b, minf(mat.albedo_color.a + 0.35, 1.0))
 	var tween := create_tween()
 	tween.tween_property(mat,"albedo_color:a",0.0,0.3)
-	tween.tween_callback(node.queue_free)
+	tween.tween_callback(expired_root.queue_free)
 
 func on_sim_event(event: Dictionary) -> void:
 	if event.type != &"strike" or event.get("family") != &"pierce":

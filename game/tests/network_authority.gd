@@ -65,10 +65,10 @@ func exercise(script: Script) -> bool:
 	s.step()
 	check(not s.sim.hunters[other].guarding and not s.members[other].input.attack_held,"stale held input released")
 	var responses := []
-	for seq in range(2,7):
+	for seq in range(2,19):
 		held.seq = seq
 		responses.append(s.submit(other,held).ok)
-	check(responses == [true,true,true,true,false],"per-actor rate limit")
+	check(responses.slice(0,16).all(func(accepted):return accepted) and not responses[16],"bounded delayed burst with per-actor rate limit")
 	var stable_snapshot: Dictionary = s.snapshot()
 	s.step()
 	check(stable_snapshot.tick < s.snapshot().tick,"snapshot independent of later step")

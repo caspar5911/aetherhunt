@@ -60,6 +60,13 @@ func _run()->void:
 		screen.present_snapshot(JSON.parse_string(JSON.stringify(s.snapshot())),1,view)
 		var landing:Vector2=screen.controller.ultimate_landing(Vector2.ZERO)
 		check(landing.distance_to(Vector2(4,19))>=1.275-.001,"assisted leap preview ends outside the live target body")
+		# Reusing the error/rejoin form for a new party must replace kit-specific UI.
+		screen.get("_received").call({type="joined",ok=true,actor_id=1,next_seq=1,resumed=false})
+		var next_party:=Session.new({mode="field",party_size=1})
+		next_party.join("next-party","marksman");next_party.set_ready(1,true);next_party.step()
+		check(screen.present_snapshot(JSON.parse_string(JSON.stringify(next_party.snapshot())),1),"new party presents after a previous session")
+		await process_frame
+		check(screen.touch.kit.id==&"marksman","new party controls show the actual admitted kit")
 		check(FileAccess.get_file_as_string(profile_path)==before,"online presentation never writes the local save")
 		viewport.free()
 		await process_frame
@@ -72,6 +79,17 @@ func _run()->void:
 		party.pressed.emit();await process_frame;await process_frame
 		check(town_view.find_child("PartyForm",true,false)!=null,"town entry opens the native party flow")
 		check(FileAccess.get_file_as_string(profile_path)==before,"party navigation preserves the local save")
+		var party_screen:Node
+		for child in town_view.get_children():
+			if child.has_method("present_snapshot"):party_screen=child
+		check(party_screen!=null,"native party is the active scene")
+		if party_screen!=null:
+			party_screen.leave_party();party_screen.leave_party()
+			await process_frame;await process_frame
+			var towns:=0
+			for child in town_view.get_children():
+				if child.scene_file_path=="res://client/town/town.tscn":towns+=1
+			check(towns==1,"rapid repeated Town/Leave produces one destination")
 	town_view.free();await process_frame
 	# Test-created fixture belongs to this script; preserve arbitrary owner saves.
 	for suffix in ["",".bak"]:

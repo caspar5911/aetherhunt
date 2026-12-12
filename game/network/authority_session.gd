@@ -24,6 +24,7 @@ var mode:="boss"
 var party_size:=1
 var field_started:=false
 const RESERVATION_TICKS:=1800
+const INPUT_BURST:=16 # Native20Hz plus action edges after a bounded retransmission delay.
 
 func _init(config: Dictionary = {}) -> void:
 	mode=config.get("mode","boss")
@@ -103,7 +104,7 @@ func join(profile_id: String, weapon_id: String = "") -> Dictionary:
 	sim.hunters[id] = h
 	sim.scale_party(sim.hunters.size())
 	members[id] = {"profile":profile_id, "seq":0,"input":NEUTRAL,"received":-100,"actions":[],
-		"budget":4,"dodge":Vector2.ZERO,"dodge_until":0,"knockback":Vector2.ZERO,"ground_pos":h.pos,
+		"budget":INPUT_BURST,"dodge":Vector2.ZERO,"dodge_until":0,"knockback":Vector2.ZERO,"ground_pos":h.pos,
 		"connected":true,"ready":false,"reserved_until":-1}
 	if progression != null: members[id].progression = progression
 	return {"ok":true,"actor_id":id,"next_seq":1,"resumed":false}
@@ -120,7 +121,7 @@ func set_ready(actor_id:int,value:Variant)->Dictionary:
 func _clear_input(actor_id:int)->void:
 	var m:Dictionary=members[actor_id]
 	m.input=NEUTRAL;m.actions.clear();m.received=-100;m.dodge=Vector2.ZERO
-	m.dodge_until=0;m.knockback=Vector2.ZERO;m.budget=4
+	m.dodge_until=0;m.knockback=Vector2.ZERO;m.budget=INPUT_BURST
 	sim.hunters[actor_id].queued=&""
 	sim.hunters[actor_id].guarding=false
 
@@ -185,7 +186,7 @@ func step() -> Array:
 		foe.use_world_sweep=true # includes newly respawned field creatures
 	for id in members:
 		var m: Dictionary = members[id]
-		m.budget = mini(4, m.budget + 1)
+		m.budget = mini(INPUT_BURST, m.budget + 1)
 		var h = sim.hunters[id]
 		if tick - m.received > 15:
 			m.input = NEUTRAL

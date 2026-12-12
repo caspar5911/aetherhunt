@@ -123,3 +123,21 @@ func test_client_cannot_rewind_trusted_progress_view()->void:
 	check(client.receive_message({type="progress",view=newer,saving=false}),"new trusted progress view accepted")
 	check(not client.receive_message({type="progress",view=older,saving=false}),"old trusted progress view ignored")
 	check_eq(client.profile_view.revision,4,"visible saved revision never moves backward")
+
+func test_delayed_native_input_burst_is_bounded_without_advancing_combat()->void:
+	var session:=Session.new({mode="field",party_size=1})
+	session.join("delayed-owner");session.set_ready(1,true)
+	var start:Vector2=session.sim.hunters[1].pos
+	# Native20Hz plus action edges can arrive together after TCP retransmission.
+	for sequence in range(1,17):
+		var reply:=session.submit(1,{seq=sequence,move=[0,1],aim=[0,0],action="skill_1" if sequence==5 else "",guard=false,attack_held=true})
+		check(reply.ok,"bounded legitimate delayed input %d is admitted" % sequence)
+	check_eq(session.sim.tick,0,"a delivery burst cannot advance simulation time")
+	check_eq(session.sim.hunters[1].pos,start,"packets alone cannot move the character")
+	var excess:={seq=17,move=[0,1],aim=[0,0],action="",guard=false,attack_held=true}
+	check_eq(session.submit(1,excess).get("reason"),"rate","flood beyond the bounded burst is still rejected")
+	check_eq(session.members[1].seq,16,"rate rejection cannot consume the next sequence")
+	check_eq(session.members[1].actions.size(),1,"only the actual action edge is queued once")
+	session.step()
+	check(session.submit(1,excess).ok,"one authority tick replenishes one admission token")
+	check(not session.submit(1,excess).ok,"retrying a consumed sequence cannot duplicate an action")

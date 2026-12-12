@@ -7,6 +7,8 @@ var last_ack := 0
 var actor_id := 0
 var profile_view := {}
 var progress_saving:=false
+## Optional trusted CA for private hosting; null uses Godot's normal CA/hostname verification.
+var tls_options:TLSOptions
 var _weapon_id: String
 var _ticket: String
 var _join_sent := false
@@ -23,7 +25,8 @@ func open(url: String, ticket: String, weapon_id: String = "sword_and_shield") -
 	_retry_join_at=0
 	_ticket = ticket
 	_weapon_id = weapon_id
-	return ws.connect_to_url(url)
+	if tls_options!=null and tls_options.is_unsafe_client():return ERR_INVALID_PARAMETER
+	return ws.connect_to_url(url,tls_options)
 
 func poll() -> void:
 	ws.poll()

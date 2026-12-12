@@ -38,6 +38,7 @@ var _flash:ColorRect
 var _opening:=false
 var _joined:=false
 var _leaving:=false
+var _returning:=false
 var _opened_at:=0
 var _age:=0.0
 var _base_tick:=0
@@ -132,6 +133,7 @@ func ready_party()->void:
 	if client.send_ready()==OK:_ready_pending=true;ready_button.disabled=true;status.text="Waiting for the party to ready…"
 
 func leave_party()->void:
+	if _leaving or _returning:return
 	Controls.release_all()
 	if _joined and client.ws.get_ready_state()==WebSocketPeer.STATE_OPEN:
 		_leaving=true;_form.show();_field_panel.hide();_leave.hide()
@@ -142,6 +144,8 @@ func leave_party()->void:
 	_return_to_town()
 
 func _return_to_town()->void:
+	if _returning:return
+	_returning=true
 	_opening=false;_joined=false;_leaving=true;client.ws.close()
 	var town:Node=load("res://client/town/town.tscn").instantiate()
 	town.profile_path=return_profile_path;town.weapon_id=weapon_id
@@ -163,6 +167,11 @@ func _received(message:Dictionary)->void:
 	match message.get("type"):
 		"joined":
 			_joined=true;_last_progress_revision=-1;_last_xp=-1;_last_materials=0
+			# A new invitation can admit another kit/party after an error. Rebuild
+			# kit-bound controls and effect readers from the actual admitted state.
+			for node in [touch,hud,_aim,_abilities]:
+				if node!=null:node.queue_free()
+			touch=null;hud=null;_aim=null;_abilities=null
 			for node in hunter_views.values():node.queue_free()
 			for node in enemy_views.values():node.queue_free()
 			hunter_views.clear();enemy_views.clear()

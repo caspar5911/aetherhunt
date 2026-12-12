@@ -50,8 +50,8 @@ func _process(_delta: float) -> bool:
 		if peers.size() < 12:
 			stream.set_no_delay(true)
 			var ws := WebSocketPeer.new()
-			ws.inbound_buffer_size = 4096
-			ws.max_queued_packets = 8
+			ws.inbound_buffer_size = 32768
+			ws.max_queued_packets = 32
 			if ws.accept_stream(stream) == OK:
 				peers.append({"ws":ws,"actor":0,"deadline":Time.get_ticks_msec()+5000})
 	for p in peers.duplicate():

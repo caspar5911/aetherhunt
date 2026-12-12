@@ -1,23 +1,17 @@
 # Aetherhunt
 
-Mobile-first **online co-op big-monster hunting game**: track huge monsters across large open maps with up to three
-friends, fight them with responsive MOBA-style touch controls, break their parts, craft gear from what you hunt, and
-absorb their essences to change how your skills work (Aether Evolution). MMO features (a social town, shared maps with
-world events, guilds) are later stages unlocked by evidence.
+Android-first **Ragnarok-inspired adventure RPG** in native Godot: a town hub, freely explored fields, ordinary monsters, character growth, kit specializations, crafted gear and Aether Evolution. Combat uses manual MOBA-style touch controls. The online target is1–4-player party copies of maps, followed by party dungeons and occasional breakable-part bosses. Shared social towns and MMO scale remain later stages.
 
-**Status:** P1 combat prototype: Sword and Shield versus the Bristleback, built in native Godot. Bulwark Slam and mobile input regressions are implemented on `codex/p1-completion`. Physical Android playtesting remains the milestone gate. This branch includes the earlier `p0-foundation` and `p1-bristleback` work; `main` is not automatically updated.
+**Status:** local town/field/progression play is available in [v0.36.0-rpg1](https://github.com/caspar5911/aetherhunt/releases/tag/v0.36.0-rpg1). The `codex/playable-party-session` branch adds a native authoritative party field client, readiness, reconnect and trusted progress; it is under final development verification. Current impaired WSS latency fails the acceptance budget. Public sign-in/party hosting, unified online town/preparation, dungeons and physical-phone/player acceptance remain unfinished. See [current status](docs/STATUS.md) and the [party session report](docs/PLAYABLE_PARTY_SESSION_REPORT.md). Main is not automatically merged.
 
 ## Start here
 - [Master game design and technical plan](MASTER_PLAN.md)
 - [Game design document: weapons, monsters, essences, hunts, town, first hour](docs/GDD.md)
-- [Why v0.2 changed direction: ADR 0001](docs/adr/0001-direction-v0.2.md)
+- [Current RPG direction: ADR 0030](docs/adr/0030-rpg-field-adventure.md)
 - [Claude Code startup and implementation instructions](CLAUDE.md)
 - [Shared AI agent engineering rules](AGENTS.md)
 
-Android first; pinned Godot 4.7.2-stable with GDScript. Free-first tools, original assets, no
-runtime generative AI. First milestone: a native Android slice (Sword and Shield against one big monster, the
-Bristleback) that testers want to fight again; then the hunt loop on an open map, an online co-op spike, and a co-op
-alpha.
+Pinned Godot4.7.2-stable with GDScript. Free-first tools, original assets and no runtime generative AI. The first boss slice has grown into four weapon kits, six monster families and the town/field adventure. Checked milestone releases show progress; a release does not establish final mechanics, device performance or comparative quality.
 
 The name is provisional pending trademark and store checks. This public repository must not contain credentials,
 signing keys or private infrastructure details. No project licence is selected yet; open-source tools do not make the
@@ -37,6 +31,6 @@ The Android debug APK is `build/android/aetherhunt-debug.apk`; the browser visua
 ## Controls
 - Touch: left joystick; hold ATTACK to approach and swing; tap skills for assisted aim, drag to aim, release over Cancel to abort. Guard is held; Dodge has two charges.
 - Bulwark Slam: earn Aether through hits, perfect defenses and part breaks; the ULT ring fills and glows when ready. Tap for an assisted landing or drag to select distance and direction. Slam adds stagger damage, interrupts a wind-up and grants a five-second shield to living hunters in its circle.
-- Keyboard: WASD/arrows move, J attack (hold supported), K Cleave, L Shield Charge, I ultimate, Space dodge, Shift guard. R/Enter restarts from the result screen.
+- Keyboard: WASD/arrows move, J attack (hold supported), K/L kit skills, I ultimate, Space dodge, Shift guard. Hold R near a downed party member to revive. R/Enter restarts from a local hunt result.
 
-Read [the current status](docs/STATUS.md), [verification report](docs/TEST_REPORT_P1.md) and [phone playtest](docs/PLAYTEST_P1.md) before starting the next milestone.
+Read [the current status](docs/STATUS.md), [RPG field report](docs/RPG_FIELD_ADVENTURE_REPORT.md), [party session report](docs/PLAYABLE_PARTY_SESSION_REPORT.md) and [phone playtest](docs/PLAYTEST_P1.md) before starting the next milestone.
