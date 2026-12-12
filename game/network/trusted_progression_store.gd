@@ -9,12 +9,17 @@ func _init() -> void:
 	port = int(OS.get_environment("AETHERHUNT_PROGRESSION_PORT"))
 	token = OS.get_environment("AETHERHUNT_AUTHORITY_TOKEN")
 
+const JOIN_DEADLINE_MS := 750
+
 func request(method: String, args: Dictionary) -> Dictionary:
 	if port < 1 or token.length() < 32: return Rules.fail("trusted_service_unconfigured")
 	if Time.get_ticks_msec() < unavailable_until: return Rules.fail("trusted_service_backoff")
 	var peer := StreamPeerTCP.new()
 	if peer.connect_to_host("127.0.0.1",port) != OK: return Rules.fail("trusted_service_unavailable")
-	var deadline := Time.get_ticks_msec()+100
+	# Commits run beside combat and keep an ordered retry queue, so they wait at most 100 ms. Ticket redemption
+	# and profile loads happen only at join; redemption is single-use, so a late ack would turn a valid invitation
+	# into a replay. Those wait up to JOIN_DEADLINE_MS instead.
+	var deadline := Time.get_ticks_msec()+(JOIN_DEADLINE_MS if method in ["redeem","profile"] else 100)
 	var sent := false
 	var bytes := PackedByteArray()
 	while Time.get_ticks_msec() < deadline:
