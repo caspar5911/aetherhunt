@@ -123,6 +123,10 @@ func step(inputs: Dictionary) -> Array:
 			elif to.length() < maxf(ASSIST_RANGE,basic_reach(h.kit)) and to.length() > 0.01:
 				h.facing = to.normalized()
 				events.append({type = &"face", hunter = hid, facing = h.facing})
+		# (a skill pressed mid-move is buffered with this direction: its aim, else the assisted target)
+		var reach_to: Vector2 = foe.pos - h.pos
+		h.press_facing = aim if aim != Vector2.ZERO else (reach_to.normalized()
+			if reach_to.length() < maxf(ASSIST_RANGE,basic_reach(h.kit)) and reach_to.length() > 0.01 else Vector2.ZERO)
 		for e in h.step(tick, actions, bool(inp.get(&"guard", false))):
 			events.append(e)
 			if e.type == &"strike":

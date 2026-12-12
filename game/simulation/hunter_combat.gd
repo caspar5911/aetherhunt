@@ -27,6 +27,9 @@ var chain_step := 0
 var chain_last := -1000
 const SKILL_BUFFER := 0.8 # (seconds a skill tapped during another move waits to play)
 var queued := &""
+var queued_facing := Vector2.ZERO # (the direction a buffered skill was aimed when pressed; zero: none)
+## Set by the hunt before each step: where a press made this tick should point (aim, or the assisted target).
+var press_facing := Vector2.ZERO
 var queued_at := -10000 # (when the queued press was made; it expires after kit.chain_buffer)
 var guarding := false
 var guard_start := -1000
@@ -111,9 +114,7 @@ func step(tick: int, actions: Array, guard_held: bool) -> Array:
 	if queued != &"attack":
 		buffer = maxf(buffer, SKILL_BUFFER)
 	if queued != &"" and tick - queued_at > ticks(buffer):
-		if queued != &"attack":
-			events.append({type = &"refused", hunter = id, action = queued, reason = &"busy"})
-		queued = &""
+		_drop_queued_skill(&"busy", events)
 	if state == &"downed":
 		return events
 	# guard (not while attacking)
@@ -128,7 +129,7 @@ func step(tick: int, actions: Array, guard_held: bool) -> Array:
 			_try_dodge(tick, events)
 		elif a == &"ultimate":
 			if can_ultimate():
-				queued = &""
+				_drop_queued_skill(&"superseded", events)
 				_start(a, tick, events)
 			else:
 				events.append({type = &"refused", hunter = id, action = a, reason = &"not_ready" if not aether_ready() else &"busy"})
@@ -136,14 +137,11 @@ func step(tick: int, actions: Array, guard_held: bool) -> Array:
 			if state == &"idle":
 				_start(a, tick, events)
 			elif state == &"recover" and move.get(&"name", &"") == &"chain":
-				queued = a # (pressed during a chain step's recovery: plays next)
-				queued_at = tick
+				_queue(a, tick, events) # (pressed during a chain step's recovery: plays next)
 			elif a == &"attack" and state == &"windup" and move.get(&"name", &"") == &"chain":
-				queued = a # (mashed during the wind-up: also queues the next swing, never dropped)
-				queued_at = tick
+				_queue(a, tick, events) # (mashed during the wind-up: also queues the next swing, never dropped)
 			elif a != &"attack" and state in [&"windup", &"recover", &"dash", &"flinch"]:
-				queued = a # (a skill tapped during another move plays next instead of vanishing; it still expires)
-				queued_at = tick
+				_queue(a, tick, events) # (a skill tapped during another move plays next instead of vanishing; it still expires)
 	# advance the move in progress
 	if tick >= state_until:
 		match state:
@@ -160,8 +158,27 @@ func step(tick: int, actions: Array, guard_held: bool) -> Array:
 				if queued != &"":
 					var q := queued
 					queued = &""
+					if q != &"attack" and queued_facing != Vector2.ZERO:
+						facing = queued_facing # (a buffered skill keeps the aim it was pressed with)
+						events.append({type = &"face", hunter = id, facing = facing})
 					_start(q, tick, events)
 	return events
+
+
+## Buffer one press. A skill it displaces reports a refusal, so a skill press never vanishes without an event.
+func _queue(action: StringName, tick: int, events: Array) -> void:
+	if action == &"attack" and queued != &"" and queued != &"attack":
+		return # (a mashed swing never displaces a buffered skill)
+	_drop_queued_skill(&"superseded", events)
+	queued = action
+	queued_at = tick
+	queued_facing = press_facing if action != &"attack" else Vector2.ZERO
+
+
+func _drop_queued_skill(reason: StringName, events: Array) -> void:
+	if queued != &"" and queued != &"attack":
+		events.append({type = &"refused", hunter = id, action = queued, reason = reason})
+	queued = &""
 
 
 func _start(action: StringName, tick: int, events: Array) -> void:
@@ -268,7 +285,7 @@ func _try_dodge(tick: int, events: Array) -> void:
 	guarding = false
 	if state == &"recover" or state == &"flinch":
 		state = &"idle"
-		queued = &""
+		_drop_queued_skill(&"superseded", events)
 	invulnerable_until = tick + ticks(float(kit.dodge.invulnerable))
 	dodge_start = tick
 	events.append({type = &"dodged_start", hunter = id})
@@ -308,7 +325,8 @@ func receive_hit(hit: Dictionary, from: Vector2, tick: int) -> Dictionary:
 	state = &"flinch"
 	state_until = tick + ticks(0.35)
 	guarding = false
-	queued = &""
+	if queued == &"attack":
+		queued = &"" # (a hit cancels a mashed swing; a buffered skill plays after the flinch or expires with an event)
 	return _after_damage({type = &"hit", hunter = id, attack = attack.name, damage = float(attack.damage),
 		knockback = away * float(attack.knockback)}, tick)
 
