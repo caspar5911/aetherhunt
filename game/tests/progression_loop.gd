@@ -112,7 +112,7 @@ func _initialize() -> void:
 	check(training.profile.wins == 0 and not FileAccess.file_exists(path),"training never grants or saves")
 	var client := preload("res://network/authority_client.gd").new()
 	var view: Dictionary = script.view(p)
-	check(client.receive_message({"type":"joined","ok":true,"actor_id":1,"progress":view}),"online joined view validated")
+	check(client.receive_message({"type":"joined","ok":true,"actor_id":1,"next_seq":1,"resumed":false,"progress":view}),"online joined view validated")
 	check(client.receive_message({"type":"progress","view":view}),"online progress view validated")
 	view.inventory = {"forged":-1}
 	check(not client.receive_message({"type":"progress","view":view}),"malformed profile view refused")

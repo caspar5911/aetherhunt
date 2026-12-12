@@ -14,18 +14,18 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class Peer:
-    def __init__(self, exe, directory, label, script, *args):
+    def __init__(self, exe, directory, label, script, *args, env=None):
         self.path = Path(directory) / (label + ".log")
         with self.path.open("w") as log:
             self.proc = subprocess.Popen(
                 [exe, "--headless", "--max-fps", "120", "--path", str(ROOT / "game"),
-                 "--script", script, "--", *args], stdout=log, stderr=subprocess.STDOUT)
+                 "--script", script, "--", *args], stdout=log, stderr=subprocess.STDOUT,env=env)
 
     def lines(self):
         lines = self.path.read_text(errors="replace").splitlines()
-        for line in lines:
+        for i,line in enumerate(lines):
             if "SCRIPT ERROR" in line or line.startswith("ERROR:"):
-                raise RuntimeError(self.path.read_text(errors="replace")[-3000:])
+                raise RuntimeError("\n".join(lines[max(0,i-1):i+10]))
         return lines
 
     def messages(self):
@@ -84,7 +84,8 @@ def run(exe, directory, size, mode="boss"):
         def connect(label, slot):
             ticket = f"loopback-test-{slot}" + ("-reconnect" if label == "replacement" else "")
             return launch(label, "res://tests/network_peer.gd", port, ticket,
-                          "aether_staff" if slot % 2 else "sword_and_shield", *( ["--field"] if mode == "field" else []))
+                          "aether_staff" if slot % 2 else "sword_and_shield", *( ["--field"] if mode == "field" else []),
+                          f"--leave-file={Path(directory)/f'{mode}-{size}-{label}.leave'}")
 
         clients = [connect(f"client{i}", i) for i in range(size)]
 
@@ -116,6 +117,17 @@ def run(exe, directory, size, mode="boss"):
         first = clients[0]
         previous_id = next(m["actor_id"] for m in first.messages() if m.get("type") == "joined")
         first.stop()
+        if mode == "field":
+            wait_for(lambda: any(m["state"]["tick"] > ticks[-1] and
+                                 any(p["id"] == previous_id and not p["connected"] for p in m["state"].get("members",[]))
+                                 for m in server.messages() if m.get("type") == "snapshot"), "field reservation after transport loss")
+            replacement = connect("replacement", 0)
+            joined = wait_for(lambda: next((m for m in replacement.messages() if m.get("type") == "joined"),None), "field reservation rejoin")
+            assert joined["actor_id"] == previous_id and joined["resumed"] and joined["next_seq"] > 1, joined
+            clients[0] = replacement
+            ticks = wait_for(shared,"canonical snapshots after same-actor field rejoin")
+            (Path(directory)/f"{mode}-{size}-replacement.leave").touch()
+            wait_for(lambda: any(m.get("type") == "left" for m in replacement.messages()), "explicit leave acknowledged")
         wait_for(lambda: any(m["state"]["tick"] > ticks[-1] and
                              all(h["id"] != previous_id for h in m["state"]["hunters"])
                              for m in server.messages() if m.get("type") == "snapshot"),
@@ -128,7 +140,7 @@ def run(exe, directory, size, mode="boss"):
                    if line.startswith("LATENCY_US ")]
         return dict(mode=mode, clients=size, shared_ticks=ticks[-3:], ack_samples=len(samples),
                     median_ack_ms=statistics.median(samples)/1000,
-                    max_ack_ms=max(samples)/1000, reconnect=mode == "boss", actor_removal=True, field_defeat=mode == "field", rejected_fifth=size == 4, legacy_rejected=True)
+                    max_ack_ms=max(samples)/1000, reconnect=True, reservation=mode == "field", explicit_leave=mode == "field", actor_removal=True, field_defeat=mode == "field", rejected_fifth=size == 4, legacy_rejected=True)
     finally:
         for peer in reversed(children):
             peer.stop()

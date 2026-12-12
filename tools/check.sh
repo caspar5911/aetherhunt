@@ -46,6 +46,8 @@ python3 tools/test_network.py --godot "$GODOT"
 echo "== trusted progression storage and real authority integration"
 python3 -m unittest discover -s services/progression -v
 python3 tools/test_progression.py --godot "$GODOT"
+echo "== trusted party readiness, reservation, lost reward ACK and same-actor rejoin"
+python3 tools/test_party_session.py --godot "$GODOT"
 
 if [[ "${1:-}" == "--export" ]]; then
   mkdir -p build/web build/android build/logs

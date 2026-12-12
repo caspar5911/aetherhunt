@@ -9,6 +9,7 @@ var profile_view := {}
 var _weapon_id: String
 var _ticket: String
 var _join_sent := false
+var _retry_join_at:=0
 
 func open(url: String, ticket: String, weapon_id: String = "sword_and_shield") -> Error:
 	ws = WebSocketPeer.new()
@@ -17,6 +18,7 @@ func open(url: String, ticket: String, weapon_id: String = "sword_and_shield") -
 	latest_snapshot = {}
 	profile_view = {}
 	_join_sent = false
+	_retry_join_at=0
 	_ticket = ticket
 	_weapon_id = weapon_id
 	return ws.connect_to_url(url)
@@ -25,7 +27,7 @@ func poll() -> void:
 	ws.poll()
 	if ws.get_ready_state() != WebSocketPeer.STATE_OPEN:
 		return
-	if not _join_sent:
+	if not _join_sent and Time.get_ticks_msec()>=_retry_join_at:
 		ws.set_no_delay(true)
 		_join_sent = ws.send_text(JSON.stringify({"type":"join","ticket":_ticket,"weapon_id":_weapon_id,
 			"version":Protocol.VERSION,"content":Protocol.CONTENT_VERSION})) == OK
@@ -48,27 +50,38 @@ func receive_message(message: Variant) -> bool:
 			fields.append("type")
 		if not Protocol.keys_exact(message,fields) or not Protocol.text_id(message.reason):
 			return false
+		if message.reason=="progression_busy" and actor_id==0:
+			_join_sent=false;_retry_join_at=Time.get_ticks_msec()+250
 	else:
 		match message.get("type"):
 			"snapshot":
 				if not Protocol.keys_exact(message,["type","state"]) or not Protocol.valid_snapshot(message.state):
 					return false
+				if not latest_snapshot.is_empty() and message.state.tick<=latest_snapshot.tick:return false
 				latest_snapshot = message.state
 			"joined":
-				var fields := ["type","ok","actor_id"]
+				var fields := ["type","ok","actor_id","next_seq","resumed"]
 				if message.has("progress"):
 					fields.append("progress")
 					if not preload("res://simulation/progression_rules.gd").valid_view(message.progress): return false
-				if not Protocol.keys_exact(message,fields) or not message.ok is bool or not message.ok or not Protocol.integer(message.actor_id,1):
+				if not Protocol.keys_exact(message,fields) or not message.ok is bool or not message.ok or not Protocol.integer(message.actor_id,1) or not Protocol.integer(message.next_seq,1) or not message.resumed is bool or actor_id!=0:
 					return false
 				actor_id = int(message.actor_id)
+				_ticket=""
+				last_ack=int(message.next_seq)-1
 				if message.has("progress"): profile_view = message.progress.duplicate(true)
 			"progress":
 				if not Protocol.keys_exact(message,["type","view"]) or not preload("res://simulation/progression_rules.gd").valid_view(message.view): return false
+				if not profile_view.is_empty() and message.view.revision<profile_view.revision:return false
 				profile_view = message.view.duplicate(true)
+			"ready":
+				if not Protocol.keys_exact(message,["type","ok","ready"]) or message.ok!=true or not message.ready is bool:return false
+			"left":
+				if not Protocol.keys_exact(message,["type","ok"]) or message.ok!=true:return false
 			"ack":
 				if not Protocol.keys_exact(message,["type","ok","seq","tick"]) or not message.ok is bool or not message.ok or not Protocol.integer(message.seq,1) or not Protocol.integer(message.tick):
 					return false
+				if int(message.seq)<=last_ack:return false
 				last_ack = int(message.seq)
 			_:
 				return false
@@ -83,3 +96,11 @@ func send_input(command: Dictionary) -> Error:
 	var intent := command.duplicate()
 	intent["revive"] = command.get("revive",false)
 	return ws.send_text(JSON.stringify({"type":"input","command":intent}))
+
+func send_ready(value:bool=true)->Error:
+	if not actor_id:return ERR_UNCONFIGURED
+	return ws.send_text(JSON.stringify({type="ready",ready=value}))
+
+func leave()->Error:
+	if not actor_id:return ERR_UNCONFIGURED
+	return ws.send_text(JSON.stringify({type="leave"}))

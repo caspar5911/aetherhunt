@@ -1,6 +1,6 @@
 extends RefCounted
 
-const VERSION := "6"
+const VERSION := "7"
 const CONTENT_VERSION := "combat-2+"+preload("res://content/progression_content.gd").VERSION+"+gear-1"
 const MAX_BYTES := 1024
 const ACTIONS := ["","attack","skill_1","skill_2","dodge","ultimate"]
@@ -137,16 +137,30 @@ static func valid_monster(m:Variant)->bool:
 	return true
 
 static func valid_field_snapshot(s:Dictionary)->bool:
-	var fields:=["tick","hunters","effects","result","faints","monster","mode","phase","world_id","combat_tick","creatures","targets"]
+	var fields:=["tick","hunters","effects","result","faints","monster","mode","phase","world_id","combat_tick","creatures","targets","party_size","members"]
 	if not keys_exact(s,fields) or s.mode!="field" or s.world_id!="emerald_forest" or s.phase not in ["waiting","active","ended"]:return false
 	if not integer(s.combat_tick) or not integer(s.tick) or s.combat_tick>s.tick:return false
 	if s.phase=="waiting" and (s.combat_tick!=0 or s.result!=""):return false
 	if s.phase=="active" and s.result!="":return false
 	if s.phase=="ended" and s.result!="failed":return false
 	if not s.creatures is Array or s.creatures.size()!=6 or not s.targets is Dictionary or not s.effects is Array or s.effects.size()>32:return false
+	if not integer(s.party_size,1) or s.party_size>4 or not s.members is Array or s.members.size()>s.party_size:return false
 	var base:=s.duplicate()
-	for key in ["mode","phase","world_id","combat_tick","creatures","targets"]:base.erase(key)
+	for key in ["mode","phase","world_id","combat_tick","creatures","targets","party_size","members"]:base.erase(key)
 	if not valid_snapshot(base):return false
+	if s.members.size()!=s.hunters.size():return false
+	var member_ids:={}
+	for member in s.members:
+		if not member is Dictionary or not keys_exact(member,["id","connected","ready","reserved_until"]):return false
+		if not integer(member.id,1) or member_ids.has(int(member.id)) or not member.connected is bool or not member.ready is bool or not integer(member.reserved_until,-1):return false
+		if member.connected:
+			if member.reserved_until!=-1:return false
+		elif member.reserved_until<=s.tick or member.reserved_until>s.tick+1800 or (s.phase=="waiting" and member.ready):return false
+		if s.phase!="waiting" and not member.ready:return false
+		member_ids[int(member.id)]=member
+	for h in s.hunters:
+		if not member_ids.has(int(h.id)):return false
+	if s.phase=="waiting" and s.members.size()==s.party_size and s.members.all(func(m):return m.ready):return false
 	if s.targets.size()!=s.hunters.size():return false
 	for h in s.hunters:
 		var key:=str(int(h.id))

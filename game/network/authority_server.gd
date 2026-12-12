@@ -58,7 +58,7 @@ func _process(_delta: float) -> bool:
 		var ws: WebSocketPeer = p.ws
 		ws.poll()
 		if ws.get_ready_state() == WebSocketPeer.STATE_CLOSED or (p.actor == 0 and Time.get_ticks_msec() >= p.deadline):
-			session.disconnect_actor(p.actor)
+			session.suspend_actor(p.actor)
 			peers.erase(p)
 			continue
 		if ws.get_ready_state() != WebSocketPeer.STATE_OPEN:
@@ -87,7 +87,10 @@ func dispatch(peer: Dictionary, data: Variant) -> Dictionary:
 		var owner := ""
 		if trusted_store != null:
 			var redeemed: Dictionary = trusted_store.request("redeem",{"ticket":data.ticket,"scope":hunt_scope})
-			if not redeemed.ok: return Protocol.reject("invalid_ticket")
+			if not redeemed.ok:
+				if redeemed.reason=="trusted_service_backoff":return Protocol.reject("progression_busy")
+				if redeemed.reason in ["trusted_service_unavailable","trusted_service_no_ack"]:return Protocol.reject("progression_unavailable")
+				return Protocol.reject("invalid_ticket")
 			owner = redeemed.owner
 		else:
 			if not tickets.has(data.ticket): return Protocol.reject("invalid_ticket")
@@ -101,6 +104,15 @@ func dispatch(peer: Dictionary, data: Variant) -> Dictionary:
 				result.progress = preload("res://simulation/progression_rules.gd").view(session.members[peer.actor].progression.profile)
 				peer.progress_revision = result.progress.revision
 		return result
+	if data.get("type")=="ready":
+		if not Protocol.keys_exact(data,["type","ready"]):return Protocol.reject("schema")
+		return session.set_ready(peer.actor,data.ready)
+	if data.get("type")=="leave":
+		if not Protocol.keys_exact(data,["type"]):return Protocol.reject("schema")
+		session.disconnect_actor(peer.actor)
+		peer.actor=0
+		peer.deadline=Time.get_ticks_msec()+1000
+		return {type="left",ok=true}
 	if not Protocol.keys_exact(data,["type","command"]) or data.type != "input" or not data.command is Dictionary:
 		return Protocol.reject("schema")
 	var ack := session.submit(peer.actor,data.command)
