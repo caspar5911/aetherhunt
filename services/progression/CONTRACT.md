@@ -25,11 +25,11 @@ Methods and exact args:
   hunt instance ID. Clients present opaque tickets, never a claimed owner.
 
 Failure reply: `{ok:false, reason:string}` (no traceback or credentials). Unknown fields/methods rejected.
-Game WebSocket protocol is now `5`, content `combat-2+progression-4-field+gear-1` (progression-2: the begin operation carries
+Game WebSocket protocol is now `7`, content `combat-2+progression-4-field+gear-1` (progression-2: the begin operation carries
 an optional `tier`, "" = standard; progression-3: weapon recipe levels `_3`/`_4` and reinforced armor `<slot>_2`,
 paid partly in `<species>_rare`; operations unchanged, older saves stay valid). Join/input requests are unchanged;
-a non-fixture server requires the above ticket redemption. Online joined replies add `progress:view`.
-Subsequent owner-only replies are exactly `{type:"progress",view}` after a committed revision changes.
+a non-fixture server requires the above ticket redemption. Online joined replies add `progress:view,saving:boolean`.
+Subsequent owner-only replies are exactly `{type:"progress",view,saving:boolean}` after a committed revision or pending-save status changes.
 Views contain exactly `schema,owner,revision,inventory,items,equipped,essences,essence,mastery,book,wins,rank,last_rewards,variant,adventure`;
 `ProgressionRules.valid_view` validates primitive types, ownership, content references and nonnegative counters
 on the receiving client. Hunts and the private operation ledger are never sent to a game client.
@@ -61,9 +61,8 @@ the authority with the service absent, then starts a separate service and checks
 
 A hunt has exactly one immutable terminal operation. Navigation first retries existing events before deciding
 whether abandonment is needed; it cannot replace a pending victory with a failure or change terminal ticks.
-Disconnect removes the combat actor, but retains its progression adapter in the session until pending writes
-commit. An unfinished disconnected hunt closes as failed after prior part/gather writes; a pending victory
-keeps its victory payload. Joins after the simulation is terminal reject before any profile begin is committed.
+Boss disconnect removes the combat actor, but retains its progression adapter in the session until pending writes
+commit. Fields reserve the vulnerable admitted actor/scope for30 seconds after involuntary transport loss; a fresh same-owner ticket can rebind without begin/reset. Explicit Leave or expiry removes it and closes through ordered durable retry. An unfinished removed hunt closes as failed after prior writes; a pending victory keeps its victory payload. Joins after the simulation is terminal reject before any profile begin is committed. See `docs/NETWORK_PROTOCOL.md` for readiness and reservation clocks.
 
 If the authority process dies before it closes the hunt, the persisted `active` scope blocks admission to a
 different scope. There is no automatic overwrite or claim that the previous authority is known dead. For this
@@ -80,5 +79,4 @@ It uses the shared reducer and CAS transaction, closes only that active hunt as 
 tick 1, no victory claim), and keeps committed parts/materials. Repeat the exact command after no acknowledgment.
 An already-closed result is preserved, including a committed victory; repeated recovery grants nothing.
 `--confirm-authority-stopped` is an explicit trusted operator assertion, not a production lease or proof of
-process ownership. Running it against a live authority is unsupported. Client-triggered recovery and reserved
-combat reconnect remain unimplemented. Uncommitted memory-only events can still be lost if the authority dies.
+process ownership. Running it against a live authority is unsupported. Client-triggered process recovery remains unimplemented; field combat reservations survive transport loss only while that authority lives. Uncommitted memory-only events can still be lost if the authority dies.

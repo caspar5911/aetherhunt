@@ -56,6 +56,12 @@ func party_run(store:RefCounted)->void:
 	check(session.join("fixture-party-a","sword_and_shield").ok,"first trusted owner admitted")
 	check(session.join("fixture-party-b","aether_staff").ok,"second trusted owner admitted")
 	if session.members.size()!=2:return
+	session.set_ready(1,true)
+	session.suspend_actor(2)
+	var waiting:=session.join("fixture-party-b","aether_staff")
+	check(waiting.ok and waiting.resumed and waiting.actor_id==2,"waiting trusted owner resumes its admitted scope")
+	check(session.members[2].progression.profile.revision==1,"waiting resume does not begin another scope")
+	session.set_ready(2,true)
 	check(not session.join("fixture-party-late").ok,"late join refused before profile admission")
 	var late:Dictionary=store.load_owner("fixture-party-late")
 	check(late.ok and late.profile.revision==0 and late.profile.active=="","late rejection never creates an active profile")

@@ -14,6 +14,14 @@ const HUNTER_RADIUS := 0.45
 const ASSIST_RANGE := 8.0 # (a tapped attack or skill this close turns the hunter to face the monster: assisted aim)
 const REACH := 1.7 # (within this of the monster's nearest part, a basic swing connects: "in reach")
 
+## Auto-approach must fit every melee link, including the shortest finisher.
+## Projectile kits keep their authored reach; a small melee margin avoids edge-only whiffs.
+static func basic_reach(kit:Dictionary)->float:
+	var reach:=float(kit.get("basic_reach",REACH))
+	for move in kit.chain:
+		if move.has("half_angle_deg"):reach=minf(reach,maxf(.1,float(move.radius)-.1))
+	return reach
+
 var tick := 0
 var monster: RefCounted
 var hunters := {} # id -> HunterCombat
@@ -88,7 +96,7 @@ func step(inputs: Dictionary) -> Array:
 			else:
 				actions.append(StringName(a))
 		if bool(inp.get(&"attack_held", false)) and h.state == &"idle" and not actions.has(&"attack") \
-				and foe.reach_gap(h.pos) <= float(h.kit.get("basic_reach",REACH)):
+				and foe.reach_gap(h.pos) <= basic_reach(h.kit):
 			actions.append(&"attack")
 		if foe.world.in_camp(h.pos):
 			# (the camp is a safe zone both ways: no monster attack reaches in, and no hunter attacks from it)
@@ -112,7 +120,7 @@ func step(inputs: Dictionary) -> Array:
 			elif aim != Vector2.ZERO:
 				h.facing = aim
 				events.append({type = &"face", hunter = hid, facing = h.facing})
-			elif to.length() < maxf(ASSIST_RANGE,float(h.kit.get("basic_reach",REACH))) and to.length() > 0.01:
+			elif to.length() < maxf(ASSIST_RANGE,basic_reach(h.kit)) and to.length() > 0.01:
 				h.facing = to.normalized()
 				events.append({type = &"face", hunter = hid, facing = h.facing})
 		for e in h.step(tick, actions, bool(inp.get(&"guard", false))):

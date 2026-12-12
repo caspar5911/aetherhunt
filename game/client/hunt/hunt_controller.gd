@@ -104,7 +104,8 @@ func monster() -> RefCounted:
 
 
 func in_reach() -> bool:
-	return sim.monster.state != &"dead" and sim.monster.reach_gap(Vector2(hunter.global_position.x, hunter.global_position.z)) <= float(hunter.combat.kit.get("basic_reach", HuntSim.REACH))
+	var at:=Vector2(hunter.global_position.x,hunter.global_position.z)
+	return sim.monster.state!=&"dead" and not world.in_camp(at) and sim.monster.reach_gap(at)<=HuntSim.basic_reach(hunter.combat.kit)
 
 
 func _physics_process(_delta: float) -> void:

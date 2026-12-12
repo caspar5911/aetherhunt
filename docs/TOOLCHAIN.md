@@ -217,3 +217,21 @@ godot --path game --rendering-method gl_compatibility --audio-driver Dummy -s re
 godot --path game --audio-driver Dummy -s res://tests/capture_gear_integrated.gd -- --only=aether_staff
 ```
 Staff source/import60Hz and stable arm bend-plane frames are explicit; other rig/kit defaults remain unchanged. Frozen2322114 source contract preserves original Skin/head/rig/non-upper motion/timing; legacy clothing is intentionally replaced. The garment test's optional --source=<pre-fix.glb> supports a bounded Ready negative control. Reference/prompt paths and exact tested limits are in STAFF_VISUAL_TARGET_REPORT.md. No native phone measurement is inferred.
+
+## Native party client (2026-12-12)
+
+Silent-loss regression: `python3 tools/test_party_liveness.py --godot /path/to/pinned/godot`. Uses only ephemeral loopback TCP ports and a temporary authenticated SQLite service. Both clients remain alive while a proxy drops traffic and close frames. Covers heartbeat while unready, five-second liveness retirement, one-second closing cleanup, same-owner sequence/scope rejoin, stale socket isolation and30-second expiry. Included in `tools/check.sh`; no host networking or services are altered.
+
+```bash
+GODOT=/path/to/pinned/godot bash tools/check_party_client.sh
+python3 tools/capture_party_clients.py --godot /path/to/pinned/godot --clients 2
+python3 tools/capture_party_clients.py --godot /path/to/pinned/godot --clients 4 --wide --rendered-slot 0 --render-scale 0.5
+godot --path game --rendering-method gl_compatibility --script res://tests/capture_party_ui.gd -- --cutout
+```
+
+The client gate fails engine diagnostics even when Godot exits0. It covers132 units, native safe-area/save isolation, local four-kit reach, socket snapshot/Leave delivery, actual four-kit and2/4-player Controls, and real trusted2/4-owner reconnect/reward retry. Full check includes these gates. Captures use unique directories with actual PNG dimension checks. `--rendered-slot` explicitly renders one member while the others use real native headless scenes; repeat0..3 to inspect all kits. `--render-scale 0.5` halves only test3D resolution, retaining full UI dimensions. `--cutout` simulates insets for the captured frame. These test settings do not change production settings or establish phone FPS, touch feel, transport acceptance or four simultaneous graphical-window performance.
+
+Task3 adds a133rd delayed-burst unit regression and native WSS checks to the full gate. `python3 tools/test_party_transport.py --local-smoke --duration-ms 6000` uses ephemeral local TLS ports and a generated temporary test certificate. `--identity-only --duration-ms 1000` verifies a wrong expected hostname cannot send input. For real impairment, run the same tool as WSL/Linux root without those flags: each case creates a fresh isolated net namespace, filters only its encrypted TLS port, runs Godot as the unprivileged project owner, records metrics/drop counters and exits nonzero when the critical100ms/2% budget fails. The current full matrix does fail that latency budget; see `PLAYABLE_PARTY_SESSION_REPORT.md`. It never changes host networking or listens publicly.
+
+
+Preview0.37.0-rpg2/code59 was exported with the pinned Linux tools after memory pressure cleared, then v2/v3/certificate/metadata and actual APK/Web town/field/Party startup checked independently. Complete source CI48997877550/job150707328280 passes134units/90art plus all integrations, including blackhole liveness. The signed public download matches47938928B/SHA256de7098df343914428ab6409f5696fc44dfa7d7c3743d2e5a60dda86b1428d103. Windows fallback tools were verified/prepared but did not produce the published package. See PLAYABLE_PARTY_SESSION_REPORT.md for exact limits and source.

@@ -23,6 +23,8 @@ var world: RefCounted # (simulation/world_map.gd: walls and scenery, built from 
 var mode:="boss"
 var party_size:=1
 var field_started:=false
+const RESERVATION_TICKS:=1800
+const INPUT_BURST:=16 # Native20Hz plus action edges after a bounded retransmission delay.
 
 func _init(config: Dictionary = {}) -> void:
 	mode=config.get("mode","boss")
@@ -63,14 +65,20 @@ func join(profile_id: String, weapon_id: String = "") -> Dictionary:
 	var selected := kit if weapon_id.is_empty() else Registry.weapon(weapon_id)
 	if not configured or selected.is_empty():
 		return Protocol.reject("unknown_content")
-	if sim.result != &"": return Protocol.reject("hunt_ended")
 	if not roster.is_empty() and profile_id not in roster:
 		return Protocol.reject("not_in_roster")
-	if profile_id.is_empty() or members.size() >= 4:
-		return Protocol.reject("capacity_or_profile")
-	for m in members.values():
+	for actor in members:
+		var m:Dictionary=members[actor]
 		if m.profile == profile_id:
+			if mode=="field" and not m.connected and m.reserved_until>tick:
+				if m.has("progression"):m.progression.retry()
+				m.connected=true;m.reserved_until=-1
+				_clear_input(int(actor))
+				return {ok=true,actor_id=actor,next_seq=int(m.seq)+1,resumed=true}
 			return Protocol.reject("already_joined")
+	if profile_id.is_empty() or members.size() >= (party_size if mode=="field" else 4):
+		return Protocol.reject("capacity_or_profile")
+	if sim.result != &"": return Protocol.reject("hunt_ended")
 	if mode=="field" and field_started:return Protocol.reject("party_locked")
 	var progression: RefCounted
 	if progression_store != null:
@@ -96,10 +104,36 @@ func join(profile_id: String, weapon_id: String = "") -> Dictionary:
 	sim.hunters[id] = h
 	sim.scale_party(sim.hunters.size())
 	members[id] = {"profile":profile_id, "seq":0,"input":NEUTRAL,"received":-100,"actions":[],
-		"budget":4,"dodge":Vector2.ZERO,"dodge_until":0,"knockback":Vector2.ZERO,"ground_pos":h.pos}
+		"budget":INPUT_BURST,"dodge":Vector2.ZERO,"dodge_until":0,"knockback":Vector2.ZERO,"ground_pos":h.pos,
+		"connected":true,"ready":false,"reserved_until":-1}
 	if progression != null: members[id].progression = progression
-	if mode=="field" and members.size()==party_size:field_started=true
-	return {"ok":true,"actor_id":id}
+	return {"ok":true,"actor_id":id,"next_seq":1,"resumed":false}
+
+func set_ready(actor_id:int,value:Variant)->Dictionary:
+	if mode!="field" or not value is bool or not members.has(actor_id) or not members[actor_id].connected:
+		return Protocol.reject("invalid_ready")
+	if field_started:
+		return {ok=true,type="ready",ready=true} if value and members[actor_id].ready else Protocol.reject("invalid_ready")
+	members[actor_id].ready=value
+	field_started=members.size()==party_size and members.values().all(func(m):return m.ready and m.connected)
+	return {ok=true,type="ready",ready=value}
+
+func _clear_input(actor_id:int)->void:
+	var m:Dictionary=members[actor_id]
+	m.input=NEUTRAL;m.actions.clear();m.received=-100;m.dodge=Vector2.ZERO
+	m.dodge_until=0;m.knockback=Vector2.ZERO;m.budget=INPUT_BURST
+	sim.hunters[actor_id].queued=&""
+	sim.hunters[actor_id].guarding=false
+
+func suspend_actor(actor_id:int)->void:
+	if not members.has(actor_id):return
+	if mode!="field":
+		disconnect_actor(actor_id);return
+	var m:Dictionary=members[actor_id]
+	if not m.connected:return # Duplicate close notifications cannot extend the lease.
+	_clear_input(actor_id)
+	if not field_started:m.ready=false
+	m.connected=false;m.reserved_until=tick+RESERVATION_TICKS
 
 # Object.disconnect(signal, callable) is reserved by Godot.
 func disconnect_actor(id: int) -> void:
@@ -118,7 +152,7 @@ func _drain_retired() -> void:
 			retired_progression.erase(owner)
 
 func submit(actor_id: int, command: Dictionary) -> Dictionary:
-	if not members.has(actor_id) or not Protocol.valid_command(command):
+	if not members.has(actor_id) or not members[actor_id].connected or not Protocol.valid_command(command):
 		return Protocol.reject("invalid_command")
 	if mode=="field" and not field_started:return Protocol.reject("party_waiting")
 	var m: Dictionary = members[actor_id]
@@ -140,6 +174,8 @@ func submit(actor_id: int, command: Dictionary) -> Dictionary:
 
 func step() -> Array:
 	tick += 1
+	for actor in members.keys():
+		if not members[actor].connected and tick>=int(members[actor].reserved_until):disconnect_actor(int(actor))
 	if tick % 120 == 0: _drain_retired()
 	if mode=="field" and not field_started:return []
 	var inputs := {}
@@ -150,7 +186,7 @@ func step() -> Array:
 		foe.use_world_sweep=true # includes newly respawned field creatures
 	for id in members:
 		var m: Dictionary = members[id]
-		m.budget = mini(4, m.budget + 1)
+		m.budget = mini(INPUT_BURST, m.budget + 1)
 		var h = sim.hunters[id]
 		if tick - m.received > 15:
 			m.input = NEUTRAL
@@ -259,7 +295,11 @@ func snapshot() -> Dictionary:
 			"max_hp":h.max_hp,"weapon_id":String(h.kit.id),"gear":h.kit.get("gear",preload("res://simulation/gear_identity.gd").empty()).duplicate(true),"state":String(h.state),"guard":h.guarding,"aether":h.aether,"ack":members[id].seq,
 			"revive_since":sim.revivers.get(id,{}).get("since",-1),"downed_until":h.downed_until,
 			"dodges":h.dodges.charges,"shield":h.shield_hp,"cleave_cd":h.cleave_cd.remaining,
-			"charge_cd":h.charge_cd.remaining,"move":String(h.move.get("name",""))})
+			"charge_cd":h.charge_cd.remaining,"move":String(h.move.get("name","")),
+			"motion":{until=h.state_until,step=int(h.move.get("step",0)),facing=Protocol.pair(h.move.get("facing",h.facing)),
+				dash=float(h.move.get("dash",0)),dash_time=float(h.move.get("dash_time",0)),resolve=h.resolve,
+				shield_until=h.shield_until,invulnerable_until=h.invulnerable_until,dodge_start=h.dodge_start,
+				dodge=Protocol.pair(members[id].dodge),dodge_until=members[id].dodge_until,impulse=Protocol.pair(members[id].knockback)}})
 	var effects := []
 	for fx in sim.effects:
 		var e: Dictionary = fx.strike
@@ -268,7 +308,10 @@ func snapshot() -> Dictionary:
 			"radius":e.definition.radius,"next_tick":fx.at,"end_tick":fx.end})
 	var result:Dictionary={"tick":tick,"hunters":hunters,"effects":effects,"result":String(sim.result),"faints":sim.faints,"monster":_monster_snapshot(sim.monster)}
 	if mode=="field":
-		result.merge({mode="field",phase="ended" if sim.result!=&"" else ("active" if field_started else "waiting"),world_id=String(world_id),combat_tick=sim.tick,creatures=[],targets={}})
+		result.merge({mode="field",phase="ended" if sim.result!=&"" else ("active" if field_started else "waiting"),world_id=String(world_id),combat_tick=sim.tick,creatures=[],targets={},party_size=party_size,members=[]})
+		for id in members:
+			var m:Dictionary=members[id]
+			result.members.append({id=id,connected=m.connected,ready=m.ready,reserved_until=m.reserved_until})
 		for id in sim.creatures:
 			result.creatures.append({spawn=id,generation=sim.generations[id],respawn_at=sim.dead_until.get(id,-1),monster=_monster_snapshot(sim.creatures[id])})
 		for id in members:
@@ -282,4 +325,5 @@ func _monster_snapshot(monster:RefCounted)->Dictionary:
 		"telegraph":Protocol.wire_shape(monster.attack_shape()) if monster.state == &"windup" else {},
 		"status_meters":monster.status_meters.duplicate(),"status_counts":monster.status_counts.duplicate(),
 		"status_until":monster.status_until.duplicate(),"regrow_at":monster.regrow_at,
-			"broken":monster.broken.duplicate(),"part_taken":monster.part_taken.duplicate(),"state_until":monster.state_until}
+			"broken":monster.broken.duplicate(),"part_taken":monster.part_taken.duplicate(),"state_until":monster.state_until,
+			"aware":monster.aware,"rage":monster.is_enraged(sim.tick)}

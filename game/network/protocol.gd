@@ -1,6 +1,6 @@
 extends RefCounted
 
-const VERSION := "6"
+const VERSION := "7"
 const CONTENT_VERSION := "combat-2+"+preload("res://content/progression_content.gd").VERSION+"+gear-1"
 const MAX_BYTES := 1024
 const ACTIONS := ["","attack","skill_1","skill_2","dodge","ultimate"]
@@ -97,7 +97,7 @@ static func valid_snapshot(s: Variant) -> bool:
 		return false
 	var seen := {}
 	for h in s.hunters:
-		if not h is Dictionary or not keys_exact(h,["id","pos","facing","hp","max_hp","weapon_id","gear","state","guard","aether","ack","revive_since","downed_until","dodges","shield","cleave_cd","charge_cd","move"]):
+		if not h is Dictionary or not keys_exact(h,["id","pos","facing","hp","max_hp","weapon_id","gear","state","guard","aether","ack","revive_since","downed_until","dodges","shield","cleave_cd","charge_cd","move","motion"]):
 			return false
 		if not integer(h.id,1) or seen.has(h.id) or not point(h.pos) or not unit(h.facing) or not h.guard is bool:
 			return false
@@ -105,6 +105,7 @@ static func valid_snapshot(s: Variant) -> bool:
 			return false
 		if not text_id(h.move) or not text_id(h.weapon_id) or not text_id(h.state):
 			return false
+		if not valid_motion(h.motion) or (h.state=="dash" and (h.motion.dash_time<=0 or h.motion.dash<=0)):return false
 		if not preload("res://simulation/gear_identity.gd").valid(h.gear,h.weapon_id,gear_recipes):return false
 		seen[h.id] = true
 	for fx in s.effects:
@@ -116,8 +117,9 @@ static func valid_snapshot(s: Variant) -> bool:
 	return valid_monster(m)
 
 static func valid_monster(m:Variant)->bool:
-	if not m is Dictionary or not keys_exact(m,["max_hp","id","hp","pos","facing","state","attack","telegraph","status_meters","status_counts","status_until","regrow_at","broken","part_taken","state_until"]):
+	if not m is Dictionary or not keys_exact(m,["max_hp","id","hp","pos","facing","state","attack","telegraph","status_meters","status_counts","status_until","regrow_at","broken","part_taken","state_until","aware","rage"]):
 		return false
+	if not m.aware is bool or not m.rage is bool:return false
 	if not numbers(m,["hp","max_hp"]) or not point(m.pos) or not unit(m.facing) or not text_id(m.id) or not text_id(m.state) or not text_id(m.attack) or not valid_shape(m.telegraph):
 		return false
 	if not integer(m.regrow_at,-1) or not integer(m.state_until):
@@ -136,17 +138,38 @@ static func valid_monster(m:Variant)->bool:
 				return false
 	return true
 
+static func valid_motion(m:Variant)->bool:
+	if not m is Dictionary or not keys_exact(m,["until","step","facing","dash","dash_time","resolve","shield_until","invulnerable_until","dodge_start","dodge","dodge_until","impulse"]):return false
+	return integer(m.until) and integer(m.step) and m.step<=2 and unit(m.facing) and numbers(m,["dash","dash_time"]) and integer(m.resolve) and integer(m.shield_until,-1) and integer(m.invulnerable_until,-1) and integer(m.dodge_start,-10000) and point(m.dodge) and integer(m.dodge_until) and point(m.impulse)
+
 static func valid_field_snapshot(s:Dictionary)->bool:
-	var fields:=["tick","hunters","effects","result","faints","monster","mode","phase","world_id","combat_tick","creatures","targets"]
+	var fields:=["tick","hunters","effects","result","faints","monster","mode","phase","world_id","combat_tick","creatures","targets","party_size","members"]
 	if not keys_exact(s,fields) or s.mode!="field" or s.world_id!="emerald_forest" or s.phase not in ["waiting","active","ended"]:return false
 	if not integer(s.combat_tick) or not integer(s.tick) or s.combat_tick>s.tick:return false
 	if s.phase=="waiting" and (s.combat_tick!=0 or s.result!=""):return false
 	if s.phase=="active" and s.result!="":return false
 	if s.phase=="ended" and s.result!="failed":return false
 	if not s.creatures is Array or s.creatures.size()!=6 or not s.targets is Dictionary or not s.effects is Array or s.effects.size()>32:return false
+	if not integer(s.party_size,1) or s.party_size>4 or not s.members is Array or s.members.size()>s.party_size:return false
 	var base:=s.duplicate()
-	for key in ["mode","phase","world_id","combat_tick","creatures","targets"]:base.erase(key)
+	for key in ["mode","phase","world_id","combat_tick","creatures","targets","party_size","members"]:base.erase(key)
 	if not valid_snapshot(base):return false
+	if s.members.size()!=s.hunters.size():return false
+	var member_ids:={}
+	for member in s.members:
+		if not member is Dictionary or not keys_exact(member,["id","connected","ready","reserved_until"]):return false
+		if not integer(member.id,1) or member_ids.has(int(member.id)) or not member.connected is bool or not member.ready is bool or not integer(member.reserved_until,-1):return false
+		if member.connected:
+			if member.reserved_until!=-1:return false
+		elif member.reserved_until<=s.tick or member.reserved_until>s.tick+1800 or (s.phase=="waiting" and member.ready):return false
+		if s.phase!="waiting" and not member.ready:return false
+		member_ids[int(member.id)]=member
+	for h in s.hunters:
+		if not member_ids.has(int(h.id)):return false
+		if h.state not in ["idle","windup","recover","dash","flinch","downed"]:return false
+		var kit:=preload("res://content/content_registry.gd").weapon(h.weapon_id)
+		if kit.is_empty() or h.move not in ["","chain",String(kit.cleave.get("id","cleave")),String(kit.shield_charge.get("id","shield_charge")),String(kit.ultimate.get("id","bulwark_slam"))]:return false
+	if s.phase=="waiting" and s.members.size()==s.party_size and s.members.all(func(m):return m.ready):return false
 	if s.targets.size()!=s.hunters.size():return false
 	for h in s.hunters:
 		var key:=str(int(h.id))
@@ -157,6 +180,8 @@ static func valid_field_snapshot(s:Dictionary)->bool:
 		if not integer(creature.spawn,1) or seen.has(creature.spawn) or not integer(creature.generation,1) or not integer(creature.respawn_at,-1):return false
 		var definition:=preload("res://content/field_content.gd").spawn(int(creature.spawn))
 		if definition.is_empty() or not valid_monster(creature.monster) or creature.monster.id!=definition.species:return false
+		if creature.monster.state not in ["idle","approach","windup","active","recover","staggered","exhausted","dead","roam","flee","resting"]:return false
+		if creature.monster.max_hp<=0 or creature.monster.hp>creature.monster.max_hp or (creature.monster.hp==0)!=(creature.monster.state=="dead"):return false
 		if creature.monster.state=="dead":
 			if creature.respawn_at<s.combat_tick:return false
 		elif creature.respawn_at!=-1:return false

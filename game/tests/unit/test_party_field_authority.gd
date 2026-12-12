@@ -15,7 +15,8 @@ func test_field_authority_waits_then_locks_membership_and_validates_all_creature
 	for tick in 10:session.step()
 	check_eq(session.sim.tick,0,"field combat does not run before assembly")
 	check(session.join("b","aether_staff").ok,"second member joins")
-	check_eq(session.snapshot().phase,"active","assembled party starts")
+	session.set_ready(1,true);session.set_ready(2,true)
+	check_eq(session.snapshot().phase,"active","ready assembled party starts")
 	check(not session.join("late").ok,"late membership is locked before any field profile begins")
 	state=JSON.parse_string(JSON.stringify(session.snapshot()))
 	check_eq(state.creatures.size(),6,"six server-owned creatures")
@@ -42,6 +43,7 @@ func test_field_authority_waits_then_locks_membership_and_validates_all_creature
 func test_each_hunter_targets_locally_and_actor1_removal_is_safe()->void:
 	var session:=Session.new({mode="field",world_id="emerald_forest",party_size=2})
 	session.join("a");session.join("b")
+	session.set_ready(1,true);session.set_ready(2,true)
 	if not session.sim.has_method("target_for"):
 		check(false,"shared rules expose per-hunter targets");return
 	if not session.snapshot().has("creatures"):
@@ -67,6 +69,7 @@ func test_field_configuration_refuses_unsupported_modes_sizes_and_worlds()->void
 func test_blink_respects_a_creature_far_from_the_other_players_target()->void:
 	var session:=Session.new({mode="field",party_size=2})
 	session.join("a");session.join("b","aether_staff")
+	session.set_ready(1,true);session.set_ready(2,true)
 	var hunter:RefCounted=session.sim.hunters[2]
 	var foe:RefCounted=session.sim.creatures[4]
 	hunter.pos=foe.pos+Vector2(0,3.5)
@@ -80,6 +83,7 @@ func test_blink_respects_a_creature_far_from_the_other_players_target()->void:
 func test_separated_players_assist_actual_attacks_at_their_own_creatures()->void:
 	var session:=Session.new({mode="field",party_size=2})
 	session.join("a");session.join("b","aether_staff")
+	session.set_ready(1,true);session.set_ready(2,true)
 	var near_one:RefCounted=session.sim.creatures[1]
 	var near_two:RefCounted=session.sim.creatures[4]
 	for foe in session.sim.opponents():foe.paused=true
@@ -95,6 +99,7 @@ func test_separated_players_assist_actual_attacks_at_their_own_creatures()->void
 func test_respawn_keeps_peak_scaling_after_actor1_leaves()->void:
 	var session:=Session.new({mode="field",party_size=2})
 	session.join("a");session.join("b")
+	session.set_ready(1,true);session.set_ready(2,true)
 	session.disconnect_actor(1)
 	var foe:RefCounted=session.sim.creatures[1]
 	foe.hp=1;foe.paused=true
@@ -109,6 +114,7 @@ func test_respawn_keeps_peak_scaling_after_actor1_leaves()->void:
 func test_leap_lands_outside_creatures_that_converge_during_flight()->void:
 	var session:=Session.new({mode="field",party_size=4})
 	for id in 4:session.join(str(id))
+	for id in session.members:session.set_ready(int(id),true)
 	for foe in session.sim.opponents():foe.paused=true
 	var hunter:RefCounted=session.sim.hunters[1]
 	var one:RefCounted=session.sim.creatures[1]

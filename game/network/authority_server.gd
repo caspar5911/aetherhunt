@@ -9,6 +9,8 @@ var tickets := {}
 var trace := false
 var trusted_store: RefCounted
 var hunt_scope := ""
+const LIVENESS_MS:=5000
+const CLOSE_GRACE_MS:=1000
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -50,18 +52,23 @@ func _process(_delta: float) -> bool:
 		if peers.size() < 12:
 			stream.set_no_delay(true)
 			var ws := WebSocketPeer.new()
-			ws.inbound_buffer_size = 4096
-			ws.max_queued_packets = 8
+			ws.inbound_buffer_size = 32768
+			ws.max_queued_packets = 32
 			if ws.accept_stream(stream) == OK:
-				peers.append({"ws":ws,"actor":0,"deadline":Time.get_ticks_msec()+5000})
+				peers.append({"ws":ws,"actor":0,"deadline":Time.get_ticks_msec()+5000,
+					"last_seen":Time.get_ticks_msec(),"retired":false,"close_deadline":0})
 	for p in peers.duplicate():
 		var ws: WebSocketPeer = p.ws
 		ws.poll()
-		if ws.get_ready_state() == WebSocketPeer.STATE_CLOSED or (p.actor == 0 and Time.get_ticks_msec() >= p.deadline):
-			session.disconnect_actor(p.actor)
+		var now:=Time.get_ticks_msec()
+		if ws.get_ready_state() in [WebSocketPeer.STATE_CLOSING,WebSocketPeer.STATE_CLOSED] \
+				or (p.actor!=0 and now-p.last_seen>=LIVENESS_MS) or (p.actor==0 and now>=p.deadline):
+			_retire_peer(p)
+		if ws.get_ready_state()==WebSocketPeer.STATE_CLOSED or (p.retired and now>=p.close_deadline):
+			# Dropping the last peer reference also releases an unacknowledged close.
 			peers.erase(p)
 			continue
-		if ws.get_ready_state() != WebSocketPeer.STATE_OPEN:
+		if p.retired or ws.get_ready_state() != WebSocketPeer.STATE_OPEN:
 			continue
 		for i in mini(4,ws.get_available_packet_count()):
 			var bytes := ws.get_packet()
@@ -76,9 +83,23 @@ func _process(_delta: float) -> bool:
 				break
 	return false
 
+func _retire_peer(peer:Dictionary)->void:
+	if peer.retired:return
+	# Detach before suspension. A delayed packet/close from this socket must
+	# never operate on an actor subsequently rebound to another trusted peer.
+	var actor:int=peer.actor
+	peer.actor=0
+	peer.retired=true
+	peer.close_deadline=Time.get_ticks_msec()+CLOSE_GRACE_MS
+	if actor:session.suspend_actor(actor)
+	if peer.ws.get_ready_state()==WebSocketPeer.STATE_OPEN:peer.ws.close(1001,"connection expired")
+
 func dispatch(peer: Dictionary, data: Variant) -> Dictionary:
+	if peer.get("retired",false):return Protocol.reject("connection_expired")
 	if not data is Dictionary:
 		return Protocol.reject("schema")
+	if peer.get("left",false):
+		return {type="left",ok=true} if Protocol.keys_exact(data,["type"]) and data.type=="leave" else Protocol.reject("session_left")
 	if peer.actor == 0:
 		if not Protocol.keys_exact(data,["type","version","content","ticket","weapon_id"]) or data.type != "join" \
 				or data.version != Protocol.VERSION or data.content != Protocol.CONTENT_VERSION \
@@ -87,7 +108,10 @@ func dispatch(peer: Dictionary, data: Variant) -> Dictionary:
 		var owner := ""
 		if trusted_store != null:
 			var redeemed: Dictionary = trusted_store.request("redeem",{"ticket":data.ticket,"scope":hunt_scope})
-			if not redeemed.ok: return Protocol.reject("invalid_ticket")
+			if not redeemed.ok:
+				if redeemed.reason=="trusted_service_backoff":return Protocol.reject("progression_busy")
+				if redeemed.reason in ["trusted_service_unavailable","trusted_service_no_ack"]:return Protocol.reject("progression_unavailable")
+				return Protocol.reject("invalid_ticket")
 			owner = redeemed.owner
 		else:
 			if not tickets.has(data.ticket): return Protocol.reject("invalid_ticket")
@@ -96,11 +120,30 @@ func dispatch(peer: Dictionary, data: Variant) -> Dictionary:
 		if result.ok:
 			tickets.erase(data.ticket)
 			peer.actor = result.actor_id
+			peer.last_seen=Time.get_ticks_msec()
 			result.type = "joined"
 			if session.members[peer.actor].has("progression"):
 				result.progress = preload("res://simulation/progression_rules.gd").view(session.members[peer.actor].progression.profile)
+				result.saving=not session.members[peer.actor].progression.pending.is_empty()
 				peer.progress_revision = result.progress.revision
+				peer.progress_saving=result.saving
 		return result
+	if data.get("type")=="heartbeat":
+		if not Protocol.keys_exact(data,["type"]):return Protocol.reject("schema")
+		peer.last_seen=Time.get_ticks_msec()
+		return {type="heartbeat",ok=true}
+	if data.get("type")=="ready":
+		if not Protocol.keys_exact(data,["type","ready"]):return Protocol.reject("schema")
+		return session.set_ready(peer.actor,data.ready)
+	if data.get("type")=="leave":
+		if not Protocol.keys_exact(data,["type"]):return Protocol.reject("schema")
+		session.disconnect_actor(peer.actor)
+		peer.actor=0
+		peer.left=true
+		# Wait for the client to consume Left and close. The actor is already gone;
+		# a short socket deadline can discard the final packet during a slow frame.
+		peer.deadline=Time.get_ticks_msec()+30000
+		return {type="left",ok=true}
 	if not Protocol.keys_exact(data,["type","command"]) or data.type != "input" or not data.command is Dictionary:
 		return Protocol.reject("schema")
 	var ack := session.submit(peer.actor,data.command)
@@ -116,9 +159,15 @@ func _physics_process(_delta: float) -> bool:
 		for p in peers:
 			if p.actor and p.ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
 				var member: Dictionary = session.members[p.actor]
-				if member.has("progression") and member.progression.profile.revision != p.get("progress_revision",-1):
+				var saving:bool=member.has("progression") and not member.progression.pending.is_empty()
+				if member.has("progression") and (member.progression.profile.revision != p.get("progress_revision",-1) or saving!=p.get("progress_saving",false)):
 					var view: Dictionary = preload("res://simulation/progression_rules.gd").view(member.progression.profile)
-					if p.ws.send_text(JSON.stringify({"type":"progress","view":view})) == OK: p.progress_revision = view.revision
+					if p.ws.send_text(JSON.stringify({"type":"progress","view":view,"saving":saving})) == OK:
+						p.progress_revision=view.revision;p.progress_saving=saving
+					else:
+						p.ws.close(1011,"progress send failed")
+						continue # A failed send may close the peer; never send a second packet on it.
+				if p.ws.get_ready_state()!=WebSocketPeer.STATE_OPEN:continue
 				if p.ws.send_text(packet) != OK:
 					p.ws.close(1011,"snapshot backlog")
 	return false
