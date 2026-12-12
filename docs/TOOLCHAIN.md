@@ -1,5 +1,7 @@
 # Toolchain (pinned) and commands
 
+Protected link gate: `GODOT=/path/to/pinned/godot bash tools/check_protected_link.sh`. Adds real verified DTLS peers, hostname/CA refusal, malformed/oversized/burst rejection, exact original text and three channel/large unreliable-fragment checks under a deterministic every-twentieth encrypted UDP drop proxy. No root privileges, host networking or public listeners. This is not current native-party/RTT/action acceptance; the adapter/impairment gate remains required. Temporary private keys stay outside Git and diagnostic copies contain logs only.
+
 Protected input-delivery gate: `GODOT=/path/to/pinned/godot bash tools/check_input_delivery.sh`. Runs all units, actual four-kit delayed/reordered action/state comparison, existing authority and real socket snapshot/Leave checks. The journal has no sockets, scenes or wall-clock IO; it uses existing authority ticks and command validation. This focused gate does not certify DTLS/native integration, current-payload latency or a new APK.
 Verified on 2026-12-01 on Ubuntu 26.04 (x86_64). All tools are installed in the user's home folder (no sudo, no
 system packages). Nothing here is paid.

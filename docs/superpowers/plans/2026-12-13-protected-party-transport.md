@@ -37,7 +37,7 @@
 **Files:** create `game/network/datagram_frame.gd`, `game/network/dtls_link.gd`, corresponding unit/real-process fixtures, `tools/test_dtls_link.py`; add focused checker if useful.
 **Interfaces:** Frame encode/decode retains original JSON after `AHU1`, checks1024/32768 limits before parse. Link `listen(port,certificate,key)`, `open(host,port,tls_options=null)`, bounded `poll()` event batches, `send(peer,message,channel)`, `close(peer)` and native ready-state reporting. Channels control0/reliable, input1/unsequenced, snapshot2/unreliable-fragment. APIs/signatures resolved from pinned engine and recorded in source tests.
 
-- [ ] Write RED framing/size/unsupported version/ASCII JSON tests and real two-peer identity/channel tests; a large snapshot must not block small input/control delivery under loss.
+- [ ] Write RED framing/size/unsupported version/validated UTF8 JSON tests (original text, real localized text, malformed/overlong/surrogate/out-of-range bytes, valid escaped pairs) and real two-peer identity/channel tests; a large snapshot must not block small input/control delivery under loss.
 - [ ] Implement only bounded verified low-level link with no unsafe/plaintext path. Loopback server by default, temporary fixture CA/key outside Git, production key paths from operator environment only. No public listener deployed.
 - [ ] Prove normal verified connection, wrong hostname/untrusted CA/unsafe options refused before input, original-text round trip, closing/cleanup and per-poll/packet bounds. Expected: real two-peer and complete units GREEN. Commit/task-done.
 
