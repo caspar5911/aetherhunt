@@ -69,3 +69,23 @@ func test_failure_keeps_saved_kills_without_boss_rewards() -> void:
 	var tampered:Dictionary=failed.profile.duplicate(true)
 	tampered.hunts.barrow.nodes["100"]=1
 	check(not Rules.valid(tampered),"a saved Warden kill node is invalid")
+
+func test_the_barrow_can_be_cleared_again_on_a_new_visit() -> void:
+	var p:=leveled(300)
+	for visit in ["visit-a","visit-b"]:
+		var started:=begin(p,visit)
+		check(started.ok,"%s begins" % visit)
+		if not started.ok:return
+		p=started.profile
+		for entry in Dungeon.SPAWNS:
+			var result:=kill(p,int(entry.id),1,visit)
+			check(result.ok and not result.get("retry",false),"%s kill %d pays" % [visit,entry.id])
+			if not result.ok:return
+			p=result.profile
+		var won:=Rules.apply(p,"%s:%s:finish" % [p.owner,visit],"finish",{hunt=visit,result="won",ticks=9000,roll=5,date=""})
+		check(won.ok,"%s Warden win saved" % visit)
+		if not won.ok:return
+		p=won.profile
+	check_eq(p.adventure.xp,300+2*(9*20+40+Dungeon.CLEAR_XP),"both visits pay in full")
+	check_eq(p.wins,2,"both Warden wins count")
+	check(Rules.valid(p),"profile after two clears stays valid")
