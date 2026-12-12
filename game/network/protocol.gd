@@ -158,7 +158,7 @@ static func valid_field_snapshot(s:Dictionary)->bool:
 		var definition:=preload("res://content/field_content.gd").spawn(int(creature.spawn))
 		if definition.is_empty() or not valid_monster(creature.monster) or creature.monster.id!=definition.species:return false
 		if creature.monster.state=="dead":
-			if creature.respawn_at<0:return false
+			if creature.respawn_at<s.combat_tick:return false
 		elif creature.respawn_at!=-1:return false
 		seen[creature.spawn]=creature
 	for target in s.targets.values():

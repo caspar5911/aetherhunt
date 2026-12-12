@@ -96,7 +96,7 @@ func join(profile_id: String, weapon_id: String = "") -> Dictionary:
 	sim.hunters[id] = h
 	sim.scale_party(sim.hunters.size())
 	members[id] = {"profile":profile_id, "seq":0,"input":NEUTRAL,"received":-100,"actions":[],
-		"budget":4,"dodge":Vector2.ZERO,"dodge_until":0,"knockback":Vector2.ZERO}
+		"budget":4,"dodge":Vector2.ZERO,"dodge_until":0,"knockback":Vector2.ZERO,"ground_pos":h.pos}
 	if progression != null: members[id].progression = progression
 	if mode=="field" and members.size()==party_size:field_started=true
 	return {"ok":true,"actor_id":id}
@@ -178,8 +178,7 @@ func step() -> Array:
 		var pos: Vector2 = world.sweep(h.pos,(velocity + m.knockback)/60.0,Hunt.HUNTER_RADIUS,blockers)
 		var landing: bool = vault and sim.tick + 1 >= h.state_until
 		if not vault or landing:
-			for other in bodies:
-				pos = world.landing_contact(pos, other, Hunt.HUNTER_RADIUS, world.obstacles+bodies.filter(func(b):return b!=other), -h.facing)
+			pos = _ground_contact(pos,bodies,-h.facing,m.ground_pos)
 			grounded.append(id)
 			if not h.is_downed():
 				for foe in sim.opponents():foe.solid_hunters.append({"centre":pos,"radius":Hunt.HUNTER_RADIUS})
@@ -234,9 +233,17 @@ func step() -> Array:
 	for id in grounded:
 		var h = sim.hunters[id]
 		var bodies:=_live_bodies()
-		for body in bodies:
-			h.pos = world.landing_contact(h.pos, body, Hunt.HUNTER_RADIUS, world.obstacles+bodies.filter(func(b):return b!=body), h.facing)
+		h.pos = _ground_contact(h.pos,bodies,h.facing,members[id].ground_pos)
+		members[id].ground_pos=h.pos
 	return events
+
+func _ground_contact(pos:Vector2,bodies:Array,facing:Vector2,previous:Vector2)->Vector2:
+	var resolved:Vector2=world.landing_contacts(pos,bodies,Hunt.HUNTER_RADIUS,facing)
+	if world.contact_clear(resolved,bodies,Hunt.HUNTER_RADIUS):return resolved
+	# If scenery leaves no local exit, retain a legal grounded position. Camp is
+	# the last resort if a moving creature has also occupied the previous position.
+	if world.contact_clear(previous,bodies,Hunt.HUNTER_RADIUS):return previous
+	return world.landing_contacts(sim.camp,bodies,Hunt.HUNTER_RADIUS,facing)
 
 func _live_bodies()->Array:
 	var bodies:=[]

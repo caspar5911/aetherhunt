@@ -29,6 +29,15 @@ func test_field_authority_waits_then_locks_membership_and_validates_all_creature
 	check(not Protocol.valid_snapshot(bad),"unknown per-player target rejected")
 	bad=state.duplicate(true);bad.combat_tick=bad.tick+1
 	check(not Protocol.valid_snapshot(bad),"future combat clock refused")
+	session.step()
+	state=JSON.parse_string(JSON.stringify(session.snapshot()))
+	bad=state.duplicate(true)
+	bad.creatures[0].monster.state="dead";bad.creatures[0].monster.hp=0
+	bad.creatures[0].respawn_at=0
+	for key in bad.targets:bad.targets[key]=2.0
+	check(not Protocol.valid_snapshot(bad),"expired creature respawn deadline refused")
+	bad.creatures[0].respawn_at=bad.combat_tick
+	check(Protocol.valid_snapshot(bad),"deadline equal to current combat clock remains legal until next step")
 
 func test_each_hunter_targets_locally_and_actor1_removal_is_safe()->void:
 	var session:=Session.new({mode="field",world_id="emerald_forest",party_size=2})
@@ -96,3 +105,28 @@ func test_respawn_keeps_peak_scaling_after_actor1_leaves()->void:
 	check(foe.state==&"dead","a real lingering hit defeats the creature")
 	for tick in 1801:session.step()
 	check_near(session.sim.creatures[1].max_hp,170,.001,"respawn preserves the original two-player health scale")
+
+func test_leap_lands_outside_creatures_that_converge_during_flight()->void:
+	var session:=Session.new({mode="field",party_size=4})
+	for id in 4:session.join(str(id))
+	for foe in session.sim.opponents():foe.paused=true
+	var hunter:RefCounted=session.sim.hunters[1]
+	var one:RefCounted=session.sim.creatures[1]
+	var two:RefCounted=session.sim.creatures[2]
+	hunter.pos=Vector2(4,25);hunter.aether=100
+	one.pos=Vector2(4,10)
+	check(session.submit(1,{seq=1,move=[0,0],aim=[0,-1],action="ultimate",guard=false,attack_held=false}).ok,"real leap command accepted")
+	session.step()
+	check_eq(hunter.state,&"dash","leap enters airborne state")
+	one.pos=Vector2(4,19);two.pos=Vector2(4,19.1)
+	session.world.obstacles.append({centre=Vector2(5.1,19),radius=.5})
+	for tick in 27:session.step()
+	check_eq(hunter.state,&"recover","leap actually lands")
+	for foe in session.sim.opponents():
+		check(foe.state!=&"dead","clustered landing is tested against surviving creatures")
+		check(hunter.pos.distance_to(foe.pos)>=float(foe.data.body_radius)+.45-.001,"landing clears every live creature")
+	check(session.world.inside(hunter.pos,.45),"corrected landing remains in the world")
+	for obstacle in session.world.obstacles:
+		check(hunter.pos.distance_to(obstacle.centre)>=float(obstacle.radius)+.45-.001,"corrected landing clears scenery")
+	var swept:Vector2=session.world.sweep(Vector2(4,19),hunter.pos-Vector2(4,19),.45,session.world.obstacles)
+	check(swept.distance_to(hunter.pos)<.001,"cluster correction does not pass through scenery")
