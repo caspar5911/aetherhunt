@@ -10,6 +10,7 @@ const ClearingWorld := preload("res://simulation/world_clearing.gd")
 const TICK := 1.0 / 60.0
 
 var data: Dictionary
+var entity_id := 0 # Stable within a field; a single boss retains ID0.
 var rng := RandomNumberGenerator.new()
 var pos := Vector2.ZERO
 var facing := Vector2(0, 1)
