@@ -83,6 +83,7 @@ func _initialize() -> void:
 	var old := p.duplicate(true)
 	old.schema = 1
 	old.erase("variant")
+	old.erase("adventure")
 	check(script.migrate(old).ok,"v1 migration")
 	old.schema = 99
 	check(script.migrate(old).reason == "newer_schema","newer refused")

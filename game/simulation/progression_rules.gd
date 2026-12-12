@@ -5,11 +5,13 @@ const Registry := preload("res://content/content_registry.gd")
 const Trials := preload("res://content/trials.gd")
 const Quests := preload("res://content/quests.gd")
 const Protocol := preload("res://network/protocol.gd")
-const SCHEMA := 3
+const Growth := preload("res://content/adventure_growth.gd")
+const Field := preload("res://content/field_content.gd")
+const SCHEMA := 4
 
 static func fresh(owner: String) -> Dictionary:
 	return {"schema":SCHEMA,"owner":owner,"revision":0,"inventory":{},"items":{},"equipped":{},"essences":[],"essence":"",
-		"mastery":{},"book":{},"wins":0,"rank":1,"hunts":{},"active":"","ledger":{},"last_rewards":{},"variant":"",
+		"mastery":{},"book":{},"wins":0,"rank":1,"hunts":{},"active":"","ledger":{},"last_rewards":{},"variant":"","adventure":{"xp":0,"jobs":{}},
 		"quests":{"date":"","wins":0,"wins_species":"","parts":0,"parts_species":"","trial":0,"trial_species":"","claimed":[]}}
 
 static func fail(reason: String) -> Dictionary:
@@ -30,7 +32,7 @@ static func normalized(value: Variant) -> Variant:
 static func canonical(value: Variant) -> String:
 	return JSON.stringify(normalized(value),"",true)
 
-const VIEW_FIELDS := ["schema","owner","revision","inventory","items","equipped","essences","essence","mastery","book","wins","rank","last_rewards","variant"]
+const VIEW_FIELDS := ["schema","owner","revision","inventory","items","equipped","essences","essence","mastery","book","wins","rank","last_rewards","variant","adventure"]
 static func view(p: Dictionary) -> Dictionary:
 	var result := {}
 	for field in VIEW_FIELDS: result[field] = normalized(p[field])
@@ -47,6 +49,9 @@ static func valid(p: Variant) -> bool:
 		return false
 	for key in ["revision","wins","rank"]:
 		if not Protocol.integer(p[key]): return false
+	if not p.adventure is Dictionary or not Protocol.keys_exact(p.adventure,["xp","jobs"]) or not Protocol.integer(p.adventure.xp) or p.adventure.xp>Growth.MAX_XP or not p.adventure.jobs is Dictionary:return false
+	for weapon in p.adventure.jobs:
+		if not p.adventure.jobs[weapon] is String or Growth.job(weapon,p.adventure.jobs[weapon]).is_empty() or Growth.level(int(p.adventure.xp))<2:return false
 	for key in ["inventory","items","equipped","mastery","book","hunts","ledger","last_rewards","quests"]:
 		if not p[key] is Dictionary: return false
 	var q: Dictionary = p.quests
@@ -91,7 +96,10 @@ static func valid(p: Variant) -> bool:
 		for part in h.parts:
 			if not h.parts[part] is bool or not Registry.monster(h.species).parts.any(func(definition): return String(definition.id) == part): return false
 		for node in h.nodes:
-			if node not in ["camp-herb","clearing-ore"] or not h.nodes[node] is bool: return false
+			if h.tier=="field":
+				if not String(node).is_valid_int() or Field.spawn(int(node)).is_empty() or not Protocol.integer(h.nodes[node],1):return false
+			elif node not in ["camp-herb","clearing-ore"] or not h.nodes[node] is bool: return false
+		if h.tier=="field" and (not h.parts.is_empty() or h.trial!="" or h.species!="bristleback" or h.carved):return false
 	if p.active != "" and (not p.hunts.has(p.active) or p.hunts[p.active].result != ""): return false
 	for id in p.ledger:
 		var entry: Variant = p.ledger[id]
@@ -113,6 +121,10 @@ static func migrate(raw: Variant) -> Dictionary:
 		if p.has("quests"): return fail("migration_error")
 		p.quests = fresh("").quests
 		p.schema = 3
+	if p.schema==3:
+		if p.has("adventure"):return fail("migration_error")
+		p.adventure={"xp":0,"jobs":{}}
+		p.schema=4
 	# progression-2: hunts record their tier; every save from before the Alpha tier hunted the standard monster.
 	for id in p.hunts:
 		if not (p.hunts[id] as Dictionary).has("tier"):
@@ -143,7 +155,7 @@ static func _grant(p: Dictionary, reward: Dictionary, id: String, count: int) ->
 
 static func _mutate(p: Dictionary, op: String, type: String, d: Dictionary, reward: Dictionary) -> Dictionary:
 	var fields: Array = {"begin":["hunt","monster","species","weapon","tier","trial"],"part":["hunt","monster","part"],"gather":["hunt","node"],
-		"finish":["hunt","result","ticks","roll","date"],"claim":["quest","date"],"carve":["hunt","monster"],"craft":["recipe","source"],"equip":["slot","item"],"essence":["id"],"variant":["id","weapon"]}.get(type,[])
+		"finish":["hunt","result","ticks","roll","date"],"field_kill":["hunt","spawn","generation","species"],"specialize":["weapon","id"],"claim":["quest","date"],"carve":["hunt","monster"],"craft":["recipe","source"],"equip":["slot","item"],"essence":["id"],"variant":["id","weapon"]}.get(type,[])
 	if type == "begin" and not d.has("tier"):
 		# (payloads from before the Alpha tier had no tier field: a standard hunt)
 		d = d.duplicate()
@@ -158,7 +170,7 @@ static func _mutate(p: Dictionary, op: String, type: String, d: Dictionary, rewa
 		d["date"] = ""
 	if fields.is_empty() or not Protocol.keys_exact(d,fields): return fail("schema")
 	for key in d:
-		if key in ["ticks","roll"]:
+		if key in ["ticks","roll","spawn","generation"]:
 			if not Protocol.integer(d[key]): return fail("schema")
 		elif not d[key] is String or d[key].length() > 100: return fail("schema")
 	if type == "begin":
@@ -168,13 +180,31 @@ static func _mutate(p: Dictionary, op: String, type: String, d: Dictionary, rewa
 		if Registry.monster(d.species, d.tier).is_empty(): return fail("unknown_tier")
 		if p.wins < int(Registry.TIER_GATES.get(d.tier, 0)): return fail("rank_gate")
 		if not d.trial.is_empty() and not Trials.MODIFIERS.has(d.trial): return fail("unknown_trial")
+		if d.tier=="field" and (d.species!="bristleback" or d.trial!=""):return fail("invalid_field")
 		p.hunts[d.hunt] = {"monster":d.monster,"species":d.species,"weapon":d.weapon,"tier":d.tier,"trial":d.trial,"parts":{},"nodes":{},"result":"","carved":false}
 		p.active = d.hunt
 		p.last_rewards = {}
+	elif type=="field_kill":
+		if not p.hunts.has(d.hunt) or p.active!=d.hunt:return fail("unknown_field")
+		var h:Dictionary=p.hunts[d.hunt]
+		var spawn:=Field.spawn(int(d.spawn))
+		if h.tier!="field" or h.result!="" or spawn.is_empty() or spawn.species!=d.species:return fail("invalid_field_kill")
+		if op!="%s:%s:kill:%d:%d" % [p.owner,d.hunt,int(d.spawn),int(d.generation)]:return fail("invalid_kill_identity")
+		var key:=str(int(d.spawn))
+		if int(d.generation)!=int(h.nodes.get(key,0))+1:return fail("invalid_generation")
+		h.nodes[key]=int(d.generation)
+		_grant(p,reward,d.species+"_common",1)
+		p.adventure.xp=mini(Growth.MAX_XP,int(p.adventure.xp)+20)
+		p.last_rewards=reward.duplicate()
 	elif type in ["part","gather","finish","carve"]:
 		if not p.hunts.has(d.hunt): return fail("unknown_hunt")
 		var h: Dictionary = p.hunts[d.hunt]
 		var species: String = h.species
+		if h.tier=="field":
+			if type!="finish" or h.result!="" or p.active!=d.hunt or d.result!="failed" or d.ticks<1 or d.roll>9:return fail("field_scope_only")
+			h.result="failed"
+			p.active=""
+			return {"ok":true}
 		if type != "carve" and (p.active != d.hunt or h.result != ""): return fail("hunt_closed")
 		if type in ["part","carve"] and h.monster != d.monster: return fail("monster_mismatch")
 		if type == "part":
@@ -225,6 +255,7 @@ static func _mutate(p: Dictionary, op: String, type: String, d: Dictionary, rewa
 						p.essences.append(essence)
 						reward[essence] = 1
 				p.wins += 1
+				p.adventure.xp=mini(Growth.MAX_XP,int(p.adventure.xp)+40)
 				p.rank = 2 if p.wins >= 1 else 1
 				p.mastery[h.weapon] = int(p.mastery.get(h.weapon,0)) + 1
 			# (daily quests: the finish rolls the day when the client dates it, then counts)
@@ -289,6 +320,9 @@ static func _mutate(p: Dictionary, op: String, type: String, d: Dictionary, rewa
 		elif type == "variant":
 			if Registry.weapon(d.weapon).is_empty() or (d.id != "" and (d.id != "focused" or p.mastery.get(d.weapon,0) < 3)): return fail("mastery_gate")
 			p.variant = d.id
+		elif type=="specialize":
+			if Growth.level(int(p.adventure.xp))<2 or Growth.job(d.weapon,d.id).is_empty():return fail("specialization_locked")
+			p.adventure.jobs[d.weapon]=d.id
 	return {"ok":true}
 
 static func resolve(p: Dictionary, weapon: String) -> Dictionary:
@@ -320,4 +354,5 @@ static func resolve(p: Dictionary, weapon: String) -> Dictionary:
 	if p.variant == "focused" and p.mastery.get(weapon,0) >= 3:
 		kit.cleave.stagger *= 1.5
 		kit.cleave.recovery += 0.2
+	Growth.apply(kit,p.adventure,weapon)
 	return kit

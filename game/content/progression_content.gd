@@ -1,5 +1,5 @@
 extends RefCounted
-const VERSION := "progression-3"
+const VERSION := "progression-4-field"
 const SPECIES := ["bristleback","moss_golem","bogfrog","gloomling","emberwing","sporeling"]
 const ESSENCES := {"rampage":{"species":"bristleback","text":"Charge gains stagger; dodge recharge +0.4s"},"mossguard":{"species":"moss_golem","text":"Perfect defence grants a one-hit shell; move speed -8%"},"bounce":{"species":"bogfrog","text":"Dodge recharges 0.2 s faster"},"spite":{"species":"gloomling","text":"Perfect dodges charge the ultimate 50% faster"},"kindle":{"species":"emberwing","text":"Damage dealt charges the ultimate 25% faster"},"rot":{"species":"sporeling","text":"The first skill recharges 20% faster"}}
 ## Wins needed before a species may be hunted (absent = open from the start).

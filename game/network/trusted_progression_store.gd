@@ -37,7 +37,10 @@ func request(method: String, args: Dictionary) -> Dictionary:
 					if not r.ok: return Rules.fail("trusted_request_rejected")
 					var field: String = {"profile":"profile","commit":"receipt","redeem":"owner"}.get(method,"")
 					if not preload("res://network/protocol.gd").keys_exact(r,["ok",field]): break
-					if method == "profile" and r.profile != null and not Rules.valid(r.profile): break
+					if method == "profile" and r.profile != null:
+						var migrated:=Rules.migrate(r.profile)
+						if not migrated.ok:break
+						r.profile=migrated.profile
 					if method == "commit" and not r.receipt is Dictionary: break
 					if method == "redeem" and (not r.owner is String or r.owner.is_empty()): break
 					return r
