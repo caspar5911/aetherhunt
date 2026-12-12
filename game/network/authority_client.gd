@@ -13,6 +13,7 @@ var _weapon_id: String
 var _ticket: String
 var _join_sent := false
 var _retry_join_at:=0
+var _heartbeat_at:=0
 
 func open(url: String, ticket: String, weapon_id: String = "sword_and_shield") -> Error:
 	ws = WebSocketPeer.new()
@@ -23,6 +24,7 @@ func open(url: String, ticket: String, weapon_id: String = "sword_and_shield") -
 	progress_saving=false
 	_join_sent = false
 	_retry_join_at=0
+	_heartbeat_at=0
 	_ticket = ticket
 	_weapon_id = weapon_id
 	if tls_options!=null and tls_options.is_unsafe_client():return ERR_INVALID_PARAMETER
@@ -54,6 +56,9 @@ func poll() -> void:
 				if message.get("type")=="left" or (message.get("ok")==false and message.get("reason")!="progression_busy"):
 					terminal=true;snapshot_pending=false;break
 	if snapshot_pending and not terminal:received.emit({type="snapshot",state=latest_snapshot})
+	# Liveness is independent of combat, readiness, held buttons and render rate.
+	if not terminal and actor_id and ws.get_ready_state()==WebSocketPeer.STATE_OPEN and Time.get_ticks_msec()>=_heartbeat_at:
+		if ws.send_text(JSON.stringify({type="heartbeat"}))==OK:_heartbeat_at=Time.get_ticks_msec()+500
 
 func _accepted_snapshot_packet(_packet:String)->void:
 	# Optional transport observation. Keep original text: JSON parse/re-encoding
@@ -75,6 +80,8 @@ func receive_message(message: Variant, emit_message:bool=true) -> bool:
 			_join_sent=false;_retry_join_at=Time.get_ticks_msec()+250
 	else:
 		match message.get("type"):
+			"heartbeat":
+				return actor_id>0 and Protocol.keys_exact(message,["type","ok"]) and message.ok is bool and message.ok
 			"snapshot":
 				if not Protocol.keys_exact(message,["type","state"]) or not Protocol.valid_snapshot(message.state):
 					return false

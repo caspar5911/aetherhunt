@@ -49,6 +49,8 @@ python3 -m unittest discover -s services/progression -v
 python3 tools/test_progression.py --godot "$GODOT"
 echo "== trusted party readiness, reservation, lost reward ACK and same-actor rejoin"
 python3 tools/test_party_session.py --godot "$GODOT"
+echo "== live half-open transport, trusted rejoin, stale socket and expiry"
+python3 tools/test_party_liveness.py --godot "$GODOT"
 echo "== actual native party controls, four kits and trusted reconnect"
 python3 tools/test_party_client.py --godot "$GODOT"
 python3 tools/test_party_session.py --godot "$GODOT" --native-client --output build/verification/party-session-native.json

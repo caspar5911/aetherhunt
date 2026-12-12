@@ -9,6 +9,8 @@ var tickets := {}
 var trace := false
 var trusted_store: RefCounted
 var hunt_scope := ""
+const LIVENESS_MS:=5000
+const CLOSE_GRACE_MS:=1000
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -53,15 +55,20 @@ func _process(_delta: float) -> bool:
 			ws.inbound_buffer_size = 32768
 			ws.max_queued_packets = 32
 			if ws.accept_stream(stream) == OK:
-				peers.append({"ws":ws,"actor":0,"deadline":Time.get_ticks_msec()+5000})
+				peers.append({"ws":ws,"actor":0,"deadline":Time.get_ticks_msec()+5000,
+					"last_seen":Time.get_ticks_msec(),"retired":false,"close_deadline":0})
 	for p in peers.duplicate():
 		var ws: WebSocketPeer = p.ws
 		ws.poll()
-		if ws.get_ready_state() == WebSocketPeer.STATE_CLOSED or (p.actor == 0 and Time.get_ticks_msec() >= p.deadline):
-			session.suspend_actor(p.actor)
+		var now:=Time.get_ticks_msec()
+		if ws.get_ready_state() in [WebSocketPeer.STATE_CLOSING,WebSocketPeer.STATE_CLOSED] \
+				or (p.actor!=0 and now-p.last_seen>=LIVENESS_MS) or (p.actor==0 and now>=p.deadline):
+			_retire_peer(p)
+		if ws.get_ready_state()==WebSocketPeer.STATE_CLOSED or (p.retired and now>=p.close_deadline):
+			# Dropping the last peer reference also releases an unacknowledged close.
 			peers.erase(p)
 			continue
-		if ws.get_ready_state() != WebSocketPeer.STATE_OPEN:
+		if p.retired or ws.get_ready_state() != WebSocketPeer.STATE_OPEN:
 			continue
 		for i in mini(4,ws.get_available_packet_count()):
 			var bytes := ws.get_packet()
@@ -76,7 +83,19 @@ func _process(_delta: float) -> bool:
 				break
 	return false
 
+func _retire_peer(peer:Dictionary)->void:
+	if peer.retired:return
+	# Detach before suspension. A delayed packet/close from this socket must
+	# never operate on an actor subsequently rebound to another trusted peer.
+	var actor:int=peer.actor
+	peer.actor=0
+	peer.retired=true
+	peer.close_deadline=Time.get_ticks_msec()+CLOSE_GRACE_MS
+	if actor:session.suspend_actor(actor)
+	if peer.ws.get_ready_state()==WebSocketPeer.STATE_OPEN:peer.ws.close(1001,"connection expired")
+
 func dispatch(peer: Dictionary, data: Variant) -> Dictionary:
+	if peer.get("retired",false):return Protocol.reject("connection_expired")
 	if not data is Dictionary:
 		return Protocol.reject("schema")
 	if peer.get("left",false):
@@ -101,6 +120,7 @@ func dispatch(peer: Dictionary, data: Variant) -> Dictionary:
 		if result.ok:
 			tickets.erase(data.ticket)
 			peer.actor = result.actor_id
+			peer.last_seen=Time.get_ticks_msec()
 			result.type = "joined"
 			if session.members[peer.actor].has("progression"):
 				result.progress = preload("res://simulation/progression_rules.gd").view(session.members[peer.actor].progression.profile)
@@ -108,6 +128,10 @@ func dispatch(peer: Dictionary, data: Variant) -> Dictionary:
 				peer.progress_revision = result.progress.revision
 				peer.progress_saving=result.saving
 		return result
+	if data.get("type")=="heartbeat":
+		if not Protocol.keys_exact(data,["type"]):return Protocol.reject("schema")
+		peer.last_seen=Time.get_ticks_msec()
+		return {type="heartbeat",ok=true}
 	if data.get("type")=="ready":
 		if not Protocol.keys_exact(data,["type","ready"]):return Protocol.reject("schema")
 		return session.set_ready(peer.actor,data.ready)

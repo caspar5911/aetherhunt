@@ -37,10 +37,19 @@ CI then identified a false canonical mismatch below game vector precision: a fac
 
 A later local full-run attempt stalled before its first bot result while WSL also timed out on basic commands. Read-only resource checks confirmed full swap and severe memory pressure. No user service, model or VM was restarted. Pressure later cleared without intervention. Official Windows Godot/JDK checksums and a clean separate Windows import were verified as a fallback; no phone or Windows APK claim follows from that. Full corrected verification remains in progress.
 
+## Final review and silent connection loss
+
+The independent whole-branch review found one Important lifecycle defect: a radio blackhole can keep TCP/WebSocket open indefinitely, blocking same-owner admission and preventing reservation expiry. The new trusted-process regression keeps both clients alive behind a controllable proxy that drops traffic and close frames. It failed the seven-second reservation deadline on the reviewed source. After the fix it passes waiting without gameplay input, bounded reservation, cleared held actions, fresh trusted same-actor admission with the original sequence/scope, stale-socket isolation, forced close cleanup, and eventual durable expiry without rejoin. The complete corrected gate must pass before delivery.
+
+Admitted clients now send a strict heartbeat every500ms, independently of combat and readiness. Five seconds without a heartbeat retires the binding and starts the existing30-second vulnerable reservation. Socket closing also retires immediately; an unacknowledged close is released within one second. Retirement detaches the actor before suspension, so delayed traffic or duplicate closure cannot affect a rebound actor. Heartbeats cannot submit movement, advance combat or grant rewards. This bounds transport ownership, not carrier outage duration or rejoin success after the reservation expires.
+
+Review found no Critical or Minor issues. WSS latency acceptance, protected UDP integration, simultaneous graphical-four performance, physical phones, the complete authenticated RPG loop, public hosting, final APK verification and the unexplained historical fifth-client startup are explicitly outside that source review's acceptance. They remain open; no performance or comparative-quality claim follows.
+
 ## Reproduce
 
 ```bash
 GODOT=/path/to/pinned/godot bash tools/check_party_client.sh
+python3 tools/test_party_liveness.py --godot /path/to/pinned/godot
 python3 tools/test_party_transport.py --local-smoke --duration-ms 6000
 python3 tools/test_party_transport.py --identity-only --duration-ms 1000
 # WSL/Linux root configures only a fresh isolated namespace; game runs as project owner.

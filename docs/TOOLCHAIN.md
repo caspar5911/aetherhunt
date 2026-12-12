@@ -220,6 +220,8 @@ Staff source/import60Hz and stable arm bend-plane frames are explicit; other rig
 
 ## Native party client (2026-12-12)
 
+Silent-loss regression: `python3 tools/test_party_liveness.py --godot /path/to/pinned/godot`. Uses only ephemeral loopback TCP ports and a temporary authenticated SQLite service. Both clients remain alive while a proxy drops traffic and close frames. Covers heartbeat while unready, five-second liveness retirement, one-second closing cleanup, same-owner sequence/scope rejoin, stale socket isolation and30-second expiry. Included in `tools/check.sh`; no host networking or services are altered.
+
 ```bash
 GODOT=/path/to/pinned/godot bash tools/check_party_client.sh
 python3 tools/capture_party_clients.py --godot /path/to/pinned/godot --clients 2
