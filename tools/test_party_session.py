@@ -16,7 +16,7 @@ sys.path.insert(0,str(ROOT/"services/progression"))
 from store import Store
 
 
-def run(exe, directory, size, client_script="res://tests/network_peer.gd"):
+def run(exe, directory, size, client_script="res://tests/network_peer.gd", dtls=None):
     path=Path(directory)/str(size)
     path.mkdir()
     db=path/"party.db"
@@ -26,6 +26,7 @@ def run(exe, directory, size, client_script="res://tests/network_peer.gd"):
     tickets=[store.issue_ticket(owner,scope) for owner in owners]
     store.close()
     env={**os.environ,"AETHERHUNT_AUTHORITY_TOKEN":secrets.token_urlsafe(40),"AETHERHUNT_HUNT_SCOPE":scope}
+    if dtls:env.update(AETHERHUNT_DTLS_CERTIFICATE=dtls['certificate'],AETHERHUNT_DTLS_KEY=dtls['key'])
     proof=path/"reserved-reward-ack.json"
     service=subprocess.Popen([sys.executable,str(ROOT/"tools/fixtures/lost_finish_ack_server.py"),
         "--db",str(db),"--proof",str(path/"finish-ack.json"),"--field-proof",str(proof),
@@ -35,13 +36,16 @@ def run(exe, directory, size, client_script="res://tests/network_peer.gd"):
         line=service.stdout.readline()
         assert line.startswith("READY "),"trusted service failed to start"
         env["AETHERHUNT_PROGRESSION_PORT"]=line.split()[1]
-        server=Peer(exe,path,"server","res://network/authority_server.gd","0","--field",f"--party-size={size}","--trace",env=env)
+        server=Peer(exe,path,"server","res://network/authority_enet_server.gd" if dtls else "res://network/authority_server.gd","0","--field",f"--party-size={size}","--trace",
+            *([f"--certificate={dtls['certificate']}",f"--key={dtls['key']}"] if dtls else []),env=env)
         peers.append(server)
         port=wait_for(lambda:next((line.split()[1] for line in server.lines() if line.startswith("READY ")),None),"authority startup")
 
         def connect(label, slot, ticket, manual_ready=False):
             peer=Peer(exe,path,label,client_script,port,ticket,
                 "aether_staff" if slot%2 else "sword_and_shield","--field",f"--leave-file={path/(label+'.leave')}",
+                *([f"--dtls-ca={dtls['certificate']}"] if dtls else []),
+                *(["--pause-after-first",f"--resume-file={path/(label+'.resume')}"] if dtls and manual_ready else []),
                 *([f"--ready-file={path/(label+'.ready')}"] if manual_ready else []))
             peers.append(peer)
             return peer
@@ -85,9 +89,13 @@ def run(exe, directory, size, client_script="res://tests/network_peer.gd"):
 
         first=wait_for(lambda:profiles() if min(p["adventure"]["xp"] for p in profiles())>=20 else None,"first real durable party defeat",timeout=40)
         before=first[0]["adventure"]["xp"]
+        if dtls:assert before==20 and not proof.exists(),"protected fixture must pause before the reserved-owner defeat"
         clients[0].stop()
         reservation=wait_for(lambda:next((m for m in latest().get("members",[]) if m["id"]==actor and not m["connected"]),None),"transport-loss reservation")
         assert reservation["reserved_until"]>latest()["tick"]
+        if dtls:
+            assert all(p["adventure"]["xp"]==20 for p in profiles()),"no second defeat before actual reservation"
+            for i in range(1,size):(path/f"client-{i}.resume").touch()
         wait_for(lambda:proof.exists(),"lost reward ACK while owner is reserved",timeout=25)
         lost=json.loads(proof.read_text())
         assert lost=={"dropped":True,"durable_xp_before_ack":40},lost
@@ -125,7 +133,7 @@ def run(exe, directory, size, client_script="res://tests/network_peer.gd"):
             else:raise AssertionError("rejoin ticket must remain single-use")
             operations=store.db.execute("SELECT count(*) FROM ledger").fetchone()[0]
         finally:store.close()
-        return dict(clients=size,native_client=client_script!="res://tests/network_peer.gd",ready_gate=True,waiting_rejoin=True,same_actor_rejoin=True,reserved_reward_xp=40,
+        return dict(clients=size,transport="dtls" if dtls else "websocket",native_client=client_script!="res://tests/network_peer.gd",ready_gate=True,waiting_rejoin=True,same_actor_rejoin=True,reserved_reward_xp=40,
             lost_reward_ack=True,busy_retries=sum(m.get("reason")=="progression_busy" for m in replacement.messages()),shared_defeats=count,explicit_leave=True,durable_owners=size,ledger_operations=operations)
     except Exception as error:
         evidence=ROOT/"build/verification/party-session-failures"/str(time.time_ns())

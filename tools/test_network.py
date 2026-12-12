@@ -17,10 +17,13 @@ class Peer:
     def __init__(self, exe, directory, label, script, *args, env=None, rendered=False, resolution="1280x720"):
         self.path = Path(directory) / (label + ".log")
         self.stopped=False
+        isolated={**os.environ,**(env or {}),
+            "XDG_DATA_HOME":str(Path(directory)/(label+"-data")),
+            "AETHERHUNT_LOCAL_PROFILE":str(Path(directory)/(label+"-solo.json"))}
         with self.path.open("w") as log:
             self.proc = subprocess.Popen(
                 [exe, *(["--rendering-method","gl_compatibility","--resolution",resolution] if rendered else ["--headless"]), "--max-fps", "60" if rendered else "120", "--path", str(ROOT / "game"),
-                 "--script", script, "--", *args], stdout=log, stderr=subprocess.STDOUT,env=env)
+                 "--script", script, "--", *args], stdout=log, stderr=subprocess.STDOUT,env=isolated)
 
     def lines(self):
         lines = self.path.read_text(errors="replace").splitlines()
@@ -78,12 +81,14 @@ def state_differences(expected, actual, path="$", limit=5):
     return differences
 
 
-def run(exe, directory, size, mode="boss", client_script="res://tests/network_peer.gd", weapons=None, rendered_clients=False, capture_dir=None, resolution="1280x720", rendered_slots=None, server_script="res://network/authority_server.gd"):
+def run(exe, directory, size, mode="boss", client_script="res://tests/network_peer.gd", weapons=None, rendered_clients=False, capture_dir=None, resolution="1280x720", rendered_slots=None, server_script="res://network/authority_server.gd", dtls=None):
     children = []
     failed=False
     weapons=weapons or ("sword_and_shield","aether_staff")
     expected_weapons={weapons[i%len(weapons)] for i in range(size)}
     rendered_slots=set(range(size) if rendered_slots is None else rendered_slots) if rendered_clients else set()
+    protected_args=[f"--dtls-ca={dtls['certificate']}"] if dtls else []
+    if dtls and server_script=="res://network/authority_server.gd":server_script="res://network/authority_enet_server.gd"
 
     def renders(label):
         return label=="replacement" and 0 in rendered_slots or label.startswith("client") and int(label[6:]) in rendered_slots
@@ -96,11 +101,12 @@ def run(exe, directory, size, mode="boss", client_script="res://tests/network_pe
 
     try:
         config = ["--field", f"--party-size={size}"] if mode == "field" else ["--species=moss_golem" if size == 4 else "--species=bristleback"]
-        server = launch("server", server_script, "0", "--trace", "--fixtures", *config)
+        server = launch("server", server_script, "0", "--trace", "--fixtures", *config,
+            *([f"--certificate={dtls['certificate']}",f"--key={dtls['key']}"] if dtls else []))
         port = wait_for(lambda: next((s.split()[1] for s in server.lines()
                                       if s.startswith("READY ")), None), "server startup")
 
-        legacy = launch("legacy", "res://tests/network_compatibility.gd", port)
+        legacy = launch("legacy", "res://tests/network_compatibility.gd", port,*protected_args)
         def legacy_refused():
             if "LEGACY_REJECTED" in legacy.lines():
                 return True
@@ -113,6 +119,7 @@ def run(exe, directory, size, mode="boss", client_script="res://tests/network_pe
             ticket = f"loopback-test-{slot}" + ("-reconnect" if label == "replacement" else "")
             return launch(label, client_script, port, ticket,
                           weapons[slot%len(weapons)], *( ["--field"] if mode == "field" else []),
+                          *protected_args,
                           f"--leave-file={Path(directory)/f'{mode}-{size}-{label}.leave'}",
                           *([f"--capture={Path(capture_dir)/f'party-{size}-{label}.png'}",f"--capture-size={resolution}"] if capture_dir is not None and renders(label) else []))
 
@@ -173,7 +180,7 @@ def run(exe, directory, size, mode="boss", client_script="res://tests/network_pe
                                  for m in replacement.messages()), "reconnect fresh ack")
         samples = [int(line.split()[1]) for peer in clients for line in peer.lines()
                    if line.startswith("LATENCY_US ")]
-        return dict(mode=mode, clients=size, native_client=client_script!="res://tests/network_peer.gd", rendered_clients=rendered_clients, rendered_slots=sorted(rendered_slots), shared_ticks=ticks[-3:], ack_samples=len(samples),
+        return dict(mode=mode, clients=size, transport="dtls" if dtls else "websocket", native_client=client_script!="res://tests/network_peer.gd", rendered_clients=rendered_clients, rendered_slots=sorted(rendered_slots), shared_ticks=ticks[-3:], ack_samples=len(samples),
                     median_ack_ms=statistics.median(samples)/1000,
                     max_ack_ms=max(samples)/1000, reconnect=True, reservation=mode == "field", explicit_leave=mode == "field", actor_removal=True, field_defeat=mode == "field", rejected_fifth=size == 4, legacy_rejected=True)
     except Exception as error:

@@ -22,6 +22,8 @@ class LossProxy:
         self.port=self.front.getsockname()[1]
         self.client=None
         self.loss=False
+        self.blackhole=False
+        self.held_from_client=[]
         self.received=0
         self.dropped=0
         self.captured=[]
@@ -37,6 +39,9 @@ class LossProxy:
                 self.received+=1
                 if len(self.captured)<256:self.captured.append(data)
                 if source is self.front:self.client=address
+                if self.blackhole:
+                    if source is self.front and len(self.held_from_client)<64:self.held_from_client.append(data)
+                    self.dropped+=1;continue
                 if self.loss and self.received%20==0:
                     self.dropped+=1;continue
                 if source is self.front:self.back.send(data)
@@ -45,6 +50,9 @@ class LossProxy:
     def close(self):
         self.stopped.set();self.thread.join(2)
         self.front.close();self.back.close()
+
+    def replay_held(self,limit=8):
+        for packet in self.held_from_client[:limit]:self.back.send(packet)
 
 
 def scan(peer,tls_errors=False):

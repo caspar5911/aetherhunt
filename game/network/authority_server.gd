@@ -41,10 +41,13 @@ func _initialize() -> void:
 		printerr("Unknown species")
 		quit(1)
 		return
-	if listener.listen(port,"127.0.0.1") != OK:
+	if _listen(port) != OK:
 		quit(1)
 		return
-	print("READY ",listener.get_local_port())
+	print("READY ",_local_port())
+
+func _listen(port:int)->Error:return listener.listen(port,"127.0.0.1")
+func _local_port()->int:return listener.get_local_port()
 
 func _process(_delta: float) -> bool:
 	if listener.is_connection_available():

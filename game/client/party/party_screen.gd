@@ -115,12 +115,20 @@ func apply_safe_bounds(safe:Rect2)->void:
 
 func _resize()->void:apply_safe_bounds(SafeArea.current(get_viewport()))
 
+func _select_client(endpoint:String)->void:
+	if client.supports_endpoint(endpoint):return
+	var trust:TLSOptions=client.tls_options
+	client.received.disconnect(_received);client.close()
+	client=preload("res://network/authority_enet_client.gd").new() if endpoint.begins_with("dtls://") else Client.new()
+	client.tls_options=trust;client.received.connect(_received)
+	controller.client=client
+
 func join_party()->void:
 	var invite:=Invite.parse(invite_input.text.strip_edges())
 	if not invite.ok:
 		status.text="That invite is not valid. Paste a fresh party invitation.";return
 	Controls.release_all();_leaving=false;_ready_pending=false;_joined=false
-	client.ws.close()
+	client.close();_select_client(invite.endpoint)
 	weapon_id=["sword_and_shield","aether_staff","marksman","crusher"][_kit.selected]
 	var result:Error=client.open(invite.endpoint,invite.ticket,weapon_id)
 	invite_input.text="" # short-lived secret is retained only by the connecting client
@@ -135,7 +143,7 @@ func ready_party()->void:
 func leave_party()->void:
 	if _leaving or _returning:return
 	Controls.release_all()
-	if _joined and client.ws.get_ready_state()==WebSocketPeer.STATE_OPEN:
+	if _joined and client.get_ready_state()==WebSocketPeer.STATE_OPEN:
 		_leaving=true;_form.show();_field_panel.hide();_leave.hide()
 		_leave_started=Time.get_ticks_msec();_leave_retry=_leave_started+500
 		status.text="Leaving the party and keeping committed progress…"
@@ -146,7 +154,7 @@ func leave_party()->void:
 func _return_to_town()->void:
 	if _returning:return
 	_returning=true
-	_opening=false;_joined=false;_leaving=true;client.ws.close()
+	_opening=false;_joined=false;_leaving=true;client.close()
 	var town:Node=load("res://client/town/town.tscn").instantiate()
 	town.profile_path=return_profile_path;town.weapon_id=weapon_id
 	var parent:=get_parent();queue_free();parent.add_child.call_deferred(town)
@@ -157,7 +165,7 @@ func _error(reason:String)->void:
 	var messages:Dictionary={invalid_ticket="That invite expired or was already used. Get a fresh invitation.",party_locked="This adventure has already started. Get an invitation for your reserved place or a new party.",already_joined="Your hunter is connected elsewhere. Close that session before rejoining.",progression_unavailable="The party save service is unavailable. Try again with a fresh invitation.",connection_failed="Could not connect. Check your connection and use a fresh invitation.",connection_lost="Connection lost. Your hunter remains vulnerable for up to30 seconds. Paste a fresh invitation to rejoin.",connection_stalled="The party stopped responding. Paste a fresh invitation to rejoin safely."}
 	status.text=messages.get(reason,"Could not join this party. Use a fresh invitation or return to town.")
 	if touch!=null:touch.set_process_input(false);touch.hide()
-	_field_panel.hide();_leave.hide();client.ws.close()
+	_field_panel.hide();_leave.hide();client.close()
 	invite_input.grab_focus.call_deferred()
 
 func _received(message:Dictionary)->void:
@@ -294,14 +302,14 @@ func _refresh_progress()->void:
 	_last_xp=xp;_last_materials=materials
 
 func input_allowed()->bool:
-	return _joined and not _leaving and _have_state and _age<.5 and party_state.phase=="active" and not _form.visible and client.ws.get_ready_state()==WebSocketPeer.STATE_OPEN and party_state.hunters.has(client.actor_id)
+	return _joined and not _leaving and _have_state and _age<.5 and party_state.phase=="active" and not _form.visible and client.get_ready_state()==WebSocketPeer.STATE_OPEN and party_state.hunters.has(client.actor_id)
 
 func _process(delta:float)->void:
 	_age+=delta
 	if _opening:
 		client.poll()
 		if not _opening:return
-		if client.ws.get_ready_state()==WebSocketPeer.STATE_CLOSED:_error("connection_lost" if _joined else "connection_failed")
+		if client.get_ready_state()==WebSocketPeer.STATE_CLOSED:_error("connection_lost" if _joined else "connection_failed")
 		elif not _joined and Time.get_ticks_msec()-_opened_at>8000:_error("connection_failed")
 		elif _leaving:
 			if Time.get_ticks_msec()-_leave_started>10000:_error("connection_lost")
@@ -334,4 +342,4 @@ func _process(delta:float)->void:
 	if not can_revive:Controls.release(&"revive")
 
 func _exit_tree()->void:
-	Controls.release_all();client.ws.close()
+	Controls.release_all();client.close()

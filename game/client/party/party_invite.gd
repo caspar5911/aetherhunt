@@ -2,8 +2,18 @@ extends RefCounted
 ## Opaque, pasteable short-lived invite. Never persisted or logged by the client.
 const PREFIX:="aetherhunt://party/"
 
+static func datagram_address(value:String)->Dictionary:
+	if not value.begins_with("dtls://") or value.length()>512:return {}
+	var authority:=value.trim_prefix("dtls://")
+	if authority.count(":")!=1:return {}
+	var host:=authority.get_slice(":",0)
+	var port:=authority.get_slice(":",1)
+	if not preload("res://network/dtls_link.gd").valid_host(host) or not port.is_valid_int() or int(port)<1 or int(port)>65535:return {}
+	return {host=host,port=int(port)}
+
 static func _endpoint(value:Variant)->bool:
 	if not value is String or value.length()>512:return false
+	if value.begins_with("dtls://"):return not datagram_address(value).is_empty()
 	var secure:bool=value.begins_with("wss://")
 	if not secure and not value.begins_with("ws://"):return false
 	for character in value:

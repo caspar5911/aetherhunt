@@ -27,7 +27,7 @@ checked_godot() {
 }
 echo "== import"
 checked_godot import --headless --path game --import
-for suite in bristleback_surface_scene staff_visual_target staff_garment_fit vanguard_visual_target hunter_head_craft gear_identity gear_appearance run_tests smoke p1_regressions content_contracts network_authority playable_content progression_loop progression_navigation open_world art_contracts player_settings_scene bristleback_craft landmark_art forest_craft terrain_surfaces forest_navigation hunter_motion_assets hunter_motion_scene hunter_equipment monster_attachments monster_material_identity emberwing_surface_scene moss_golem_surface_scene ground_footprint ground_indicators perspective_fit combat_framing combat_camera_motion camera_ground_coverage hunt_debrief hunt_debrief_layout home_layout hunt_preparation combat_interface hunt_safe_area safe_area_camera safe_modal_layout town_scene forest_roaming hunt_chain_stability field_adventure party_client_scene field_kit_reach party_client_poll; do
+for suite in bristleback_surface_scene staff_visual_target staff_garment_fit vanguard_visual_target hunter_head_craft gear_identity gear_appearance run_tests smoke p1_regressions content_contracts network_authority playable_content progression_loop progression_navigation open_world art_contracts player_settings_scene bristleback_craft landmark_art forest_craft terrain_surfaces forest_navigation hunter_motion_assets hunter_motion_scene hunter_equipment monster_attachments monster_material_identity emberwing_surface_scene moss_golem_surface_scene ground_footprint ground_indicators perspective_fit combat_framing combat_camera_motion camera_ground_coverage hunt_debrief hunt_debrief_layout home_layout hunt_preparation combat_interface hunt_safe_area safe_area_camera safe_modal_layout town_scene forest_roaming hunt_chain_stability field_adventure party_client_scene field_kit_reach party_client_poll party_transport_selection; do
   echo "== ${suite}"
   checked_godot "$suite" --headless --fixed-fps 60 --path game -s "res://tests/${suite}.gd"
 done
@@ -57,6 +57,12 @@ python3 tools/test_party_session.py --godot "$GODOT" --native-client --output bu
 echo "== certificate-checked native WSS controls and wrong-hostname refusal"
 GODOT_BIN="$GODOT" python3 tools/test_party_transport.py --local-smoke --duration-ms 6000
 GODOT_BIN="$GODOT" python3 tools/test_party_transport.py --identity-only --duration-ms 1000
+echo "== verified DTLS link, ordered input journal and IO worker under a stalled renderer"
+GODOT="$GODOT" bash tools/check_protected_link.sh
+python3 tools/test_party_worker.py --godot "$GODOT"
+echo "== actual native party, trusted rewards and blackhole lifecycle over verified DTLS"
+python3 tools/test_party_enet.py --godot "$GODOT"
+GODOT_BIN="$GODOT" python3 tools/test_party_transport.py --dtls --local-smoke --duration-ms 6000
 
 if [[ "${1:-}" == "--export" ]]; then
   mkdir -p build/web build/android build/logs

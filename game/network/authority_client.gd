@@ -15,8 +15,13 @@ var _join_sent := false
 var _retry_join_at:=0
 var _heartbeat_at:=0
 
-func open(url: String, ticket: String, weapon_id: String = "sword_and_shield") -> Error:
-	ws = WebSocketPeer.new()
+func get_ready_state()->int:return ws.get_ready_state()
+func close()->void:
+	_ticket=""
+	ws.close()
+func supports_endpoint(url:String)->bool:return url.begins_with("ws://") or url.begins_with("wss://")
+
+func _reset_connection(ticket:String,weapon_id:String)->void:
 	actor_id = 0
 	last_ack = 0
 	latest_snapshot = {}
@@ -27,6 +32,10 @@ func open(url: String, ticket: String, weapon_id: String = "sword_and_shield") -
 	_heartbeat_at=0
 	_ticket = ticket
 	_weapon_id = weapon_id
+
+func open(url: String, ticket: String, weapon_id: String = "sword_and_shield") -> Error:
+	ws = WebSocketPeer.new()
+	_reset_connection(ticket,weapon_id)
 	if tls_options!=null and tls_options.is_unsafe_client():return ERR_INVALID_PARAMETER
 	return ws.connect_to_url(url,tls_options)
 

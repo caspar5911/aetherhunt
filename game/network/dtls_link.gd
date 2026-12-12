@@ -8,6 +8,9 @@ const CLOSED:=3
 const MAX_EVENTS:=128
 const MAX_PEER_PACKETS:=32
 const CHANNELS:=3
+# The authority owns5s membership liveness and1s detached cleanup. Keep native
+# fallback later, so it does not race the authenticated ownership handoff.
+const FALLBACK_TIMEOUT_MS:=10000
 var last_error:=""
 var _host:=ENetConnection.new()
 var _created:=false
@@ -75,7 +78,7 @@ func _connect()->String:
 	if address.is_empty():return "dns_failed"
 	_remote=_host.connect_to_host(address,_port,CHANNELS)
 	if _remote==null:return "connect_failed"
-	_remote.set_timeout(32,5000,5000)
+	_remote.set_timeout(32,FALLBACK_TIMEOUT_MS,FALLBACK_TIMEOUT_MS)
 	return ""
 
 func _drop(peer:ENetPacketPeer,reason:String)->Dictionary:
@@ -122,7 +125,7 @@ func poll()->Array:
 				_peers[peer]=true
 				if peer.get_channels()!=CHANNELS or (not _server and peer!=_remote):
 					events.append(_drop(peer,"invalid_channels"));continue
-				peer.set_timeout(32,5000,5000)
+				peer.set_timeout(32,FALLBACK_TIMEOUT_MS,FALLBACK_TIMEOUT_MS)
 				if not _server:_state=OPEN
 				events.append({type="connected",peer=peer})
 			ENetConnection.EVENT_DISCONNECT:
