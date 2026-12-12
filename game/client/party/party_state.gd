@@ -5,6 +5,7 @@ const Registry:=preload("res://content/content_registry.gd")
 const Combat:=preload("res://simulation/hunter_combat.gd")
 const Monster:=preload("res://client/party/party_monster.gd")
 var world:RefCounted=preload("res://content/worlds.gd").make(&"emerald_forest")
+var world_id:=&"emerald_forest" # (the snapshot names the world; the barrow is built from content like the forest)
 var hunters:Dictionary={}
 var creatures:Dictionary={}
 var generations:Dictionary={}
@@ -44,6 +45,11 @@ func _move(h:RefCounted,name:String,metadata:Dictionary)->Dictionary:
 func apply_snapshot(state:Dictionary,actor:int,progress:Dictionary={})->bool:
 	if not Protocol.valid_snapshot(state) or state.get("mode")!="field" or int(state.tick)<=authority_tick:return false
 	if not progress.is_empty() and not preload("res://simulation/progression_rules.gd").valid_view(progress):return false
+	if StringName(state.world_id)!=world_id:
+		var built:RefCounted=preload("res://content/worlds.gd").make(StringName(state.world_id))
+		if built==null:return false
+		world=built;world_id=StringName(state.world_id)
+		creatures.clear();generations.clear()
 	events=[];local_actor=actor;phase=state.phase;tick=int(state.combat_tick)
 	authority_tick=int(state.tick);result=StringName(state.result);faints=int(state.faints);party_size=int(state.party_size)
 	members.clear();targets=state.targets.duplicate(true)
@@ -82,7 +88,8 @@ func apply_snapshot(state:Dictionary,actor:int,progress:Dictionary={})->bool:
 		var foe:RefCounted=creatures.get(id)
 		var fresh:bool=foe==null or int(generations.get(id,0))!=int(entry.generation)
 		if fresh:
-			foe=Monster.new(Registry.monster(wire.id,"field"),1,Protocol.vector(wire.pos))
+			var tier:String=String(preload("res://content/dungeon_content.gd").spawn(id).get("tier","")) if world_id==&"thornveil_barrow" else "field"
+			foe=Monster.new(Registry.monster(wire.id,tier),1,Protocol.vector(wire.pos))
 			foe.entity_id=id;foe.world=world;creatures[id]=foe;generations[id]=int(entry.generation)
 		var old_state:StringName=foe.state;var old_until:int=foe.state_until;var old_hp:float=float(wire.hp) if fresh else foe.hp
 		foe.pos=Protocol.vector(wire.pos);foe.facing=Protocol.vector(wire.facing);foe.hp=float(wire.hp);foe.max_hp=float(wire.max_hp)

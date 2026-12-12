@@ -144,12 +144,14 @@ static func valid_motion(m:Variant)->bool:
 
 static func valid_field_snapshot(s:Dictionary)->bool:
 	var fields:=["tick","hunters","effects","result","faints","monster","mode","phase","world_id","combat_tick","creatures","targets","party_size","members"]
-	if not keys_exact(s,fields) or s.mode!="field" or s.world_id!="emerald_forest" or s.phase not in ["waiting","active","ended"]:return false
+	if not keys_exact(s,fields) or s.mode!="field" or s.world_id not in ["emerald_forest","thornveil_barrow"] or s.phase not in ["waiting","active","ended"]:return false
+	# (the barrow: nine Barrow monsters that never respawn, the Warden as spawn 100 once they are all down, and a win)
+	var barrow:bool=s.world_id=="thornveil_barrow"
 	if not integer(s.combat_tick) or not integer(s.tick) or s.combat_tick>s.tick:return false
 	if s.phase=="waiting" and (s.combat_tick!=0 or s.result!=""):return false
 	if s.phase=="active" and s.result!="":return false
-	if s.phase=="ended" and s.result!="failed":return false
-	if not s.creatures is Array or s.creatures.size()!=6 or not s.targets is Dictionary or not s.effects is Array or s.effects.size()>32:return false
+	if s.phase=="ended" and s.result not in (["failed","won"] if barrow else ["failed"]):return false
+	if not s.creatures is Array or (s.creatures.size() not in [9,10] if barrow else s.creatures.size()!=6) or not s.targets is Dictionary or not s.effects is Array or s.effects.size()>32:return false
 	if not integer(s.party_size,1) or s.party_size>4 or not s.members is Array or s.members.size()>s.party_size:return false
 	var base:=s.duplicate()
 	for key in ["mode","phase","world_id","combat_tick","creatures","targets","party_size","members"]:base.erase(key)
@@ -173,19 +175,22 @@ static func valid_field_snapshot(s:Dictionary)->bool:
 	if s.targets.size()!=s.hunters.size():return false
 	for h in s.hunters:
 		var key:=str(int(h.id))
-		if not s.targets.has(key) or not integer(s.targets[key]) or s.targets[key]>6:return false
+		if not s.targets.has(key) or not integer(s.targets[key]):return false
 	var seen:={}
 	for creature in s.creatures:
 		if not creature is Dictionary or not keys_exact(creature,["spawn","generation","respawn_at","monster"]):return false
 		if not integer(creature.spawn,1) or seen.has(creature.spawn) or not integer(creature.generation,1) or not integer(creature.respawn_at,-1):return false
-		var definition:=preload("res://content/field_content.gd").spawn(int(creature.spawn))
+		var definition:Dictionary=preload("res://content/dungeon_content.gd").spawn(int(creature.spawn)) if barrow else preload("res://content/field_content.gd").spawn(int(creature.spawn))
 		if definition.is_empty() or not valid_monster(creature.monster) or creature.monster.id!=definition.species:return false
 		if creature.monster.state not in ["idle","approach","windup","active","recover","staggered","exhausted","dead","roam","flee","resting"]:return false
 		if creature.monster.max_hp<=0 or creature.monster.hp>creature.monster.max_hp or (creature.monster.hp==0)!=(creature.monster.state=="dead"):return false
 		if creature.monster.state=="dead":
-			if creature.respawn_at<s.combat_tick:return false
+			if (creature.respawn_at!=-1) if barrow else (creature.respawn_at<s.combat_tick):return false
 		elif creature.respawn_at!=-1:return false
 		seen[creature.spawn]=creature
 	for target in s.targets.values():
-		if int(target)>0 and seen[target].monster.state=="dead":return false
+		if int(target)>0 and (not seen.has(target) or seen[target].monster.state=="dead"):return false
+	if barrow and seen.has(100.0 if seen.keys().any(func(k):return k is float) else 100):
+		if seen.values().any(func(c):return int(c.spawn)!=100 and c.monster.state!="dead"):return false # (the Warden wakes only after the chambers are cleared)
+	if barrow and s.creatures.size()==10 and not s.creatures.any(func(c):return int(c.spawn)==100):return false
 	return JSON.stringify(s).to_utf8_buffer().size()<=MAX_SERVER_BYTES

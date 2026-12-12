@@ -31,6 +31,7 @@ func _initialize() -> void:
 	for arg in args:
 		if arg=="--field":config.mode="field"
 		if arg.begins_with("--party-size="):config.party_size=int(arg.trim_prefix("--party-size="))
+		if arg.begins_with("--world="):config.world_id=arg.trim_prefix("--world=") # (field worlds: emerald_forest, thornveil_barrow)
 		if arg.begins_with("--species="):
 			config.species_id = arg.trim_prefix("--species=")
 	if not fixtures:

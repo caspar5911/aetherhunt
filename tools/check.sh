@@ -63,6 +63,8 @@ python3 tools/test_party_worker.py --godot "$GODOT"
 echo "== actual native party, trusted rewards and blackhole lifecycle over verified DTLS"
 python3 tools/test_party_enet.py --godot "$GODOT"
 GODOT_BIN="$GODOT" python3 tools/test_party_transport.py --dtls --local-smoke --duration-ms 6000
+echo "== party Thornveil Barrow through the verified DTLS authority"
+(cd tools && python3 test_party_barrow.py --godot "$GODOT")
 
 if [[ "${1:-}" == "--export" ]]; then
   mkdir -p build/web build/android build/logs

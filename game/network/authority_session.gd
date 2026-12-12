@@ -6,6 +6,7 @@ const Combat := preload("res://simulation/hunter_combat.gd")
 const Bristleback := preload("res://content/bristleback.gd")
 const Sword := preload("res://content/sword_and_shield.gd")
 const Registry := preload("res://content/content_registry.gd")
+const Dungeon := preload("res://content/dungeon_content.gd")
 var roster: Array = []
 var configured := true
 const NEUTRAL := {"move":[0,0],"aim":[0,0],"guard":false,"attack_held":false,"action":""}
@@ -42,7 +43,7 @@ func _init(config: Dictionary = {}) -> void:
 		return
 	# (the world travels as an id; both sides build the same walls from content)
 	world_id = StringName(config.get("world_id", "emerald_forest" if mode=="field" else "clearing"))
-	if mode=="field" and (world_id!=&"emerald_forest" or (not roster.is_empty() and roster.size()!=party_size)):
+	if mode=="field" and (world_id not in [&"emerald_forest",Dungeon.WORLD] or (not roster.is_empty() and roster.size()!=party_size)):
 		configured=false;return
 	world = Worlds.make(world_id)
 	if world == null:
@@ -53,7 +54,11 @@ func _init(config: Dictionary = {}) -> void:
 	var clearing: bool = world_id == &"clearing"
 	# (the clearing keeps the authority's original start points, so earlier authority evidence still applies)
 	var start: Vector2 = config.get("monster_start", Vector2.ZERO if clearing else world.monster_start)
-	sim = preload("res://simulation/field_sim.gd").new(kit,world,config.get("seed",7),[]) if mode=="field" else Hunt.new(species,kit,[],config.get("seed",7),start)
+	if mode=="field":
+		var field_rules:GDScript=preload("res://simulation/dungeon_sim.gd") if barrow() else preload("res://simulation/field_sim.gd")
+		sim = field_rules.new(kit,world,config.get("seed",7),[])
+	else:
+		sim = Hunt.new(species,kit,[],config.get("seed",7),start)
 	sim.scale_party(party_size if mode=="field" else roster.size())
 	for foe in sim.opponents():
 		foe.use_world_sweep = true
@@ -91,9 +96,13 @@ func join(profile_id: String, weapon_id: String = "") -> Dictionary:
 		# A different authority may still own that active scope. Only explicit operator recovery closes it.
 		if loaded.profile.active != "": return Protocol.reject("interrupted_hunt_requires_recovery")
 		if loaded.profile.hunts.has(hunt_id): return Protocol.reject("hunt_already_recorded")
-		if String(sim.monster.data.id) == "moss_golem" and loaded.profile.wins < 1: return Protocol.reject("rank_gate")
+		if barrow():
+			if preload("res://content/adventure_growth.gd").level(int(loaded.profile.adventure.xp)) < Dungeon.MIN_LEVEL: return Protocol.reject("level_gate")
+		elif String(sim.monster.data.id) == "moss_golem" and loaded.profile.wins < 1: return Protocol.reject("rank_gate")
 		progression = preload("res://network/hunt_progression.gd").new(progression_store,loaded.profile)
-		if not progression.begin(hunt_id,"bristleback" if mode=="field" else String(sim.monster.data.id),String(selected.id),false,"field" if mode=="field" else ""):
+		var begin_species:String = Dungeon.BOSS_SPECIES if barrow() else ("bristleback" if mode=="field" else String(sim.monster.data.id))
+		var begin_tier:String = Dungeon.BOSS_TIER if barrow() else ("field" if mode=="field" else "")
+		if not progression.begin(hunt_id,begin_species,String(selected.id),false,begin_tier):
 			retired_progression[profile_id] = {"adapter":progression,"tick":tick}
 			return Protocol.reject("progression_begin_failed")
 		selected = preload("res://simulation/progression_rules.gd").resolve(progression.profile,String(selected.id))
@@ -327,3 +336,8 @@ func _monster_snapshot(monster:RefCounted)->Dictionary:
 		"status_until":monster.status_until.duplicate(),"regrow_at":monster.regrow_at,
 			"broken":monster.broken.duplicate(),"part_taken":monster.part_taken.duplicate(),"state_until":monster.state_until,
 			"aware":monster.aware,"rage":monster.is_enraged(sim.tick)}
+
+## A party visit to Thornveil Barrow: the field session on the barrow world with its non-respawning DungeonSim.
+func barrow()->bool:
+	return mode=="field" and world_id==Dungeon.WORLD
+

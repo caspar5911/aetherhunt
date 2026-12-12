@@ -184,6 +184,7 @@ func _received(message:Dictionary)->void:
 			for node in enemy_views.values():node.queue_free()
 			hunter_views.clear();enemy_views.clear()
 			party_state=State.new();controller.sim=party_state;controller.world=party_state.world;controller.hunter=null;controller.reset_connection()
+			_warden_announced=false;_won_announced=false
 			_have_state=false
 			if hud!=null:hud.sim=null
 			status.text="Connected. Ready when you are."
@@ -191,9 +192,22 @@ func _received(message:Dictionary)->void:
 		"progress":_refresh_progress()
 		"left":_return_to_town()
 
+var _forest_world:=&""
+var _warden_announced:=false
+var _won_announced:=false
+
 func present_snapshot(state:Dictionary,actor:int,progress:Dictionary={})->bool:
 	if not party_state.apply_snapshot(state,actor,progress):return false
 	_age=0;_base_tick=party_state.tick;_have_state=true
+	controller.world=party_state.world
+	if _forest!=null and _forest_world!=party_state.world_id:
+		# (a different world: rebuild the scenery and creature views for it)
+		_forest.queue_free();_forest=preload("res://client/world/forest_view.gd").new(party_state.world);add_child(_forest)
+		camera.world=party_state.world
+		if controller.hunter!=null:_forest.set_observer(controller.hunter,camera)
+		for node in enemy_views.values():node.queue_free()
+		enemy_views.clear()
+	_forest_world=party_state.world_id
 	if _forest==null:
 		_forest=preload("res://client/world/forest_view.gd").new(party_state.world);add_child(_forest)
 		camera=preload("res://client/camera/hunt_camera.gd").new();camera.world=party_state.world;add_child(camera);camera.make_current()
@@ -244,7 +258,17 @@ func present_snapshot(state:Dictionary,actor:int,progress:Dictionary={})->bool:
 	_form.visible=not active;_field_panel.visible=active;_leave.visible=active
 	_ui.get_node("Backdrop").visible=not active
 	if touch!=null:touch.visible=active;touch.set_process_input(active)
-	if party_state.phase=="ended":status.text="Adventure ended. Committed experience and materials are kept. Leave to return to town."
+	if party_state.phase=="ended":
+		status.text="Barrow cleared! The Warden's rewards are saved. Leave to return to town." if party_state.result==&"won" else "Adventure ended. Committed experience and materials are kept. Leave to return to town."
+	# (the barrow's Warden appears once the chambers are clear: announce it to every member)
+	var warden:RefCounted=party_state.creatures.get(100) if party_state.world_id==&"thornveil_barrow" else null
+	if warden!=null and not _warden_announced and _fx!=null and controller.hunter!=null:
+		_warden_announced=true
+		_fx._banner(controller.hunter.position+Vector3(0,3.2,0),"The Warden awakens!",Color("ff9a6a"))
+		if controller.sound!=null:controller.sound.play("roar",0.0)
+	if party_state.result==&"won" and not _won_announced and _fx!=null and controller.hunter!=null:
+		_won_announced=true
+		_fx._banner(controller.hunter.position+Vector3(0,3.2,0),"Barrow cleared!",ThemeKit.GOLD)
 	var mine:Dictionary=party_state.members.get(actor,{})
 	ready_button.disabled=party_state.phase!="waiting" or mine.is_empty() or not mine.connected or mine.ready or _ready_pending
 	_refresh_roster();_refresh_progress();_resize()
@@ -288,7 +312,8 @@ func _refresh_roster()->void:
 	_roster.text="\n".join(rows);_field_roster.text=_roster.text
 
 func _refresh_progress()->void:
-	if client.profile_view.is_empty():_progress.text="Party field · development session";return
+	if client.profile_view.is_empty():
+		_progress.text=("Thornveil Barrow" if party_state.world_id==&"thornveil_barrow" else "Party field")+" · development session";return
 	var view:Dictionary=client.profile_view
 	if int(view.revision)==_last_progress_revision and client.progress_saving==_last_progress_saving:return
 	_last_progress_revision=int(view.revision)
