@@ -95,12 +95,20 @@ func step(inputs: Dictionary) -> Array:
 					aim = (a.aim as Vector2).normalized()
 			else:
 				actions.append(StringName(a))
+		var pressed := actions.duplicate() # (explicit presses this tick, before held auto-attack is added)
 		if bool(inp.get(&"attack_held", false)) and h.state == &"idle" and not actions.has(&"attack") \
 				and foe.reach_gap(h.pos) <= basic_reach(h.kit):
 			actions.append(&"attack")
 		if foe.world.in_camp(h.pos):
 			# (the camp is a safe zone both ways: no monster attack reaches in, and no hunter attacks from it)
 			actions = actions.filter(func(a): return a == &"dodge")
+			for a in pressed:
+				if a != &"dodge":
+					events.append({type = &"refused", hunter = hid, action = a, reason = &"camp"})
+			# (a skill buffered before stepping into camp must not fire there either; it reports why)
+			if h.queued != &"" and h.queued != &"attack":
+				h._drop_queued_skill(&"camp", events)
+			h.queued = &""
 		if actions.has(&"ultimate"):
 			var leap := float(h.kit.ultimate.leap_max)
 			if has_ultimate_aim:

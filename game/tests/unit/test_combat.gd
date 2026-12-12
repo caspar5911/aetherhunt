@@ -471,3 +471,21 @@ func test_bulwark_slam_and_aether() -> void:
 		if interrupted:
 			break
 	check(wound_up and interrupted, "a slam during the monster's wind-up interrupts it")
+
+
+func test_a_buffered_skill_never_fires_inside_camp() -> void:
+	var hunt := HuntSim.new(Bristleback.DATA, SnS.DATA, [1], 3, Vector2(0, -6))
+	hunt.monster.paused = true
+	var world = hunt.monster.world
+	world.open = true
+	world.camp = Vector2(0, 30)
+	world.camp_radius = 6.0
+	var events: Array = []
+	events.append_array(hunt.step({1: {pos = Vector2(0, -3), facing = Vector2.UP, actions = [{action = &"attack"}]}}))
+	events.append_array(hunt.step({1: {pos = Vector2(0, -3), facing = Vector2.UP, actions = [{action = &"skill_1"}]}}))
+	check_eq(hunt.hunters[1].queued, &"skill_1", "the skill is buffered during the swing")
+	for k in 120: # (the hunter steps into camp before the swing ends)
+		events.append_array(hunt.step({1: {pos = Vector2(0, 30), facing = Vector2.UP}}))
+	check(events.filter(func(e): return e.type == &"move_started" and e.move != &"chain").is_empty(), "no skill fires inside camp")
+	check_eq(events.filter(func(e): return e.type == &"refused" and e.action == &"skill_1" and e.reason == &"camp").size(), 1,
+		"the dropped skill reports a camp refusal")
