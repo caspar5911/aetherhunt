@@ -1,6 +1,14 @@
-# Development authority protocol v5
+# Development authority protocol v6
 
-Current content compatibility: `combat-2+progression-4-field+gear-1`. It incorporates the progression content version so incompatible profile/view schemas are refused before actor or active-scope admission. The real two/four-process fixture includes a rejected prior-build handshake. Field combat is not yet exposed by this single-boss network protocol; no client XP/defeat/preparation mutation packet is accepted.
+Current content compatibility: `combat-2+progression-4-field+gear-1`. It incorporates the progression content version so incompatible profile/view schemas are refused before actor or active-scope admission. Protocol6 adds the party-field snapshot below; matched client/server builds are required. No client XP/defeat/preparation mutation packet is accepted.
+
+## Party-field component
+
+The loopback development server accepts `--field --party-size=1..4`. Field combat waits for that many admitted profiles, then locks new membership. This is a development assembly gate, not the final ready/loadout lobby. Reconnect reservation and rendered party clients remain pending. The boss fixtures below retain their existing behavior.
+
+A field snapshot contains the existing base fields plus exactly `mode:"field",phase,world_id:"emerald_forest",combat_tick,creatures,targets`. Phase is waiting/active/ended; tick is the authority clock, combat_tick is the shared simulation clock which stays0 while waiting. Six creature records contain `spawn,generation,respawn_at,monster`; respawn_at is a combat-clock deadline, or-1 while alive. Species must match the fixed spawn catalogue. `targets` maps each actor ID string to its own nearest living spawn ID, or0 if none live. Unknown/duplicate/spoofed identities, invalid clocks, excess effects or a serialized message over32KiB are refused. Inputs remain bounded intents; movement/Blink/leap landing resolve against all living bodies and scenery on the server. Each admitted owner observes the same canonical defeat through its separate trusted progression adapter.
+
+`python3 tools/test_network.py --godot /path/to/godot --field-only` runs two and four real clients that walk out of camp and attack until a creature is defeated, then compares three canonical snapshots on every peer. Actor1 removal and old-client/fifth-client rejection are covered. Default network checks run both boss and field cases. Field reconnect is explicitly reported false/pending; localhost acknowledgments do not establish impaired-network acceptance.
 
 Start the combat-only fixture authority with `godot --headless --path game --script res://network/authority_server.gd -- 0 --fixtures`. It binds IPv4 loopback and prints the selected port. `--trace` prints each outgoing snapshot for tests. Without `--fixtures`, startup requires the trusted progression service environment and a hunt scope described in [the progression contract](../services/progression/CONTRACT.md). Run the two- and four-client transport proof with `python3 tools/test_network.py --godot /path/to/godot`. Results default to `build/verification/network.json`.
 
@@ -9,7 +17,7 @@ Start the combat-only fixture authority with `godot --headless --path game --scr
 Each text WebSocket message contains one JSON object. Client messages are limited to 1,024 UTF-8 bytes. The first message supplies both version strings and a development ticket.
 
 ```json
-{"type":"join","version":"5","content":"combat-2+progression-4-field+gear-1","weapon_id":"sword_and_shield","ticket":"loopback-test-0"}
+{"type":"join","version":"6","content":"combat-2+progression-4-field+gear-1","weapon_id":"sword_and_shield","ticket":"loopback-test-0"}
 ```
 
 Only with explicit `--fixtures`, the server maps tickets `loopback-test-0` through `loopback-test-4` to five distinct ephemeral test profiles. Each successful admission consumes its ticket; `loopback-test-0-reconnect` is a separate reconnect fixture. The fifth profile tests four-member capacity. These public fixtures authenticate no real account and have no persistent economy. Otherwise the authority redeems hashed, single-use, scope-bound expiring tickets through the authenticated loopback trusted service. A client cannot claim an owner. At most one connection can own each profile. Successful fixture admission returns `{"type":"joined","ok":true,"actor_id":1}`. Online admission additionally includes `progress:view`; later committed changes emit `{type:"progress",view}` only to that owner. Both are strictly validated by the client. The view schema is in the progression contract. Closing a connection removes its hunter and inputs. A new connection gets a new actor and starts its sequence at one; reserved hunt restoration is a later task. Unjoined sockets expire after five seconds.
