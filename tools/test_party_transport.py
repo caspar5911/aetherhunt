@@ -24,7 +24,7 @@ def summary(samples):
         p95_ms=samples[math.ceil(len(samples)*.95)-1] if samples else None,
         max_ms=max(samples) if samples else None,stalls_over_250_ms=sum(x>250 for x in samples))
 
-def action_processing(sent,applied):
+def action_processing(sent,applied,resolved=(),last_tick=None):
     """Authority-applied original actions: wall time from the native sender to the real
     Session.step that applied them, exact aim, exactly-once application and the authored outcome."""
     by_seq={}
@@ -32,7 +32,8 @@ def action_processing(sent,applied):
     for entry in applied:
         if entry["seq"] in by_seq:duplicates+=1
         by_seq[entry["seq"]]=entry
-    latencies=[];missing=0;wrong=0;no_outcome=0;outcomes={};silent={};silent_at=[]
+    resolved_by_seq={r["seq"]:r for r in resolved}
+    latencies=[];missing=0;wrong=0;no_outcome=0;outcomes={};silent={};silent_at=[];buffered={};pending_at_end=0
     for entry in sent:
         done=by_seq.get(entry["seq"])
         if done is None:missing+=1;continue
@@ -41,10 +42,19 @@ def action_processing(sent,applied):
             no_outcome+=1;silent[entry["action"]]=silent.get(entry["action"],0)+1
             silent_at.append(dict(index=len(latencies),of=len(sent),seq=entry["seq"],action=entry["action"],detail=done.get("detail")))
         for outcome in done["outcome"]:outcomes[outcome]=outcomes.get(outcome,0)+1
+        if done["outcome"]==["queued"] and done["action"]!="attack":
+            # A buffered skill is only accounted for once it later plays or reports a refusal.
+            later=resolved_by_seq.get(entry["seq"])
+            if later is not None:buffered[later["outcome"]]=buffered.get(later["outcome"],0)+1
+            elif last_tick is not None and done.get("tick",0)+60>last_tick:pending_at_end+=1
+            else:
+                no_outcome+=1;silent[entry["action"]]=silent.get(entry["action"],0)+1
+                silent_at.append(dict(index=len(latencies),of=len(sent),seq=entry["seq"],action=entry["action"],detail="buffered, never resolved"))
         latencies.append((done["at"]-entry["at"])*1000)
     result=summary(latencies)
     result.update(sent=len(sent),applied=len(by_seq),missing=missing,duplicated=duplicates,wrong_action_or_aim=wrong,
-        without_outcome=no_outcome,silent_actions=silent,silent_at=silent_at,outcomes=outcomes)
+        without_outcome=no_outcome,silent_actions=silent,silent_at=silent_at,outcomes=outcomes,
+        buffered_resolution=buffered,buffered_pending_at_end=pending_at_end)
     return result
 
 def measure(project,duration,negative=False,dtls=False):
@@ -113,8 +123,11 @@ def measure(project,duration,negative=False,dtls=False):
             if bridge:read(bridge[1])
             if dtls and not negative:
                 applied=[json.loads(x[7:]) for x in authority_log.splitlines() if x.startswith("ACTION ")]
+                resolved=[json.loads(x[9:]) for x in authority_log.splitlines() if x.startswith("RESOLVED ")]
+                steps=[int(x.split()[1]) for x in authority_log.splitlines() if x.startswith("STEP ")]
                 for result in results:result["actions_processed"]=action_processing(result.pop("sent_actions"),
-                    [a for a in applied if a["actor"]==result["actor_id"]])
+                    [a for a in applied if a["actor"]==result["actor_id"]],
+                    [r for r in resolved if r["actor"]==result["actor_id"]],max(steps) if steps else None)
             if negative:
                 if not all(r["identity_refused"] and r["tls_failure_logged"] and r["sent"]==0 and r["exit_code"]==0 for r in results):
                     raise AssertionError("Wrong TLS hostname was not refused before input: "+str(results))
