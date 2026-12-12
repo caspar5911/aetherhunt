@@ -11,7 +11,7 @@ permissions:
 jobs:
   headless:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25 # (the full gate took 13-15 min before the party barrow stage was added)
     env:
       GODOT_VERSION: 4.7.2-stable
     steps:
