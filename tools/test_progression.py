@@ -71,6 +71,7 @@ def run(exe,rendered=False):
             godot(exe,"res://tests/field_progression_authority.gd",env=env)
             assert json.loads(field_ack_proof.read_text()) == {"dropped":True,"durable_xp_before_ack":20}
             print("Lost field ACK: durable20XP confirmed before ACK; ordered retry committed five defeats once")
+            godot(exe,"res://tests/field_progression_authority.gd","--party",env=env)
             godot(exe,"res://tests/field_progression_authority.gd","--interrupt",env=env)
             godot(exe,"res://network/recover_interrupted_hunt.gd","fixture-field","field-interrupted","--confirm-authority-stopped",env=env)
             godot(exe,"res://tests/field_progression_authority.gd","--verify",env=env)

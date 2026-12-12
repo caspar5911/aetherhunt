@@ -9,6 +9,10 @@ func check(ok:bool,label:String)->void:
 	if not ok:failed+=1;printerr("FAIL "+label)
 func _initialize()->void:
 	var store:=Store.new()
+	if OS.get_cmdline_user_args().has("--party"):
+		party_run(store)
+		quit(0 if failed==0 else 1)
+		return
 	var loaded:Dictionary=store.load_owner("fixture-field")
 	check(loaded.ok,"trusted field profile loads")
 	if not loaded.ok:quit(1);return
@@ -45,3 +49,35 @@ func _initialize()->void:
 		check(result.ok,"trusted authority validates and commits specialization")
 	print("Trusted field progression: %d failed" % failed)
 	quit(0 if failed==0 else 1)
+
+func party_run(store:RefCounted)->void:
+	var session:=preload("res://network/authority_session.gd").new({mode="field",party_size=2,world_id="emerald_forest",progression_store=store,hunt_id="party-field-proof"})
+	check(session.configured,"trusted party field configures")
+	check(session.join("fixture-party-a","sword_and_shield").ok,"first trusted owner admitted")
+	check(session.join("fixture-party-b","aether_staff").ok,"second trusted owner admitted")
+	if session.members.size()!=2:return
+	check(not session.join("fixture-party-late").ok,"late join refused before profile admission")
+	var late:Dictionary=store.load_owner("fixture-party-late")
+	check(late.ok and late.profile.revision==0 and late.profile.active=="","late rejection never creates an active profile")
+	var defeated:=false
+	for frame in 1200:
+		for id in session.members:
+			var hunter:RefCounted=session.sim.hunters[id]
+			var foe:RefCounted=session.sim.target_for(hunter)
+			var gap:float=foe.reach_gap(hunter.pos)
+			var toward:Vector2=foe.pos-hunter.pos
+			var move:Vector2=toward.normalized() if gap>1.4 else Vector2.ZERO
+			var accepted:Dictionary=session.submit(id,{seq=frame+1,move=preload("res://network/protocol.gd").pair(move),aim=[0,0],guard=false,attack_held=gap<2.0,action=""})
+			check(accepted.ok,"authority accepts bounded movement/attack intent")
+		var events:Array=session.step()
+		if events.any(func(e):return e.type==&"field_kill"):
+			defeated=true;break
+	check(defeated,"party movement and combat defeat a real creature")
+	for owner in ["fixture-party-a","fixture-party-b"]:
+		var saved:Dictionary=store.load_owner(owner)
+		check(saved.ok and saved.profile.adventure.xp==20 and saved.profile.wins==0,"each owner gets exactly one real field defeat without boss inflation")
+	for id in session.members.keys():session.disconnect_actor(id)
+	for owner in ["fixture-party-a","fixture-party-b"]:
+		var saved:Dictionary=store.load_owner(owner)
+		check(saved.ok and saved.profile.active=="" and saved.profile.adventure.xp==20,"disconnect closes each owner scope and keeps earned experience")
+	print("Trusted party field: %d failed" % failed)
