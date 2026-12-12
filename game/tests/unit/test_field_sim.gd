@@ -93,3 +93,40 @@ func test_unselected_creature_attacks_and_camp_stays_safe() -> void:
 	var hp:float=sim.hunters[1].hp
 	for tick in 60:sim.step({1:{pos=sim.camp}})
 	check_near(sim.hunters[1].hp,hp,0.001,"camp protects from field attacks")
+
+func test_final_faint_and_lingering_multi_kill_settle_before_close() -> void:
+	var sim:=make_field("aether_staff")
+	if sim==null:return
+	var path:="/tmp/aetherhunt-field-terminal-"+Crypto.new().generate_random_bytes(8).hex_encode()+".json"
+	var store:=preload("res://network/local_progression_store.gd").new(path)
+	var adapter:=preload("res://network/hunt_progression.gd").new(store,preload("res://simulation/progression_rules.gd").fresh("terminal-proof"))
+	check(adapter.begin("visit","bristleback","aether_staff",false,"field"),"terminal fixture begins a real saved field")
+	sim.faints=2
+	sim.hunters[1].state=&"downed"
+	sim.hunters[1].downed_until=1
+	for id in [1,2]:
+		sim.creatures[id].hp=1
+		sim.creatures[id].pos=Vector2(float(id)-1.5,18)
+		sim.creatures[id].paused=true
+	var strike:Dictionary={hunter=1,family=&"field",move=&"frost_field",shape=Geo.circle(Vector2(0,18),5),damage=10.0,stagger=0.0,cast="",definition={facing=Vector2.UP,duration_ticks=60,interval_ticks=10}}
+	var scheduled:=[]
+	sim._schedule(strike,sim.hunters[1],scheduled)
+	for event in sim.step({1:{pos=sim.camp}}):adapter.observe(event,sim.tick)
+	check_eq(sim.result,&"failed","the final faint really ends the field")
+	check(adapter.pending.is_empty() and adapter.retry(),"all defeat receipts drain before the scope closes")
+	check_eq(adapter.profile.adventure.xp,40,"both simultaneous defeats keep their earned experience")
+	check_eq(adapter.profile.active,"","the saved field closes without stranding a reward")
+	for suffix in ["",".bak",".tmp"]:
+		if FileAccess.file_exists(path+suffix):DirAccess.remove_absolute(path+suffix)
+
+func test_ordinary_attack_geometry_matches_its_scaled_warning() -> void:
+	var monster:=preload("res://simulation/monster_sim.gd").new(Registry.monster("bristleback","field"),7)
+	monster.aware=true;monster.state=&"active";monster.state_until=100
+	monster.attack=&"charge";monster.attack_data=monster.data.attacks.charge
+	monster.facing=Vector2.DOWN
+	var hunter:Dictionary={id=1,pos=Vector2(1.5,2),radius=.45,alive=true}
+	check(not Geo.touches(monster.attack_shape(),hunter.pos,hunter.radius),"fixture stands outside the displayed ordinary charge")
+	var events:Array=monster.step(1,[hunter])
+	check(not events.any(func(e):return e.type==&"monster_hits"),"ordinary charge cannot use an invisible boss-sized contact circle")
+	monster.pos=Vector2.ZERO;monster.attack=&"tusk_sweep"
+	check((monster.attack_shape().centre as Vector2).distance_to(Vector2(0,1.1))<.001,"ordinary sector origin scales with the rest of its shape")

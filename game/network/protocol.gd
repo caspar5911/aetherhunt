@@ -1,7 +1,7 @@
 extends RefCounted
 
 const VERSION := "5"
-const CONTENT_VERSION := "combat-2+progression-3+gear-1"
+const CONTENT_VERSION := "combat-2+"+preload("res://content/progression_content.gd").VERSION+"+gear-1"
 const MAX_BYTES := 1024
 const ACTIONS := ["","attack","skill_1","skill_2","dodge","ultimate"]
 

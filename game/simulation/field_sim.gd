@@ -63,12 +63,12 @@ func step(inputs:Dictionary) -> Array:
 			surge_states.erase(id)
 	choose_target(inputs.get(1,{}).get("pos",hunters[1].pos))
 	var events:Array=super.step(inputs)
-	var kills:=[]
+	var routed:=[]
 	for event in events:
+		routed.append(event)
 		if event.type==&"monster_dead" and not dead_until.has(event.spawn):
 			dead_until[event.spawn]=tick+Field.RESPAWN_TICKS
 			var kill:Dictionary=event.duplicate()
 			kill.type=&"field_kill"
-			kills.append(kill)
-	events.append_array(kills)
-	return events
+			routed.append(kill) # Settle each defeat before any same-tick terminal hunt_over closes its scope.
+	return routed

@@ -23,6 +23,7 @@ static func apply(base: Dictionary) -> Dictionary:
 	out.name={bristleback="Bristleling",bogfrog="Brookfrog",sporeling="Moss Sprout"}[String(base.id)]
 	out.tier="field"
 	out.visual_scale=SCALE
+	out.geometry_scale=SCALE
 	out.hp=100.0
 	out.body_radius=float(base.body_radius)*SCALE
 	out.stagger_threshold=maxf(25.0,float(base.stagger_threshold)*0.25)

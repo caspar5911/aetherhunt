@@ -72,6 +72,15 @@ def run(exe, directory, size):
         port = wait_for(lambda: next((s.split()[1] for s in server.lines()
                                       if s.startswith("READY ")), None), "server startup")
 
+        legacy = launch("legacy", "res://tests/network_compatibility.gd", port)
+        def legacy_refused():
+            if "LEGACY_REJECTED" in legacy.lines():
+                return True
+            if legacy.proc.poll() is not None:
+                raise AssertionError("legacy client was not rejected before admission: " + "\n".join(legacy.lines()))
+            return False
+        wait_for(legacy_refused, "legacy content rejection")
+
         def connect(label, slot):
             ticket = f"loopback-test-{slot}" + ("-reconnect" if label == "replacement" else "")
             return launch(label, "res://tests/network_peer.gd", port, ticket,
@@ -116,7 +125,7 @@ def run(exe, directory, size):
                    if line.startswith("LATENCY_US ")]
         return dict(clients=size, shared_ticks=ticks, ack_samples=len(samples),
                     median_ack_ms=statistics.median(samples)/1000,
-                    max_ack_ms=max(samples)/1000, reconnect=True, rejected_fifth=size == 4)
+                    max_ack_ms=max(samples)/1000, reconnect=True, rejected_fifth=size == 4, legacy_rejected=True)
     finally:
         for peer in reversed(children):
             peer.stop()
