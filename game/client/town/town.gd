@@ -45,6 +45,9 @@ var _banner: Label
 var _menu_button: Button
 var _field_button:Button
 var _party_button:Button
+var _dungeon_button:Button
+const Dungeon:=preload("res://content/dungeon_content.gd")
+const Growth:=preload("res://content/adventure_growth.gd")
 
 
 func _ready() -> void:
@@ -168,6 +171,10 @@ func _build_ui() -> void:
 	_party_button=Button.new();_party_button.name="PartyButton";_party_button.text="Party"
 	_party_button.theme=theme;_party_button.custom_minimum_size=Vector2(144,56)
 	_party_button.pressed.connect(start_party);_ui.add_child(_party_button)
+	_dungeon_button=Button.new();_dungeon_button.name="BarrowButton"
+	_dungeon_button.theme=theme;_dungeon_button.custom_minimum_size=Vector2(220,56)
+	_dungeon_button.pressed.connect(start_dungeon);_ui.add_child(_dungeon_button)
+	_refresh_dungeon_button()
 	talk_button = Button.new()
 	talk_button.name = "TalkButton"
 	talk_button.theme = theme
@@ -195,15 +202,41 @@ func _place_ui() -> void:
 	talk_button.size = Vector2(d * 1.5, d * 0.7)
 	talk_button.position = safe.end - talk_button.size - Vector2(d * 0.25, d * 0.3)
 	_menu_button.position = safe.position + Vector2(16, 16)
-	_field_button.position=Vector2(safe.end.x-236,safe.position.y+16)
-	_party_button.position=Vector2(safe.end.x-392,safe.position.y+16)
-	touch.excluded_rects.assign([Rect2(talk_button.position, talk_button.size), Rect2(_menu_button.position, _menu_button.size),Rect2(_field_button.position,_field_button.size),Rect2(_party_button.position,_party_button.size)])
+	# (right-aligned by real width: themed text can be wider than the minimum size)
+	for button in [_field_button,_dungeon_button,_party_button]:button.size=button.get_combined_minimum_size()
+	_field_button.position=Vector2(safe.end.x-_field_button.size.x-16,safe.position.y+16)
+	_party_button.position=Vector2(_field_button.position.x-_party_button.size.x-12,safe.position.y+16)
+	_dungeon_button.position=Vector2(safe.end.x-_dungeon_button.size.x-16,_field_button.position.y+_field_button.size.y+8)
+	touch.excluded_rects.assign([Rect2(talk_button.position, talk_button.size), Rect2(_menu_button.position, _menu_button.size),Rect2(_field_button.position,_field_button.size),Rect2(_party_button.position,_party_button.size),Rect2(_dungeon_button.position,_dungeon_button.size)])
 
 func start_party()->void:
 	if is_queued_for_deletion() or overlay!=null:return
 	var party:Node=load("res://client/party/party_screen.gd").new();party.name="PartySession"
 	party.return_profile_path=profile_path;party.weapon_id=weapon_id
 	var parent:=get_parent();Controls.release_all();queue_free();parent.add_child.call_deferred(party)
+
+## The barrow opens at adventurer level Dungeon.MIN_LEVEL; below it the button says what to reach.
+func dungeon_unlocked()->bool:
+	return not profile.is_empty() and Growth.level(int(profile.get("adventure",{}).get("xp",0)))>=Dungeon.MIN_LEVEL
+
+func _refresh_dungeon_button()->void:
+	if _dungeon_button==null:return
+	var open:=dungeon_unlocked()
+	_dungeon_button.text=Dungeon.NAME if open else "Barrow · reach Lv %d" % Dungeon.MIN_LEVEL
+	_dungeon_button.disabled=not open
+	_dungeon_button.theme_type_variation="PrimaryButton" if open else ""
+
+func start_dungeon()->void:
+	if is_queued_for_deletion() or overlay!=null:return
+	_load_profile()
+	if not dungeon_unlocked() or profile.active!="":
+		_refresh_dungeon_button()
+		if not profile.is_empty() and profile.active!="":open_overlay("loadout")
+		return
+	var dungeon:Node=load("res://client/field/dungeon_scene.tscn").instantiate()
+	dungeon.weapon_id=weapon_id;dungeon.progress_path=profile_path
+	var parent:=get_parent()
+	Controls.release_all();queue_free();parent.add_child.call_deferred(dungeon)
 
 func start_fields()->void:
 	if is_queued_for_deletion() or overlay!=null:return
@@ -265,6 +298,7 @@ func open_overlay(page: String, focus_upgrades: bool = false) -> void:
 	_menu_button.hide()
 	_field_button.hide()
 	_party_button.hide()
+	_dungeon_button.hide()
 	hunter.set_physics_process(false)
 	var launcher: Control = load("res://client/launcher.tscn").instantiate()
 	launcher.profile_path = profile_path
@@ -302,6 +336,8 @@ func close_overlay() -> void:
 	_menu_button.show()
 	_field_button.show()
 	_party_button.show()
+	_dungeon_button.show()
+	_refresh_dungeon_button()
 	hunter.set_physics_process(true)
 	_near = {}
 	_refresh_alerts()

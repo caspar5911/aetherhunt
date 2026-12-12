@@ -7,6 +7,7 @@ const Quests := preload("res://content/quests.gd")
 const Protocol := preload("res://network/protocol.gd")
 const Growth := preload("res://content/adventure_growth.gd")
 const Field := preload("res://content/field_content.gd")
+const Dungeon := preload("res://content/dungeon_content.gd")
 const SCHEMA := 4
 
 static func fresh(owner: String) -> Dictionary:
@@ -98,8 +99,11 @@ static func valid(p: Variant) -> bool:
 		for node in h.nodes:
 			if h.tier=="field":
 				if not String(node).is_valid_int() or Field.spawn(int(node)).is_empty() or not Protocol.integer(h.nodes[node],1):return false
+			elif h.tier=="dungeon":
+				if not String(node).is_valid_int() or not _dungeon_ordinary(int(node)) or not Protocol.integer(h.nodes[node],1) or int(h.nodes[node])!=1:return false
 			elif node not in ["camp-herb","clearing-ore"] or not h.nodes[node] is bool: return false
 		if h.tier=="field" and (not h.parts.is_empty() or h.trial!="" or h.species!="bristleback" or h.carved):return false
+		if h.tier=="dungeon" and (h.trial!="" or h.species!=Dungeon.BOSS_SPECIES):return false
 	if p.active != "" and (not p.hunts.has(p.active) or p.hunts[p.active].result != ""): return false
 	for id in p.ledger:
 		var entry: Variant = p.ledger[id]
@@ -175,8 +179,12 @@ static func _mutate(p: Dictionary, op: String, type: String, d: Dictionary, rewa
 		elif not d[key] is String or d[key].length() > 100: return fail("schema")
 	if type == "begin":
 		if p.active != "" or p.hunts.has(d.hunt) or d.hunt.is_empty() or d.monster.is_empty() or d.species not in Content.SPECIES or Registry.weapon(d.weapon).is_empty(): return fail("invalid_hunt")
-		if d.species == "moss_golem" and p.wins < 1: return fail("rank_gate")
-		if p.wins < int(Content.RANK_GATES.get(d.species,0)): return fail("rank_gate")
+		if d.tier=="dungeon":
+			# (the barrow is gated by adventurer level, not boss wins)
+			if d.species!=Dungeon.BOSS_SPECIES or d.trial!="":return fail("invalid_dungeon")
+			if Growth.level(int(p.adventure.xp))<Dungeon.MIN_LEVEL:return fail("level_gate")
+		elif d.species == "moss_golem" and p.wins < 1: return fail("rank_gate")
+		if d.tier!="dungeon" and p.wins < int(Content.RANK_GATES.get(d.species,0)): return fail("rank_gate")
 		if Registry.monster(d.species, d.tier).is_empty(): return fail("unknown_tier")
 		if p.wins < int(Registry.TIER_GATES.get(d.tier, 0)): return fail("rank_gate")
 		if not d.trial.is_empty() and not Trials.MODIFIERS.has(d.trial): return fail("unknown_trial")
@@ -187,8 +195,9 @@ static func _mutate(p: Dictionary, op: String, type: String, d: Dictionary, rewa
 	elif type=="field_kill":
 		if not p.hunts.has(d.hunt) or p.active!=d.hunt:return fail("unknown_field")
 		var h:Dictionary=p.hunts[d.hunt]
-		var spawn:=Field.spawn(int(d.spawn))
-		if h.tier!="field" or h.result!="" or spawn.is_empty() or spawn.species!=d.species:return fail("invalid_field_kill")
+		var spawn:=Field.spawn(int(d.spawn)) if h.tier=="field" else (Dungeon.spawn(int(d.spawn)) if h.tier=="dungeon" and _dungeon_ordinary(int(d.spawn)) else {})
+		if h.tier not in ["field","dungeon"] or h.result!="" or spawn.is_empty() or spawn.species!=d.species:return fail("invalid_field_kill")
+		if h.tier=="dungeon" and int(d.generation)!=1:return fail("invalid_generation")
 		if op!="%s:%s:kill:%d:%d" % [p.owner,d.hunt,int(d.spawn),int(d.generation)]:return fail("invalid_kill_identity")
 		var key:=str(int(d.spawn))
 		if int(d.generation)!=int(h.nodes.get(key,0))+1:return fail("invalid_generation")
@@ -206,6 +215,7 @@ static func _mutate(p: Dictionary, op: String, type: String, d: Dictionary, rewa
 			p.active=""
 			return {"ok":true}
 		if type != "carve" and (p.active != d.hunt or h.result != ""): return fail("hunt_closed")
+		if h.tier=="dungeon" and type=="gather":return fail("node_unavailable") # (dungeon nodes record spawn defeats)
 		if type in ["part","carve"] and h.monster != d.monster: return fail("monster_mismatch")
 		if type == "part":
 			if h.parts.has(d.part): return fail("part_already_claimed")
@@ -240,6 +250,10 @@ static func _mutate(p: Dictionary, op: String, type: String, d: Dictionary, rewa
 					# (an Alpha hunt is longer and harder: it pays double commons and a guaranteed rare)
 					_grant(p,reward,species+"_common",3)
 					_grant(p,reward,species+"_rare",1)
+				if h.get("tier","") == "dungeon":
+					# (clearing the barrow: a guaranteed rare and the dungeon experience bonus)
+					_grant(p,reward,species+"_rare",1)
+					p.adventure.xp=mini(Growth.MAX_XP,int(p.adventure.xp)+Dungeon.CLEAR_XP)
 				if h.get("tier","") == "elder":
 					# (an Elder hunt is the long grind: triple commons and two rares)
 					_grant(p,reward,species+"_common",6)
@@ -356,3 +370,6 @@ static func resolve(p: Dictionary, weapon: String) -> Dictionary:
 		kit.cleave.recovery += 0.2
 	Growth.apply(kit,p.adventure,weapon)
 	return kit
+
+static func _dungeon_ordinary(spawn:int) -> bool:
+	return spawn!=Dungeon.BOSS_SPAWN and not Dungeon.spawn(spawn).is_empty()

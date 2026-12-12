@@ -10,8 +10,14 @@ func _create_controller() -> HuntController:
 
 func _roaming_enabled() -> bool:return false
 
-func _ready() -> void:
+## Which ground this adventure runs on (the dungeon scene overrides it).
+func _configure() -> void:
 	tier_id="field";species_id="bristleback";trial_id="";world_id="emerald_forest"
+
+func _scene_path() -> String:return "res://client/field/field_scene.tscn"
+
+func _ready() -> void:
+	_configure()
 	super._ready()
 	if not is_instance_valid(controller):return
 	enemy_views[1]=monster_view
@@ -115,7 +121,7 @@ func _process(delta:float)->void:
 
 func restart()->void:
 	if not _prepare_departure():return
-	var fresh:Node3D=load("res://client/field/field_scene.tscn").instantiate()
+	var fresh:Node3D=load(_scene_path()).instantiate()
 	fresh.weapon_id=weapon_id;fresh.progress_path=progress_path;fresh.seed_value=seed_value
 	var parent:=get_parent()
 	Controls.release_all();queue_free();parent.add_child.call_deferred(fresh)
