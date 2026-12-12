@@ -25,6 +25,7 @@ var state_until := 0
 var move: Dictionary = {} # (the move in progress: its data plus &"name")
 var chain_step := 0
 var chain_last := -1000
+const SKILL_BUFFER := 0.8 # (seconds a skill tapped during another move waits to play)
 var queued := &""
 var queued_at := -10000 # (when the queued press was made; it expires after kit.chain_buffer)
 var guarding := false
@@ -105,7 +106,13 @@ func step(tick: int, actions: Array, guard_held: bool) -> Array:
 	cleave_cd.tick(TICK)
 	charge_cd.tick(TICK)
 	# (a buffered press can never linger: it expires, so no forgotten swing fires much later)
-	if queued != &"" and tick - queued_at > ticks(float(kit.get("chain_buffer", 0.5))):
+	# (a buffered skill waits a little longer than a mashed swing, and says so if it never got to play)
+	var buffer: float = float(kit.get("chain_buffer", 0.5))
+	if queued != &"attack":
+		buffer = maxf(buffer, SKILL_BUFFER)
+	if queued != &"" and tick - queued_at > ticks(buffer):
+		if queued != &"attack":
+			events.append({type = &"refused", hunter = id, action = queued, reason = &"busy"})
 		queued = &""
 	if state == &"downed":
 		return events
@@ -133,6 +140,9 @@ func step(tick: int, actions: Array, guard_held: bool) -> Array:
 				queued_at = tick
 			elif a == &"attack" and state == &"windup" and move.get(&"name", &"") == &"chain":
 				queued = a # (mashed during the wind-up: also queues the next swing, never dropped)
+				queued_at = tick
+			elif a != &"attack" and state in [&"windup", &"recover", &"dash", &"flinch"]:
+				queued = a # (a skill tapped during another move plays next instead of vanishing; it still expires)
 				queued_at = tick
 	# advance the move in progress
 	if tick >= state_until:

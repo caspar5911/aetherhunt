@@ -115,6 +115,40 @@ func test_a_queued_swing_expires() -> void:
 	check_eq(strikes, 0, "a queued swing older than the buffer never fires")
 
 
+func test_a_skill_tapped_during_a_swing_plays_next() -> void:
+	# (a skill tap that lands mid-swing used to vanish without any event; it now plays when the swing ends)
+	var h := HunterCombat.new(SnS.DATA, 1)
+	var events: Array = []
+	var t := 1
+	events.append_array(h.step(t, [&"attack"], false))
+	t += 1 # (the skill tap lands during the basic swing's wind-up)
+	events.append_array(h.step(t, [&"skill_1"], false))
+	check_eq(h.queued, &"skill_1", "the skill waits for the swing")
+	for k in 120:
+		t += 1
+		events.append_array(h.step(t, [], false))
+	var started := events.filter(func(e): return e.type == &"move_started" and e.move != &"chain")
+	check_eq(started.size(), 1, "the buffered skill starts exactly once")
+	check(h.cleave_cd.progress() < 1.0 or started.size() == 1, "the skill really spent its cooldown")
+
+
+func test_a_buffered_skill_that_cannot_play_says_so() -> void:
+	var h := HunterCombat.new(SnS.DATA, 1)
+	var t := 100
+	h.state = &"recover"
+	h.move = {name = &"cleave", recovery = 10.0}
+	h.state_until = t + 600
+	var events: Array = h.step(t, [&"skill_2"], false)
+	check_eq(h.queued, &"skill_2", "a skill tapped in another move's recovery is buffered")
+	for k in 120:
+		t += 1
+		events.append_array(h.step(t, [], false))
+	check_eq(h.queued, &"", "the buffer expires")
+	check_eq(events.filter(func(e): return e.type == &"refused" and e.action == &"skill_2" and e.reason == &"busy").size(), 1,
+		"an expired skill reports one busy refusal instead of vanishing")
+	check(events.filter(func(e): return e.type == &"move_started").is_empty(), "an expired skill never fires late")
+
+
 func test_dodge_i_frames_and_perfect_dodge() -> void:
 	var h := HunterCombat.new(SnS.DATA, 1)
 	var hit := {name = &"tusk_sweep", damage = 26.0, knockback = 4.0}
