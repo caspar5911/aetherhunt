@@ -13,6 +13,7 @@ device checks prove them. Design details: docs/GDD.md (section 12 lists scope pe
 | RPG-05 | Party dungeon and boss loop | Bounded dungeon with party objective and boss, trusted outcomes and town return using RPG-04 | After party bridge |
 | RPG-06 | Field snapshot state hardening | Reject unsupported creature states while accepting all legitimate simulation states | ✅ Enum/HP consistency regressions, corrected complete CI and verified0.37.0-rpg2 preview |
 | RPG-07 | Silent transport recovery | Live blackhole reserves within7s, same trusted owner resumes, stale socket cannot control/suspend rebound actor, expiry closes scope | ✅ Real proxy RED→GREEN, corrected complete CI and verified0.37.0-rpg2 delivery |
+| RPG-08 | Integrated protected party transport | Verified DTLS/native controls/current payload, exact action recovery/aim, trusted lifecycle/rewards and measured real action processing≤150ms p95 at100ms/2% loss | In progress: ordered journal and verified DTLS link pass153units plus four-kit/real-peer identity, bounds and unreliable-fragment checks; actual native/trusted integration, RTT/action acceptance and delivery pending |
 
 ## Current takeover priorities (2026-12-11)
 
