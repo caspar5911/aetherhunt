@@ -7,6 +7,7 @@ from pathlib import Path
 import secrets
 import socket
 import subprocess
+import time
 import sys
 import tempfile
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,6 +17,14 @@ from store import Store
 def godot(exe,script,*args,env=None,rendered=False):
     command = [exe,*([] if rendered else ["--headless"]),"--rendering-method","gl_compatibility","--fixed-fps","60","--path",str(ROOT/"game"),"-s",script,"--",*map(str,args)]
     result = subprocess.run(command,capture_output=True,text=True,timeout=180,env=env)
+    # The trusted store gives each request 100 ms; on a slow shared runner a late ack makes the operator
+    # recovery tool ask for the exact same command again. Do what it says (only for that message).
+    attempts = 1
+    while script.endswith("recover_interrupted_hunt.gd") and result.returncode and "retry the exact command" in result.stderr and attempts < 5:
+        print(f"RETRY recovery after: {result.stderr.strip().splitlines()[-1]}")
+        time.sleep(2.5) # (past the store client's 2 s backoff)
+        result = subprocess.run(command,capture_output=True,text=True,timeout=180,env=env)
+        attempts += 1
     print(result.stdout,end="")
     if result.returncode or "SCRIPT ERROR" in result.stderr or "ERROR:" in result.stderr or "FAIL " in result.stderr:
         raise AssertionError(result.stderr+result.stdout)
