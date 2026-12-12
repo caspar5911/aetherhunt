@@ -63,6 +63,17 @@ func run()->void:
 	for id in dungeon.enemy_views:
 		check(String(dungeon.enemy_views[id].definition.id)==String(dungeon.controller.sim.creatures[id].data.id),"view %d shows its own species" % id)
 	check(dungeon.progression.profile.hunts[dungeon.progression.hunt].tier=="dungeon","the visit is saved as a dungeon")
+	# A refused press is shown, through the real sim and event path: first in the safe camp, then on cooldown.
+	var me:RefCounted=dungeon.controller.sim.hunters[1]
+	var reasons:=[]
+	for at in [me.pos,Vector2(0,10)]:
+		if at!=me.pos:check(me.cleave_cd.try_use(),"Cleave goes on cooldown")
+		dungeon.touch._denied.clear()
+		for event in dungeon.controller.sim.step({1:{pos=at,facing=Vector2.UP,actions=[{action=&"skill_1"}]}}):
+			dungeon._on_sim_event(event)
+			if event.type==&"refused" and event.action==&"skill_1":reasons.append(String(event.reason))
+		check(dungeon.touch._denied.has(&"skill_1"),"the Cleave button shows the refusal at %s" % at)
+	check(reasons==["camp","cooldown"],"camp and cooldown refusals reach the scene: %s" % [reasons])
 	var ids:Array=Dungeon.SPAWNS.map(func(e):return int(e.id))
 	for id in ids:
 		await defeat(dungeon,dungeon.controller.sim.creatures[id])

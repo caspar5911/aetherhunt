@@ -56,6 +56,15 @@ var _aim_centre := Vector2.ZERO
 var _aim_pos := Vector2.ZERO
 var _ready_last := {} # action -> last readiness seen (to spot the moment a cooldown ends)
 var _ready_flash := {} # action -> wall-clock msec until which the ready flash is drawn
+var _denied := {} # action -> wall-clock msec until which the refusal shake is drawn
+const DENY_MS := 350
+
+## A press the rules refused (cooldown, busy, displaced, camp...): a short red shake on that button,
+## so a tap never vanishes without the player seeing it.
+func deny(action: StringName) -> void:
+	if action_visible(action):
+		_denied[action] = Time.get_ticks_msec() + DENY_MS
+		queue_redraw()
 
 
 func _ready() -> void:
@@ -230,6 +239,8 @@ func _draw() -> void:
 		var r := _button_rect(i)
 		var action: StringName = BUTTONS[i][0]
 		var c: Vector2 = r[0]
+		var deny_k := clampf(float(int(_denied.get(action, 0)) - Time.get_ticks_msec()) / float(DENY_MS), 0.0, 1.0)
+		c.x += sin(Time.get_ticks_msec() / 22.0) * 6.0 * deny_k
 		var rad: float = r[1]
 		var ready := _ready_of(action)
 		var held := Controls.is_held(action) or action == _aim_action
@@ -252,6 +263,8 @@ func _draw() -> void:
 			# (just ready again: a fading bright rim)
 			var k := clampf(float(flash_until - Time.get_ticks_msec()) / 400.0, 0.0, 1.0)
 			draw_arc(c, rad + 4.0, 0.0, TAU, 48, Color(1.0, 0.95, 0.6, 0.85 * k), 5.0, true)
+		if deny_k > 0.0:
+			draw_arc(c, rad + 3.0, 0.0, TAU, 48, Color(1.0, 0.32, 0.28, 0.9 * deny_k), 5.0, true)
 		if action == &"ultimate" and ready >= 1.0:
 			# (ready: a pulsing gold glow, so a full gauge is noticed mid-fight)
 			var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 160.0)
@@ -329,6 +342,10 @@ func _process(_delta: float) -> void:
 		if (r >= 0.0 and r < 1.0) or (a == &"ultimate" and r >= 1.0): # (charging rings, and the ready glow pulses)
 			redraw = true
 	var now := Time.get_ticks_msec()
+	for a in _denied.keys():
+		if now > int(_denied[a]):
+			_denied.erase(a)
+		redraw = true
 	for a in _ready_flash.keys():
 		if now > int(_ready_flash[a]):
 			_ready_flash.erase(a)

@@ -78,6 +78,7 @@ func _sync_target()->void:
 
 func _on_sim_event(event:Dictionary)->void:
 	if progression!=null:progression.observe(event,controller.sim.tick)
+	if event.type==&"refused" and int(event.get("hunter",-1))==1 and touch!=null:touch.deny(StringName(event.get("action",&"")))
 	if event.type in HUNTER_EVENTS:hunter.on_sim_event(event)
 	var view:Node3D=enemy_views.get(int(event.get("spawn",0)),monster_view)
 	if is_instance_valid(view):
