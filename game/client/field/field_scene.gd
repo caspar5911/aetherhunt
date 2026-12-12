@@ -1,0 +1,133 @@
+extends "res://client/main.gd"
+const ThemeKit:=preload("res://client/ui/theme_kit.gd")
+## Town-to-field adventure: all creatures are real opponents; rewards wait for their saved receipts.
+var enemy_views:Dictionary={}
+var _awaiting_loot:Array=[]
+var field_status:Control
+
+func _create_controller() -> HuntController:
+	return preload("res://client/field/field_controller.gd").new()
+
+func _roaming_enabled() -> bool:return false
+
+func _ready() -> void:
+	tier_id="field";species_id="bristleback";trial_id="";world_id="emerald_forest"
+	super._ready()
+	if not is_instance_valid(controller):return
+	enemy_views[1]=monster_view
+	monster_view.sim=controller.sim.creatures[1]
+	_add_nameplate(monster_view)
+	for id in controller.sim.creatures:
+		if id!=1:_add_enemy(int(id))
+	if is_instance_valid(coach):
+		_safe_controls.erase(coach)
+		coach.queue_free();coach=null
+	_target_ring.scale=Vector3.ONE*.55
+	field_status=preload("res://client/field/field_status.gd").new()
+	field_status.name="FieldStatus"
+	field_status.progression=progression
+	field_status.weapon=weapon_id
+	field_status.entry_level=preload("res://content/adventure_growth.gd").level(int(progression.profile.adventure.xp))
+	get_node("UI").add_child(field_status)
+	_safe_controls.append(field_status)
+	controller.target_changed.connect(_sync_target)
+	_sync_target()
+	_sync_safe_ui()
+
+func _add_enemy(id:int)->void:
+	var view:=BristlebackView.new()
+	view.name="FieldCreature%d" % id
+	view.sim=controller.sim.creatures[id]
+	view.definition=view.sim.data
+	view.position=Vector3(view.sim.pos.x,0,view.sim.pos.y)
+	add_child(view)
+	_add_nameplate(view)
+	enemy_views[id]=view
+
+func _add_nameplate(view:Node3D)->void:
+	var label:=Label3D.new()
+	label.name="Nameplate"
+	label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test=true;label.fixed_size=true;label.pixel_size=.0011
+	label.font_size=22;label.outline_size=8
+	label.position.y=3.6
+	view.add_child(label)
+
+func _sync_target()->void:
+	if not is_instance_valid(controller) or not is_instance_valid(camera):return
+	var id:int=controller.sim.selected_id
+	var view:Node3D=enemy_views.get(id)
+	if view==null or view.sim.state==&"dead":
+		hunter.target=null;camera.target=null;_pointer.hide();hunter.approach=false
+		return
+	monster_view=view
+	hunter.target=view
+	camera.target=view if hunter.global_position.distance_to(view.global_position)<14.0 else null
+	fx.monster_view=view
+	_pointer.set("monster_view",view)
+	_pointer.set("monster_name",String(view.sim.data.name))
+	_pointer.show()
+	var portrait_path:="res://assets/ui/portraits/"+String(view.sim.data.id)+".png"
+	hud.set("_portrait",load(portrait_path) if ResourceLoader.exists(portrait_path) else null)
+
+func _on_sim_event(event:Dictionary)->void:
+	if progression!=null:progression.observe(event,controller.sim.tick)
+	if event.type in HUNTER_EVENTS:hunter.on_sim_event(event)
+	var view:Node3D=enemy_views.get(int(event.get("spawn",0)),monster_view)
+	if is_instance_valid(view):
+		view.on_sim_event(event,controller.sim.tick)
+		fx.monster_view=view
+	fx.on_sim_event(event)
+	if is_instance_valid(ability_view):ability_view.on_sim_event(event)
+	if event.type==&"monster_dead" and is_instance_valid(view):
+		view.set_deferred("collision_layer",0)
+		view.set_deferred("collision_mask",0)
+	if event.type==&"field_kill":
+		var foe:RefCounted=controller.sim.creatures[event.spawn]
+		_awaiting_loot.append({spawn=int(event.spawn),generation=int(event.generation),species=String(event.species),at=Vector3(foe.pos.x,0,foe.pos.y)})
+	if event.type==&"hunt_over":
+		Controls.release_all();touch.set_process_input(false);touch.hide()
+		if sound!=null:sound.play("lost")
+
+func _process(delta:float)->void:
+	if not is_instance_valid(controller):return
+	for id in controller.sim.creatures:
+		var view:Node3D=enemy_views.get(id)
+		if view==null or view.sim!=controller.sim.creatures[id]:
+			if is_instance_valid(view):view.queue_free()
+			_add_enemy(int(id))
+	controller.sim.choose_target(Vector2(hunter.global_position.x,hunter.global_position.z))
+	_sync_target()
+	for view in enemy_views.values():
+		if view!=monster_view:view.sync(controller.sim.tick,delta)
+		var label:Label3D=view.get_node("Nameplate")
+		label.visible=view.sim.state!=&"dead"
+		label.text="%s  %d / %d" % [view.sim.data.name,ceili(view.sim.hp),ceili(view.sim.max_hp)]
+		label.modulate=ThemeKit.GOLD if view==monster_view else Color("b5d8c7")
+	super._process(delta)
+	if progression==null:return
+	var record:Dictionary=progression.profile.hunts.get(progression.hunt,{})
+	for entry in _awaiting_loot.duplicate():
+		if int(record.get("nodes",{}).get(str(entry.spawn),0))<int(entry.generation):continue
+		loot.spawn(entry.at,{String(entry.species)+"_common":1},false)
+		fx._banner(entry.at+Vector3(0,2,0),"+20 EXP",ThemeKit.GOLD)
+		_awaiting_loot.erase(entry)
+
+func restart()->void:
+	if not _prepare_departure():return
+	var fresh:Node3D=load("res://client/field/field_scene.tscn").instantiate()
+	fresh.weapon_id=weapon_id;fresh.progress_path=progress_path;fresh.seed_value=seed_value
+	var parent:=get_parent()
+	Controls.release_all();queue_free();parent.add_child.call_deferred(fresh)
+
+func return_to_selection(focus_upgrades:bool=false)->void:
+	tier_id=""
+	super.return_to_selection(focus_upgrades)
+
+func _debrief_report()->Dictionary:
+	return {outcome="failed",species="bristleback",monster_name="Field adventure",ground_name="Emerald Forest",ticks=controller.sim.tick,parts=[],faints=controller.sim.faints,rewards={},practice=false,saving=progression!=null and not progression.pending.is_empty(),collecting=false,next_name="",chain=0,next_text="Your saved experience and materials are kept. Return to town to train or upgrade."}
+
+func _update_safe_clearance()->void:
+	super._update_safe_clearance()
+	if is_instance_valid(camera):camera.hud_top_clearance=_safe_rect.position.y+164
+	if is_instance_valid(_pointer):_pointer.set("top_clearance",164.0)

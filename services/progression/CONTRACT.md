@@ -1,7 +1,7 @@
 # Progression boundary v1
 
 Development only. Production identity, transport deployment and account linking are unconfigured.
-The solo APK uses `user://development-profile.json` (schema 2), never this service and never uploads it.
+The solo APK uses `user://development-profile.json` (schema4, migrated from schemas1–3), never this service and never uploads it.
 One pure `ProgressionRules` reducer runs on the solo development authority and dedicated Godot authority.
 Python stores validated primitive blobs; it does not calculate rewards or combat stats.
 
@@ -25,12 +25,12 @@ Methods and exact args:
   hunt instance ID. Clients present opaque tickets, never a claimed owner.
 
 Failure reply: `{ok:false, reason:string}` (no traceback or credentials). Unknown fields/methods rejected.
-Game WebSocket protocol is now `5`, content `combat-2+progression-3+gear-1` (progression-2: the begin operation carries
+Game WebSocket protocol is now `5`, content `combat-2+progression-4-field+gear-1` (progression-2: the begin operation carries
 an optional `tier`, "" = standard; progression-3: weapon recipe levels `_3`/`_4` and reinforced armor `<slot>_2`,
 paid partly in `<species>_rare`; operations unchanged, older saves stay valid). Join/input requests are unchanged;
 a non-fixture server requires the above ticket redemption. Online joined replies add `progress:view`.
 Subsequent owner-only replies are exactly `{type:"progress",view}` after a committed revision changes.
-Views contain exactly `schema,owner,revision,inventory,items,equipped,essences,essence,mastery,book,wins,rank,last_rewards,variant`;
+Views contain exactly `schema,owner,revision,inventory,items,equipped,essences,essence,mastery,book,wins,rank,last_rewards,variant,adventure`;
 `ProgressionRules.valid_view` validates primitive types, ownership, content references and nonnegative counters
 on the receiving client. Hunts and the private operation ledger are never sent to a game client.
 Combat-only fixture joined replies omit progress. Both endpoints still reject unexpected request fields.
@@ -44,6 +44,8 @@ Reducer operations (all strings are stable IDs; ticks/roll are bounded integers)
 The dedicated adapter consumes real `part_broken(first_break)`/`hunt_over` events. All party owners
 receive individually idempotent receipts. Gather/carve commands must be authority proximity verified;
 no public progression mutation commands are added in this milestone. Local UI carve is explicitly development-owned.
+
+Schema4 adds `adventure:{xp,jobs}`: bounded cumulative XP and per-kit preparation specializations. Trusted loads migrate older profiles without granting retrospective XP. Internal field scopes use `begin` with `tier:"field"` and no trial; their ordinary defeats use `field_kill {hunt,spawn,generation,species}`. Spawn IDs bind species, generations advance sequentially, and operation identity is exactly `owner:hunt:kill:spawn:generation`. A committed defeat gives one common material and20XP, without boss/rank/pity/essence/quest changes. Defeat receipts precede a same-tick terminal close. Field `finish` closes as failed without boss statistics; part/gather/carve are refused. Internal `specialize {weapon,id}` is preparation-only and requires level2. None of these are public client grant endpoints. Lost-field-ACK integration confirms committed20XP before the dropped reply and exact ordered retry; interrupted field scopes use the existing explicit recovery tool.
 
 Local JSON writes use temp + backup + rename and check errors. They are restart recovery, **not fsync/power-loss
 durability**. Corruption with valid backup is reported and requires explicit recovery, newer schema never falls back.

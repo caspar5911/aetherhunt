@@ -73,6 +73,7 @@ func test_an_unfinished_or_stale_claim_is_refused() -> void:
 func test_old_saves_and_old_finishes_still_work() -> void:
 	var raw: Dictionary = Rules.fresh("hunter-1")
 	raw.erase("quests")
+	raw.erase("adventure")
 	raw.schema = 2
 	var loaded: Dictionary = Rules.migrate(raw)
 	check(loaded.ok, "a schema-2 save migrates (%s)" % loaded.get("reason", ""))

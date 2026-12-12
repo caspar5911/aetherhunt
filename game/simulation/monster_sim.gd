@@ -10,6 +10,7 @@ const ClearingWorld := preload("res://simulation/world_clearing.gd")
 const TICK := 1.0 / 60.0
 
 var data: Dictionary
+var entity_id := 0 # Stable within a field; a single boss retains ID0.
 var rng := RandomNumberGenerator.new()
 var pos := Vector2.ZERO
 var facing := Vector2(0, 1)
@@ -116,7 +117,7 @@ func attack_shape(name: StringName = attack) -> Dictionary:
 			return Geo.lane(pos, facing, length, float(a.half_width))
 		&"sector":
 			var r := float(a.radius_broken) if broken.has(&"tusks") else float(a.radius)
-			return Geo.sector(Geo.to_world(pos, facing, Vector2(0, 2.0)), facing, r, deg_to_rad(float(a.half_angle_deg)))
+			return Geo.sector(Geo.to_world(pos, facing, Vector2(0, 2.0*float(data.get("geometry_scale",1.0)))), facing, r, deg_to_rad(float(a.half_angle_deg)))
 		&"target_circle":
 			return Geo.circle(marked_target,float(a.radius))
 		&"circle", &"regrow":
@@ -193,7 +194,8 @@ func step(tick: int, hunters: Array) -> Array:
 		&"active":
 			if attack == &"charge":
 				var bumped := _move(facing * float(attack_data.speed) * TICK)
-				_hit_hunters(Geo.circle(Geo.to_world(pos, facing, Vector2(0, 1.6)), 1.5), hunters, events)
+				var size_scale:=float(data.get("geometry_scale",1.0))
+				_hit_hunters(Geo.circle(Geo.to_world(pos, facing, Vector2(0, 1.6*size_scale)), 1.5*size_scale), hunters, events)
 				if bumped:
 					state_until = tick # (it ran into a rock or the edge: the charge ends there)
 			if tick >= state_until:

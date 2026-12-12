@@ -80,7 +80,7 @@ class Store:
                 if old[0] != binding: raise Conflict("operation_conflict")
                 self.db.rollback()
                 return json.loads(old[1])
-            if not isinstance(expected,int) or isinstance(expected,bool) or expected < 0 or not isinstance(profile,dict) or profile.get("owner") != owner or profile.get("schema") not in (2,3) or profile.get("revision") != expected+1:
+            if not isinstance(expected,int) or isinstance(expected,bool) or expected < 0 or not isinstance(profile,dict) or profile.get("owner") != owner or profile.get("schema") not in (2,3,4) or profile.get("revision") != expected+1:
                 raise ValueError("profile_schema")
             row = self.db.execute("SELECT revision FROM profiles WHERE owner=?",(owner,)).fetchone()
             if (row[0] if row else 0) != expected: raise Conflict("stale_revision")

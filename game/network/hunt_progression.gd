@@ -46,6 +46,7 @@ static func longest_suffix() -> String:
 	for s in all:
 		if String(s).length() > longest.length():
 			longest = s
+	if "kill:6:2147483647".length()>longest.length():longest="kill:6:2147483647"
 	return longest
 
 
@@ -70,7 +71,9 @@ func begin(id: String, species: String, weapon: String, is_training: bool = fals
 	return error.is_empty()
 
 func observe(e: Dictionary, tick: int) -> void:
-	if e.type == &"part_broken" and e.get("first_break",false):
+	if e.type==&"field_kill":
+		enqueue("kill:%d:%d" % [int(e.spawn),int(e.generation)],"field_kill",{hunt=hunt,spawn=int(e.spawn),generation=int(e.generation),species=String(e.species)})
+	elif e.type == &"part_broken" and e.get("first_break",false) and profile.hunts.get(hunt,{}).get("tier","")!="field":
 		enqueue("part:"+String(e.part),"part",{"hunt":hunt,"monster":monster,"part":String(e.part)})
 	elif e.type == &"hunt_over":
 		finish(String(e.result),tick)

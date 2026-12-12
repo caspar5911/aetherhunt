@@ -2,13 +2,14 @@
 
 ## Game-development skills
 
-The owner requested the game's specialist skill set. See `docs/GAMEDEV_SKILLS.md` and its pinned lock file. For game work, read `.agents/skills/router/SKILL.md`, then only the relevant installed skill(s) under `.agents/skills/<name>/`. Project/owner decisions and accepted ADRs take precedence over generic examples. Keep the pinned GDScript/Android toolchain, fixed MOBA camera, gear-based progression and authoritative party co-op; a skill does not change scope, permissions or the chosen transport evaluation. Existing runtime verification remains required.
+The owner requested the game's specialist skill set. See `docs/GAMEDEV_SKILLS.md` and its pinned lock file. For game work, read `.agents/skills/router/SKILL.md`, then only the relevant installed skill(s) under `.agents/skills/<name>/`. Project/owner decisions and accepted ADRs take precedence over generic examples. Keep the pinned GDScript/Android toolchain, fixed MOBA camera, gear/essence and adventurer progression (ADR0030), and authoritative party co-op; a skill does not change scope, permissions or the chosen transport evaluation. Existing runtime verification remains required.
 
-Read MASTER_PLAN.md first (v0.2), docs/GDD.md (the game design: weapons, monsters, essences, hunts) and
-docs/adr/0001-direction-v0.2.md. They are the proposed product and technical baseline; owner decisions supersede them, and every change is recorded as a new ADR in docs/adr/.
+Read MASTER_PLAN.md first, docs/GDD.md and docs/adr/0030-rpg-field-adventure.md for the current owner-approved RPG direction. docs/adr/0001-direction-v0.2.md is the historical boss-hunt baseline. Owner decisions supersede those documents, and every change is recorded as a new ADR in docs/adr/.
 
 - **What we are building:** an Android-first, native Godot 4 / GDScript, stylised 3D **online co-op big-monster hunting game**
-  (parties of 1–4, large open hunting maps, shared town) with MOBA-style manual touch combat, breakable monster parts,
+  evolving into a **Ragnarok-inspired adventure RPG** under accepted ADR0030: town/ordinary-monster fields,
+  character levels/specializations, loot/builds, then party dungeons and occasional bosses. Parties remain1–4;
+  shared social town/MMO scale remain later. Keep MOBA-style manual touch combat, breakable boss parts,
   gear crafted from monsters, weapon kits (not classes) and Aether Evolution.
   MMO features are later gated stages; do not build them early. No runtime generative AI. Free-first tooling. No paid
   services or assets and no public deployments without explicit owner approval.

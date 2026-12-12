@@ -1,5 +1,13 @@
 # Status
 
+## RPG field adventure (2026-12-12, codex/rpg-field-adventure)
+
+The owner requested Ragnarok as the reference and approved the proposal for towns, freely explored ordinary-monster fields, character growth/specializations, loot/builds and later party dungeons/bosses. ADR0030 records the change from boss-only/no-character-level play. Android and1–4-player parties remain the first target.
+
+First slice implemented: Explore fields from Mossbrook or preparation; six live Bristleling/Brookfrog/Moss Sprout encounters share combat/HP/cooldowns in the connected forest, with30-second respawns and no per-defeat victory modal. Each acknowledged defeat keeps one common and20XP without boss-counter/rare/essence inflation. Levels1–10 and level2 kit specializations persist in schema4, migrated from old profiles. Boss wins also earn40XP; character stat changes apply in preparation, without a free combat heal. Each kit has two meaningful specialization choices.
+
+Published [v0.36.0-rpg1](https://github.com/caspar5911/aetherhunt/releases/tag/v0.36.0-rpg1), source `80a261aad9913e8a957af9004eadaf69819a0f1c`, [draft PR32](https://github.com/caspar5911/aetherhunt/pull/32). Independent review's terminal-faint reward and scaled-contact findings were reproduced/fixed; compatibility was also re-graded/fixed to refuse old clients before admission. Corrected full five-seed check/export passed115 units,90 art tests, all scenes/authority/store/recovery and actual lost-field-ACK integration. [CI48930305428](https://github.com/caspar5911/aetherhunt/actions/runs/48930305428) passed. Standard/wide/cutout renders inspected; APK town+field content startup checked. APK47,892,850B/code58, v2/v3 signature and previous-release certificate match verified; GitHub digests and independent public APK/checksum download match SHA256 `c56bb4f2af17d95bddfb5a23a93111c23951c2b4fdbe307da03d88fa8d5f63a9`. See `RPG_FIELD_ADVENTURE_REPORT.md`. This remains local play; integrated online party presentation/reconnect, dungeon content and physical-phone acceptance remain open.
+
 ## Codex takeover and hunt-chain stability (2026-12-11, codex/hunt-loop-stability)
 
 The owner asked Codex to check progress and take over from Claude. The latest clean source is `fae8f2b` on `claude/hunt-loop`, released as `v0.35.0-loop1`; its draft PR30 CI passed. Codex continues from that source on a new branch in the existing town worktree. Claude's branch, main, earlier worktrees and the published APK remain preserved.

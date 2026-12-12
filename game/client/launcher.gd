@@ -14,6 +14,10 @@ const ThemeKit := preload("res://client/ui/theme_kit.gd")
 const Trials := preload("res://content/trials.gd")
 const Quests := preload("res://content/quests.gd")
 const Plan := preload("res://client/ui/upgrade_plan.gd")
+const Growth:=preload("res://content/adventure_growth.gd")
+var specialization_buttons:Array[Button]=[]
+var _growth_label:Label
+var _explore_button:Button
 
 const WEAPONS := ["sword_and_shield", "aether_staff", "marksman", "crusher"]
 const WEAPON_BLURB := {"sword_and_shield": "Close up · block and bash", "aether_staff": "Keep distance · spells", "marksman": "Longest range · heavy shots, fragile", "crusher": "Slow swings · shatters stamina"}
@@ -228,7 +232,17 @@ func _build_home() -> void:
 	_weapon_grid=GridContainer.new();_weapon_grid.columns=2;_weapon_grid.add_theme_constant_override("separation",12);loadout.add_child(_weapon_grid)
 	for id in WEAPONS:
 		weapon_cards[id]=_card(_weapon_grid,Registry.weapon(id).name,WEAPON_BLURB[id],func() -> void:_choose_weapon(id),{"sword_and_shield":"hunter","aether_staff":"staff","marksman":"marksman","crusher":"crusher"}[id])
-		weapon_cards[id].custom_minimum_size.y=124
+		weapon_cards[id].custom_minimum_size.y=104
+	_growth_label=label(loadout,"",17)
+	var jobs:=HBoxContainer.new();jobs.add_theme_constant_override("separation",10);loadout.add_child(jobs)
+	for index in 2:
+		var option:=button(jobs,"",func()->void:
+			var entry:Dictionary=Growth.JOBS[weapon_id][index]
+			mutate("specialize",{weapon=weapon_id,id=String(entry.id)}))
+		option.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		option.custom_minimum_size.y=62
+		option.add_theme_font_size_override("font_size",16)
+		specialization_buttons.append(option)
 	var target := _home_page_container(host,"target");target.add_theme_constant_override("separation",8);_heading(target,"Choose your target")
 	_monster_grid=GridContainer.new();_monster_grid.columns=3;_monster_grid.add_theme_constant_override("separation",12);target.add_child(_monster_grid)
 	for id in MONSTERS:monster_cards[id]=_card(_monster_grid,Registry.monster(id).name,MONSTER_BLURB[id],func() -> void:_choose_monster(id),id)
@@ -263,6 +277,7 @@ func _build_home() -> void:
 	abandon_button=button(_home_action_row,"Close unfinished hunt",abandon)
 	_practice_button=button(_home_action_row,"Practice",func() -> void:start_hunt(true,"clearing"));_practice_button.custom_minimum_size=Vector2(140,64);_practice_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	hunt_button=button(_home_action_row,"HUNT",start_hunt);_styled(hunt_button,"PrimaryButton");hunt_button.custom_minimum_size=Vector2(220,64);hunt_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_explore_button=button(_home_action_row,"Explore fields",start_fields);_explore_button.name="ExploreFieldsButton";_explore_button.custom_minimum_size=Vector2(200,64);_explore_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	status=Label.new();status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;status.add_theme_font_size_override("font_size",16);status.add_theme_color_override("font_color",ThemeKit.GOLD);page.add_child(status)
 	select_home_page("loadout")
 
@@ -504,6 +519,8 @@ func refresh() -> void:
 	recover_button.visible = profile.is_empty()
 	abandon_button.visible = not profile.is_empty() and profile.active != ""
 	hunt_button.disabled=profile.is_empty();_practice_button.disabled=profile.is_empty();_trial_card.disabled=profile.is_empty()
+	_explore_button.disabled=profile.is_empty()
+	for option in specialization_buttons:option.disabled=true
 	if profile.is_empty():
 		_hunt_summary.text="Save unavailable / Recover your backup to continue"
 		stats_label.text="Save unavailable"
@@ -515,6 +532,13 @@ func refresh() -> void:
 		for row in quest_rows.values():row.button.disabled=true
 		return
 	var kit := Rules.resolve(profile, weapon_id)
+	var growth:=Growth.progress(int(profile.adventure.xp))
+	_growth_label.text="Adventurer Lv%d / EXP %d of %d / Specialize at Lv2" % [growth.level,growth.have,growth.need]
+	for i in specialization_buttons.size():
+		var entry:Dictionary=Growth.JOBS[weapon_id][i]
+		var selected:bool=profile.adventure.jobs.get(weapon_id,"")==entry.id
+		specialization_buttons[i].text=("Selected: " if selected else "")+String(entry.name)+"\n"+String(entry.text)
+		specialization_buttons[i].disabled=int(growth.level)<2 or profile.active!="" or selected
 	_showcase.present(weapon_id,kit,String(WEAPON_BLURB[weapon_id]))
 	# home
 	rank_label.text = "Hunter Rank %d  ·  %d %s   " % [profile.rank, profile.wins, "win" if profile.wins == 1 else "wins"]
@@ -671,3 +695,14 @@ func start_hunt(training: bool = false, world_override: String = "") -> void:
 	var replaced: Node = host if is_instance_valid(host) else self
 	replaced.get_parent().add_child(hunt_scene)
 	replaced.queue_free()
+
+func start_fields()->void:
+	if profile.is_empty() or profile.active!="":
+		status.text="Close the unfinished adventure before entering the fields. Saved materials are kept."
+		return
+	var replaced:Node=host if is_instance_valid(host) else self
+	if replaced.is_queued_for_deletion():return
+	var field:Node=load("res://client/field/field_scene.tscn").instantiate()
+	field.weapon_id=weapon_id;field.progress_path=profile_path
+	var parent:=replaced.get_parent()
+	Controls.release_all();replaced.queue_free();parent.add_child.call_deferred(field)

@@ -9,6 +9,7 @@ const WINDUP_MIN := 0.5 # (seconds: below this a tell is unreadable — tiers ma
 ## tier -> its tuning. Empty string = the plain species ("standard" is accepted as its alias).
 const TIERS := {
 	"": {label = "Standard"},
+	"field": {label="Field",prefix=""},
 	"alpha": {label = "Alpha", prefix = "Alpha ", hp_mult = 1.6, stagger_mult = 1.6, damage_mult = 1.25,
 		speed_mult = 1.1, windup_mult = 0.85, rest_mult = 0.8, rest_min = 0.3,
 		tint = Color(0.78, 0.42, 0.32)},
@@ -34,6 +35,8 @@ static func apply(definition: Dictionary, tier: String) -> Dictionary:
 	var t: Dictionary = TIERS[tier]
 	if tier == "":
 		return definition
+	if tier == "field":
+		return preload("res://content/field_content.gd").apply(definition)
 	var out: Dictionary = definition.duplicate(true)
 	out.name = String(t.prefix) + String(definition.name)
 	out.tier = tier

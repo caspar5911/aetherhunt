@@ -46,8 +46,9 @@ def run(exe,rendered=False):
         store.close()
         env = {**os.environ,"AETHERHUNT_AUTHORITY_TOKEN":secrets.token_urlsafe(40),"AETHERHUNT_HUNT_SCOPE":scope,"AETHERHUNT_FIXTURE_TICKET":ticket}
         ack_proof = path/"lost-finish-ack.json"
+        field_ack_proof = path/"lost-field-ack.json"
         # Same production handler/storage, with one committed finish ACK deliberately lost.
-        server = subprocess.Popen([sys.executable,str(ROOT/"tools/fixtures/lost_finish_ack_server.py"),"--db",str(db),"--proof",str(ack_proof)],env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+        server = subprocess.Popen([sys.executable,str(ROOT/"tools/fixtures/lost_finish_ack_server.py"),"--db",str(db),"--proof",str(ack_proof),"--field-proof",str(field_ack_proof)],env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
         try:
             line = server.stdout.readline()
             if not line.startswith("READY "): raise AssertionError("trusted service refused startup")
@@ -67,6 +68,12 @@ def run(exe,rendered=False):
             godot(exe,"res://network/recover_interrupted_hunt.gd","fixture-crash","crashed-scope","--confirm-authority-stopped",env=env)
             godot(exe,"res://network/recover_interrupted_hunt.gd","fixture-crash","crashed-scope","--confirm-authority-stopped",env=env)
             godot(exe,"res://tests/progression_lifecycle.gd","admit",env=env)
+            godot(exe,"res://tests/field_progression_authority.gd",env=env)
+            assert json.loads(field_ack_proof.read_text()) == {"dropped":True,"durable_xp_before_ack":20}
+            print("Lost field ACK: durable20XP confirmed before ACK; ordered retry committed five defeats once")
+            godot(exe,"res://tests/field_progression_authority.gd","--interrupt",env=env)
+            godot(exe,"res://network/recover_interrupted_hunt.gd","fixture-field","field-interrupted","--confirm-authority-stopped",env=env)
+            godot(exe,"res://tests/field_progression_authority.gd","--verify",env=env)
             godot(exe,"res://network/recover_interrupted_hunt.gd","fixture-alice",scope,"--confirm-authority-stopped",env=env)
             store = Store(db)
             before = store.profile("fixture-alice")
@@ -108,6 +115,8 @@ def run(exe,rendered=False):
         server = subprocess.Popen([sys.executable,str(ROOT/"services/progression/server.py"),"--db",str(db)],env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
         try:
             port = int(server.stdout.readline().split()[1])
+            env["AETHERHUNT_PROGRESSION_PORT"] = str(port)
+            godot(exe,"res://tests/field_progression_authority.gd","--verify",env=env)
             result = request(port,env["AETHERHUNT_AUTHORITY_TOKEN"],"profile",{"owner":"fixture-alice"})
             assert result["ok"] and result["profile"] == before
             assert not request(port,env["AETHERHUNT_AUTHORITY_TOKEN"],"redeem",{"ticket":ticket,"scope":scope})["ok"]

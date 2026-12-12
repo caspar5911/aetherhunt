@@ -21,6 +21,7 @@ var effects := []
 var impacts := []
 var surge_open_until := -1
 var surge_hunters := []
+var surge_states := {} # stable opponent ID -> cast window, so target changes cannot redirect Surge
 var revivers := {}
 var party_peak := 1
 var faints := 0
@@ -35,6 +36,16 @@ func _init(monster_data: Dictionary, kit: Dictionary, hunter_ids: Array, seed_va
 	for hid in hunter_ids:
 		hunters[hid] = HunterCombat.new(kit, hid)
 	scale_party(hunter_ids.size())
+
+## Single-boss default. Fields override these hooks while retaining the same combat resolution.
+func opponents() -> Array:
+	return [monster]
+
+func monster_event(event: Dictionary,_target: RefCounted) -> Dictionary:
+	return event
+
+func victory(events: Array) -> bool:
+	return events.any(func(e):return e.type==&"monster_dead")
 
 
 func step(inputs: Dictionary) -> Array:
@@ -110,16 +121,17 @@ func step(inputs: Dictionary) -> Array:
 	for hid in hunters:
 		var h = hunters[hid]
 		bodies.append({id = hid, pos = h.pos, radius = HUNTER_RADIUS, alive = not h.is_downed()})
-	for e in monster.step(tick, bodies):
-		if e.type == &"monster_hits":
-			var res: Dictionary = hunters[e.hunter].receive_hit(e, e.from, tick)
-			events.append(res)
-			if res.type == &"perfect_dodge" or res.type == &"perfect_guard":
-				hunters[e.hunter].gain_aether(float(hunters[e.hunter].kit.ultimate.per_perfect))
-			if res.get(&"downed", false):
-				events.append({type = &"downed", hunter = e.hunter, faints = faints, faints_allowed = faints_allowed})
-		else:
-			events.append(e)
+	for foe in opponents():
+		for e in foe.step(tick, bodies):
+			if e.type == &"monster_hits":
+				var res: Dictionary = hunters[e.hunter].receive_hit(e, e.from, tick)
+				events.append(monster_event(res,foe))
+				if res.type == &"perfect_dodge" or res.type == &"perfect_guard":
+					hunters[e.hunter].gain_aether(float(hunters[e.hunter].kit.ultimate.per_perfect))
+				if res.get(&"downed", false):
+					events.append({type = &"downed", hunter = e.hunter, faints = faints, faints_allowed = faints_allowed})
+			else:
+				events.append(monster_event(e,foe))
 	var helpers := []
 	for id in hunters:
 		if not hunters[id].is_downed() and inputs.get(id,{}).get("revive",false) and not events.any(func(e): return e.type in [&"hit",&"guarded"] and e.hunter == id):
@@ -127,9 +139,7 @@ func step(inputs: Dictionary) -> Array:
 	for h in hunters.values():
 		if h.is_downed():
 			_revive(h,helpers,events)
-	for e in events:
-		if e.type == &"monster_dead":
-			result = &"won"
+	if victory(events):result=&"won"
 	if result == &"" and faints >= faints_allowed:
 		result = &"failed"
 	if result != &"":
@@ -145,10 +155,11 @@ func scale_party(count: int) -> void:
 	if count <= party_peak:
 		return
 	var ratio := (1.0 + 0.7 * (count-1)) / (1.0 + 0.7 * (party_peak-1))
-	monster.hp *= ratio
-	monster.max_hp *= ratio
-	monster.stagger_threshold *= ratio
-	monster.stagger_acc *= ratio
+	for foe in opponents():
+		foe.hp *= ratio
+		foe.max_hp *= ratio
+		foe.stagger_threshold *= ratio
+		foe.stagger_acc *= ratio
 	party_peak = count
 
 func _revive(target,helpers: Array,events: Array) -> bool:
@@ -179,6 +190,7 @@ func _schedule(e: Dictionary,h,events: Array) -> void:
 	match e.family:
 		&"delayed", &"field", &"projectile":
 			var fx := {strike=e.duplicate(true),at=tick,end=tick,pos=h.pos,dir=d.facing}
+			fx["target"]=monster
 			if e.family == &"delayed":
 				fx.at += int(d.delay_ticks)
 				fx.end = fx.at
@@ -188,11 +200,12 @@ func _schedule(e: Dictionary,h,events: Array) -> void:
 				fx.end += ceili(float(d.distance)*60/float(d.speed))-1
 			effects.append(fx)
 		&"pierce":
-			for part in monster.data.parts:
-				if monster.part_available(part.id) and Geo.touches(e.shape,monster.part_centre(part),part.radius):
-					var single := e.duplicate()
-					single.only_part = part.id
-					_impact(single,h,events)
+			for foe in opponents():
+				for part in foe.data.parts:
+					if foe.part_available(part.id) and Geo.touches(e.shape,foe.part_centre(part),part.radius):
+						var single := e.duplicate()
+						single.only_part = part.id
+						_impact_one(single,h,events,foe)
 		_:
 			_impact(e,h,events)
 
@@ -208,80 +221,107 @@ func _advance_effects(events: Array) -> void:
 			effects.erase(fx)
 			continue
 		if e.family == &"projectile":
-			var toward: Vector2 = monster.pos - fx.pos
+			var target:RefCounted=fx.get("target",monster)
+			var toward: Vector2 = target.pos-fx.pos if target.state!=&"dead" else Vector2.ZERO
 			if toward.length_squared() > 0.01:
 				var turn := clampf((fx.dir as Vector2).angle_to(toward),-0.015,0.015)
 				fx.dir = (fx.dir as Vector2).rotated(turn)
 			var travel := float(e.definition.speed)/60.0
 			e.shape = Geo.lane(fx.pos,fx.dir,travel,e.definition.radius)
 			fx.pos += fx.dir * travel
-		var landed := _impact(e,hunters[e.hunter],events)
+		var origin:Vector2=fx.pos-(fx.dir as Vector2)*float(e.definition.get("speed",0))/60.0 if e.family==&"projectile" else hunters[e.hunter].pos
+		var landed := _impact(e,hunters[e.hunter],events,origin)
 		if tick >= fx.end or (landed and e.family == &"projectile"):
 			effects.erase(fx)
 		else:
 			fx.at = tick + int(e.definition.get("interval_ticks",1))
 
-func _impact(e: Dictionary,h,events: Array) -> bool:
-	var is_ult: bool = not String(e.cast).is_empty()
+func _impact(e: Dictionary,h,events: Array,origin:Vector2=Vector2.INF) -> bool:
 	if e.definition.has("shield") and e.family != &"delayed":
 		for ally in hunters.values():
 			if not ally.is_downed() and Geo.touches(e.shape, ally.pos, 0.0):
 				ally.shield_hp = float(e.definition.shield)
 				ally.shield_until = tick + HunterCombat.ticks(float(e.definition.shield_time))
 				events.append({type=&"shielded",hunter=ally.id,amount=ally.shield_hp})
-	if is_ult and hunters.size() == 1 and (tick < int(monster.status_until.get("stun",0)) or tick < int(monster.status_until.get("topple",0))):
+	var targets:=opponents().duplicate()
+	if e.family==&"projectile":
+		if origin==Vector2.INF:origin=h.pos
+		targets.sort_custom(func(a,b):
+			var da:float=_projectile_distance(a,e.shape,origin)
+			var db:float=_projectile_distance(b,e.shape,origin)
+			return a.entity_id<b.entity_id if is_equal_approx(da,db) else da<db)
+	var landed:=false
+	for foe in targets:
+		if _impact_one(e,h,events,foe):
+			landed=true
+			if e.family==&"projectile":break
+	return landed
+
+func _projectile_distance(foe:RefCounted,shape:Dictionary,origin:Vector2) -> float:
+	var distance:=INF
+	for part in foe.data.parts:
+		if foe.part_available(part.id) and Geo.touches(shape,foe.part_centre(part),part.radius):
+			distance=minf(distance,origin.distance_to(foe.part_centre(part))-float(part.radius))
+	return distance
+
+func _impact_one(e: Dictionary,h,events: Array,foe:RefCounted) -> bool:
+	var is_ult:bool=not String(e.cast).is_empty()
+	if is_ult and hunters.size() == 1 and (tick < int(foe.status_until.get("stun",0)) or tick < int(foe.status_until.get("topple",0))):
 		e = e.duplicate()
 		e.damage *= 1.0 + float(e.definition.get("solo_bonus",0.15))
 	var landed := false
-	for r in monster.take_strike(e,tick):
+	for r in foe.take_strike(e,tick):
 		if r.type == &"miss" and e.family == &"projectile":
 			continue
-		events.append(r)
+		events.append(monster_event(r,foe))
 		if r.type == &"part_hit":
 			landed = true
 			if is_ult:
-				_surge(e,r.damage,events)
+				_surge(e,r.damage,events,foe)
 			else:
 				h.gain_aether(float(r.damage)*float(h.kit.ultimate.per_damage))
 		elif not is_ult and r.type == &"part_broken" and r.first_break:
 			h.gain_aether(float(h.kit.ultimate.per_break))
 	return landed
 
-func _surge(e: Dictionary,damage: float,events: Array) -> void:
+func _surge(e: Dictionary,damage: float,events: Array,foe:RefCounted=null) -> void:
+	if foe==null:foe=monster
 	impacts = impacts.filter(func(i): return tick - i.tick <= 180)
 	for previous in impacts:
-		if previous.cast == e.cast:
+		if previous.cast == e.cast and previous.get("target",monster)==foe:
 			return
-	var impact := {cast=e.cast,hunter=e.hunter,tick=tick,damage=damage,bonus=false}
+	var impact := {cast=e.cast,hunter=e.hunter,tick=tick,damage=damage,bonus=false,target=foe}
 	impacts.append(impact)
-	if tick <= surge_open_until and e.hunter not in surge_hunters:
+	var window:Dictionary=surge_states.get(foe.entity_id,{until=-1,hunters=[]})
+	if tick <= int(window.until) and e.hunter not in window.hunters:
 		_apply_surge_bonus(impact,events)
-		surge_hunters.append(e.hunter)
+		window.hunters.append(e.hunter)
 		return
 	var first := {}
 	for previous in impacts:
-		if not previous.bonus and previous.hunter != e.hunter:
+		if not previous.bonus and previous.hunter != e.hunter and previous.get("target",monster)==foe:
 			first = previous
 			break
 	if first.is_empty():
 		return
 	surge_open_until = first.tick + 180
 	surge_hunters = [first.hunter,e.hunter]
-	events.append({type=&"team_surge",casts=[first.cast,e.cast]})
+	surge_states[foe.entity_id]={until=surge_open_until,hunters=surge_hunters.duplicate()}
+	events.append(monster_event({type=&"team_surge",casts=[first.cast,e.cast]},foe))
 	_apply_surge_bonus(first,events)
 	_apply_surge_bonus(impact,events)
-	if monster.state != &"dead":
-		monster.state_until = maxi(monster.state_until if monster.state == &"staggered" else tick,
-			tick + HunterCombat.ticks(monster.data.stagger_time))
-		monster.state = &"staggered"
-		monster.charges_left = 0
-		events.append({type=&"staggered"})
+	if foe.state != &"dead":
+		foe.state_until = maxi(foe.state_until if foe.state == &"staggered" else tick,tick + HunterCombat.ticks(foe.data.stagger_time))
+		foe.state = &"staggered"
+		foe.charges_left = 0
+		events.append(monster_event({type=&"staggered"},foe))
 
 func _apply_surge_bonus(hit: Dictionary,events: Array) -> void:
 	hit.bonus = true
 	var bonus := float(hit.damage) * 0.3
-	monster.hp = maxf(0,monster.hp-bonus)
-	events.append({type=&"surge_bonus",hunter=hit.hunter,cast=hit.cast,damage=bonus})
-	if monster.hp == 0 and monster.state != &"dead":
-		monster.state = &"dead"
-		events.append({type=&"monster_dead"})
+	var foe:RefCounted=hit.get("target",monster)
+	foe.hp = maxf(0,foe.hp-bonus)
+	events.append(monster_event({type=&"surge_bonus",hunter=hit.hunter,cast=hit.cast,damage=bonus},foe))
+	if foe.hp == 0 and foe.state != &"dead":
+		foe.state = &"dead"
+		events.append(monster_event({type=&"monster_dead"},foe))
