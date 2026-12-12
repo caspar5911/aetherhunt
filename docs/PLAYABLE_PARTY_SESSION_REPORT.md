@@ -31,6 +31,8 @@ Four-kit control tests exposed existing solo issues: ranged auto-approach stoppe
 
 This supports retaining WSS only as a development transport. Integrating the protected UDP candidate with authenticated admission, exact action semantics, reconnect and current payloads remains necessary; the earlier prototype result does not waive this failure.
 
+One clean full-run attempt subsequently hit a raw fifth-client reply deadline: the admitted four-member party kept running, while the fifth log contained startup only. Evidence1797088049630055656 lacks enough old process/state data to diagnose it. Ten targeted runs with admission/socket tracing passed; this is not a claimed fix. Tests now retain open errors, connection states, abnormal exits, assertion failures and process statuses. Fresh full/CI checks and final review remain required before publication; the historical failure remains review focus.
+
 ## Reproduce
 
 ```bash

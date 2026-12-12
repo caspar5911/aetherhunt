@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class Peer:
     def __init__(self, exe, directory, label, script, *args, env=None, rendered=False, resolution="1280x720"):
         self.path = Path(directory) / (label + ".log")
+        self.stopped=False
         with self.path.open("w") as log:
             self.proc = subprocess.Popen(
                 [exe, *(["--rendering-method","gl_compatibility","--resolution",resolution] if rendered else ["--headless"]), "--max-fps", "60" if rendered else "120", "--path", str(ROOT / "game"),
@@ -24,8 +25,10 @@ class Peer:
     def lines(self):
         lines = self.path.read_text(errors="replace").splitlines()
         for i,line in enumerate(lines):
-            if "SCRIPT ERROR" in line or line.startswith("ERROR:"):
+            if "SCRIPT ERROR" in line or line.startswith(("ERROR:","FAIL ")):
                 raise RuntimeError("\n".join(lines[i:i+10]))
+        if not self.stopped and self.proc.poll() not in (None,0):
+            raise RuntimeError(f"{self.path.name} exited {self.proc.returncode}: "+"\n".join(lines[-12:]))
         return lines
 
     def messages(self):
@@ -39,6 +42,7 @@ class Peer:
         return result
 
     def stop(self):
+        self.stopped=True
         if self.proc.poll() is None:
             self.proc.terminate()
             try:
@@ -58,7 +62,7 @@ def wait_for(function, description, timeout=12):
     raise TimeoutError(description)
 
 
-def run(exe, directory, size, mode="boss", client_script="res://tests/network_peer.gd", weapons=None, rendered_clients=False, capture_dir=None, resolution="1280x720", rendered_slots=None):
+def run(exe, directory, size, mode="boss", client_script="res://tests/network_peer.gd", weapons=None, rendered_clients=False, capture_dir=None, resolution="1280x720", rendered_slots=None, server_script="res://network/authority_server.gd"):
     children = []
     failed=False
     weapons=weapons or ("sword_and_shield","aether_staff")
@@ -76,7 +80,7 @@ def run(exe, directory, size, mode="boss", client_script="res://tests/network_pe
 
     try:
         config = ["--field", f"--party-size={size}"] if mode == "field" else ["--species=moss_golem" if size == 4 else "--species=bristleback"]
-        server = launch("server", "res://network/authority_server.gd", "0", "--trace", "--fixtures", *config)
+        server = launch("server", server_script, "0", "--trace", "--fixtures", *config)
         port = wait_for(lambda: next((s.split()[1] for s in server.lines()
                                       if s.startswith("READY ")), None), "server startup")
 
@@ -159,6 +163,7 @@ def run(exe, directory, size, mode="boss", client_script="res://tests/network_pe
         failed=True
         evidence=ROOT/"build/verification/network-failures"/str(time.time_ns())
         shutil.copytree(directory,evidence)
+        (evidence/"processes.json").write_text(json.dumps([{ "log":p.path.name,"pid":p.proc.pid,"exit_code":p.proc.poll()} for p in children],indent=2)+"\n")
         raise AssertionError(f"{error}; retained network evidence: {evidence}") from error
     finally:
         for peer in reversed(children):

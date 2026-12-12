@@ -1,5 +1,5 @@
 extends SceneTree
-const Client := preload("res://network/authority_client.gd")
+const Client := preload("res://tests/traced_authority_client.gd")
 var client := Client.new()
 var seq := 0
 var next_input := 0
@@ -17,7 +17,9 @@ func _initialize() -> void:
 		if arg.begins_with("--leave-file="):leave_file=arg.trim_prefix("--leave-file=")
 		if arg.begins_with("--ready-file="):ready_file=arg.trim_prefix("--ready-file=")
 	client.received.connect(_received)
-	if client.open("ws://127.0.0.1:" + args[0],args[1],args[2] if args.size() > 2 else "sword_and_shield") != OK:
+	var opened:=client.open("ws://127.0.0.1:" + args[0],args[1],args[2] if args.size() > 2 else "sword_and_shield")
+	if opened != OK:
+		printerr("FAIL raw client open: ",error_string(opened))
 		quit(1)
 
 func _received(message: Dictionary) -> void:
