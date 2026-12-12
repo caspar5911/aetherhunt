@@ -20,8 +20,16 @@ var hunt_id := ""
 var retired_progression := {} # owner -> adapter and frozen disconnect tick; survives combat actor removal
 var world_id := &"clearing"
 var world: RefCounted # (simulation/world_map.gd: walls and scenery, built from world_id)
+var mode:="boss"
+var party_size:=1
+var field_started:=false
 
 func _init(config: Dictionary = {}) -> void:
+	mode=config.get("mode","boss")
+	var size:Variant=config.get("party_size",1)
+	if mode not in ["boss","field"] or not Protocol.integer(size,1) or size>4:
+		configured=false;return
+	party_size=int(size)
 	progression_store = config.get("progression_store")
 	hunt_id = config.get("hunt_id","")
 	kit = config.get("kit",Registry.weapon(config.get("weapon_id","sword_and_shield")))
@@ -31,7 +39,9 @@ func _init(config: Dictionary = {}) -> void:
 	if not configured:
 		return
 	# (the world travels as an id; both sides build the same walls from content)
-	world_id = StringName(config.get("world_id", "clearing"))
+	world_id = StringName(config.get("world_id", "emerald_forest" if mode=="field" else "clearing"))
+	if mode=="field" and (world_id!=&"emerald_forest" or (not roster.is_empty() and roster.size()!=party_size)):
+		configured=false;return
 	world = Worlds.make(world_id)
 	if world == null:
 		configured = false
@@ -41,10 +51,11 @@ func _init(config: Dictionary = {}) -> void:
 	var clearing: bool = world_id == &"clearing"
 	# (the clearing keeps the authority's original start points, so earlier authority evidence still applies)
 	var start: Vector2 = config.get("monster_start", Vector2.ZERO if clearing else world.monster_start)
-	sim = Hunt.new(species,kit,[],config.get("seed",7),start)
-	sim.scale_party(roster.size())
-	sim.monster.use_world_sweep = true
-	sim.monster.world = world
+	sim = preload("res://simulation/field_sim.gd").new(kit,world,config.get("seed",7),[]) if mode=="field" else Hunt.new(species,kit,[],config.get("seed",7),start)
+	sim.scale_party(party_size if mode=="field" else roster.size())
+	for foe in sim.opponents():
+		foe.use_world_sweep = true
+		foe.world = world
 	if not clearing:
 		sim.camp = world.camp
 
@@ -60,6 +71,7 @@ func join(profile_id: String, weapon_id: String = "") -> Dictionary:
 	for m in members.values():
 		if m.profile == profile_id:
 			return Protocol.reject("already_joined")
+	if mode=="field" and field_started:return Protocol.reject("party_locked")
 	var progression: RefCounted
 	if progression_store != null:
 		# (every operation the hunt can create must fit, not just its begin: else it could never save its finish)
@@ -73,7 +85,7 @@ func join(profile_id: String, weapon_id: String = "") -> Dictionary:
 		if loaded.profile.hunts.has(hunt_id): return Protocol.reject("hunt_already_recorded")
 		if String(sim.monster.data.id) == "moss_golem" and loaded.profile.wins < 1: return Protocol.reject("rank_gate")
 		progression = preload("res://network/hunt_progression.gd").new(progression_store,loaded.profile)
-		if not progression.begin(hunt_id,String(sim.monster.data.id),String(selected.id)):
+		if not progression.begin(hunt_id,"bristleback" if mode=="field" else String(sim.monster.data.id),String(selected.id),false,"field" if mode=="field" else ""):
 			retired_progression[profile_id] = {"adapter":progression,"tick":tick}
 			return Protocol.reject("progression_begin_failed")
 		selected = preload("res://simulation/progression_rules.gd").resolve(progression.profile,String(selected.id))
@@ -84,8 +96,9 @@ func join(profile_id: String, weapon_id: String = "") -> Dictionary:
 	sim.hunters[id] = h
 	sim.scale_party(sim.hunters.size())
 	members[id] = {"profile":profile_id, "seq":0,"input":NEUTRAL,"received":-100,"actions":[],
-		"budget":4,"dodge":Vector2.ZERO,"dodge_until":0,"knockback":Vector2.ZERO}
+		"budget":4,"dodge":Vector2.ZERO,"dodge_until":0,"knockback":Vector2.ZERO,"ground_pos":h.pos}
 	if progression != null: members[id].progression = progression
+	if mode=="field" and members.size()==party_size:field_started=true
 	return {"ok":true,"actor_id":id}
 
 # Object.disconnect(signal, callable) is reserved by Godot.
@@ -107,6 +120,7 @@ func _drain_retired() -> void:
 func submit(actor_id: int, command: Dictionary) -> Dictionary:
 	if not members.has(actor_id) or not Protocol.valid_command(command):
 		return Protocol.reject("invalid_command")
+	if mode=="field" and not field_started:return Protocol.reject("party_waiting")
 	var m: Dictionary = members[actor_id]
 	if command.seq <= m.seq:
 		return Protocol.reject("old_sequence")
@@ -127,10 +141,13 @@ func submit(actor_id: int, command: Dictionary) -> Dictionary:
 func step() -> Array:
 	tick += 1
 	if tick % 120 == 0: _drain_retired()
+	if mode=="field" and not field_started:return []
 	var inputs := {}
 	var dodge_edges := {}
 	var grounded := []
-	sim.monster.solid_hunters.clear()
+	for foe in sim.opponents():
+		foe.solid_hunters.clear()
+		foe.use_world_sweep=true # includes newly respawned field creatures
 	for id in members:
 		var m: Dictionary = members[id]
 		m.budget = mini(4, m.budget + 1)
@@ -151,18 +168,20 @@ func step() -> Array:
 		if h.is_downed() or sim.result != &"":
 			velocity = Vector2.ZERO
 			m.knockback = Vector2.ZERO
-		var blockers: Array = sim.monster.obstacles.duplicate()
-		var body := {"centre":sim.monster.pos,"radius":sim.monster.data.body_radius}
+		var target:RefCounted=sim.target_for(h)
+		var blockers: Array = world.obstacles.duplicate()
+		var bodies:=_live_bodies()
+		var body := {"centre":target.pos,"radius":target.data.body_radius}
 		var vault: bool = h.state == &"dash" and h.move.get("name") == &"bulwark_slam"
 		if not vault:
-			blockers.append(body)
+			blockers.append_array(bodies)
 		var pos: Vector2 = world.sweep(h.pos,(velocity + m.knockback)/60.0,Hunt.HUNTER_RADIUS,blockers)
 		var landing: bool = vault and sim.tick + 1 >= h.state_until
 		if not vault or landing:
-			pos = world.landing_contact(pos, body, Hunt.HUNTER_RADIUS, world.obstacles, -h.facing)
+			pos = _ground_contact(pos,bodies,-h.facing,m.ground_pos)
 			grounded.append(id)
 			if not h.is_downed():
-				sim.monster.solid_hunters.append({"centre":pos,"radius":Hunt.HUNTER_RADIUS})
+				for foe in sim.opponents():foe.solid_hunters.append({"centre":pos,"radius":Hunt.HUNTER_RADIUS})
 		m.knockback = (m.knockback as Vector2).move_toward(Vector2.ZERO,0.5)
 		dodge_edges[id] = []
 		for action in m.actions:
@@ -176,10 +195,10 @@ func step() -> Array:
 				var leap: float = h.kit.ultimate.leap_max
 				var displacement: Vector2 = action.aim * leap
 				if displacement == Vector2.ZERO:
-					var to: Vector2 = sim.monster.pos - pos
+					var to: Vector2 = target.pos - pos
 					displacement = to.normalized() * clampf(to.length() - float(body.radius),0,leap)
 				var land: Vector2 = world.sweep(pos,displacement,Hunt.HUNTER_RADIUS,world.obstacles)
-				if land.distance_to(body.centre) < body.radius + Hunt.HUNTER_RADIUS:
+				if bodies.any(func(b):return land.distance_to(b.centre)<float(b.radius)+Hunt.HUNTER_RADIUS):
 					land = world.sweep(pos,land-pos,Hunt.HUNTER_RADIUS,blockers)
 				action.aim = (land-pos)/leap
 		inputs[id] = {"pos":pos,"facing":facing,"actions":m.actions.duplicate(),"guard":m.input.guard,"revive":m.input.get("revive",false),"attack_held":m.input.attack_held}
@@ -198,7 +217,7 @@ func step() -> Array:
 			&"dodged_start":
 				var dir: Vector2 = dodge_edges[e.hunter].pop_front()
 				if h.kit.has("blink_distance"):
-					h.pos = world.sweep(h.pos,dir*float(h.kit.blink_distance),Hunt.HUNTER_RADIUS,world.obstacles + [{"centre":sim.monster.pos,"radius":sim.monster.data.body_radius}])
+					h.pos = world.sweep(h.pos,dir*float(h.kit.blink_distance),Hunt.HUNTER_RADIUS,world.obstacles + _live_bodies())
 					continue
 				m.dodge = dir * (4.0 * 60.0 / 14.0)
 				m.dodge_until = tick + 14
@@ -211,11 +230,26 @@ func step() -> Array:
 				h.pos = e.at
 	# Monster movement and hit detection use the original grounded-body positions.
 	# Displace those bodies against its final position before broadcasting this tick.
-	var monster_body := {"centre":sim.monster.pos,"radius":sim.monster.data.body_radius}
 	for id in grounded:
 		var h = sim.hunters[id]
-		h.pos = world.landing_contact(h.pos, monster_body, Hunt.HUNTER_RADIUS, world.obstacles, sim.monster.facing)
+		var bodies:=_live_bodies()
+		h.pos = _ground_contact(h.pos,bodies,h.facing,members[id].ground_pos)
+		members[id].ground_pos=h.pos
 	return events
+
+func _ground_contact(pos:Vector2,bodies:Array,facing:Vector2,previous:Vector2)->Vector2:
+	var resolved:Vector2=world.landing_contacts(pos,bodies,Hunt.HUNTER_RADIUS,facing)
+	if world.contact_clear(resolved,bodies,Hunt.HUNTER_RADIUS):return resolved
+	# If scenery leaves no local exit, retain a legal grounded position. Camp is
+	# the last resort if a moving creature has also occupied the previous position.
+	if world.contact_clear(previous,bodies,Hunt.HUNTER_RADIUS):return previous
+	return world.landing_contacts(sim.camp,bodies,Hunt.HUNTER_RADIUS,facing)
+
+func _live_bodies()->Array:
+	var bodies:=[]
+	for foe in sim.opponents():
+		if foe.state!=&"dead":bodies.append({centre=foe.pos,radius=foe.data.body_radius})
+	return bodies
 
 func snapshot() -> Dictionary:
 	var hunters := []
@@ -226,18 +260,26 @@ func snapshot() -> Dictionary:
 			"revive_since":sim.revivers.get(id,{}).get("since",-1),"downed_until":h.downed_until,
 			"dodges":h.dodges.charges,"shield":h.shield_hp,"cleave_cd":h.cleave_cd.remaining,
 			"charge_cd":h.charge_cd.remaining,"move":String(h.move.get("name",""))})
-	var monster = sim.monster
-	var max_hp: float = monster.data.hp * (1.0 + 0.7 * (sim.party_peak - 1))
 	var effects := []
 	for fx in sim.effects:
 		var e: Dictionary = fx.strike
 		effects.append({"family":e.family,"hunter":e.hunter,"move":e.move,"cast":e.cast,
 			"pos":Protocol.pair(fx.pos if e.family == &"projectile" else e.shape.centre),
 			"radius":e.definition.radius,"next_tick":fx.at,"end_tick":fx.end})
-	return {"tick":tick,"hunters":hunters,"effects":effects,"result":String(sim.result),"faints":sim.faints,
-		"monster":{"max_hp":max_hp,"id":String(monster.data.id),"hp":monster.hp,"pos":Protocol.pair(monster.pos),
+	var result:Dictionary={"tick":tick,"hunters":hunters,"effects":effects,"result":String(sim.result),"faints":sim.faints,"monster":_monster_snapshot(sim.monster)}
+	if mode=="field":
+		result.merge({mode="field",phase="ended" if sim.result!=&"" else ("active" if field_started else "waiting"),world_id=String(world_id),combat_tick=sim.tick,creatures=[],targets={}})
+		for id in sim.creatures:
+			result.creatures.append({spawn=id,generation=sim.generations[id],respawn_at=sim.dead_until.get(id,-1),monster=_monster_snapshot(sim.creatures[id])})
+		for id in members:
+			var target:RefCounted=sim.target_for(sim.hunters[id])
+			result.targets[str(id)]=target.entity_id if target.state!=&"dead" else 0
+	return result
+
+func _monster_snapshot(monster:RefCounted)->Dictionary:
+	return {"max_hp":monster.max_hp,"id":String(monster.data.id),"hp":monster.hp,"pos":Protocol.pair(monster.pos),
 		"facing":Protocol.pair(monster.facing),"state":String(monster.state),"attack":String(monster.attack),
 		"telegraph":Protocol.wire_shape(monster.attack_shape()) if monster.state == &"windup" else {},
 		"status_meters":monster.status_meters.duplicate(),"status_counts":monster.status_counts.duplicate(),
 		"status_until":monster.status_until.duplicate(),"regrow_at":monster.regrow_at,
-		"broken":monster.broken.duplicate(),"part_taken":monster.part_taken.duplicate(),"state_until":monster.state_until}}
+			"broken":monster.broken.duplicate(),"part_taken":monster.part_taken.duplicate(),"state_until":monster.state_until}

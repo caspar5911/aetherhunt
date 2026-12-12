@@ -41,6 +41,9 @@ func _init(monster_data: Dictionary, kit: Dictionary, hunter_ids: Array, seed_va
 func opponents() -> Array:
 	return [monster]
 
+func target_for(_hunter:RefCounted)->RefCounted:
+	return monster
+
 func monster_event(event: Dictionary,_target: RefCounted) -> Dictionary:
 	return event
 
@@ -61,6 +64,7 @@ func step(inputs: Dictionary) -> Array:
 	# hunters: position, facing, actions; strikes land on the monster
 	for hid in hunters:
 		var h = hunters[hid]
+		var foe:RefCounted=target_for(h)
 		var inp: Dictionary = inputs.get(hid, {})
 		if h.is_downed():
 			if tick >= h.downed_until:
@@ -84,9 +88,9 @@ func step(inputs: Dictionary) -> Array:
 			else:
 				actions.append(StringName(a))
 		if bool(inp.get(&"attack_held", false)) and h.state == &"idle" and not actions.has(&"attack") \
-				and monster.reach_gap(h.pos) <= float(h.kit.get("basic_reach",REACH)):
+				and foe.reach_gap(h.pos) <= float(h.kit.get("basic_reach",REACH)):
 			actions.append(&"attack")
-		if monster.world.in_camp(h.pos):
+		if foe.world.in_camp(h.pos):
 			# (the camp is a safe zone both ways: no monster attack reaches in, and no hunter attacks from it)
 			actions = actions.filter(func(a): return a == &"dodge")
 		if actions.has(&"ultimate"):
@@ -95,12 +99,12 @@ func step(inputs: Dictionary) -> Array:
 				h.ult_target = h.pos + ultimate_aim * leap
 			else:
 				# (tap: land just short of the monster's body, within the leap range)
-				var to: Vector2 = monster.pos - h.pos
-				h.ult_target = h.pos + to.normalized() * clampf(to.length() - float(monster.data.body_radius), 0.0, leap) \
+				var to: Vector2 = foe.pos - h.pos
+				h.ult_target = h.pos + to.normalized() * clampf(to.length() - float(foe.data.body_radius), 0.0, leap) \
 					if to.length() > 0.01 else h.pos
 		if (actions.has(&"attack") or actions.has(&"skill_1") or actions.has(&"skill_2") or actions.has(&"ultimate")) \
 				and (h.state == &"idle" or (actions.has(&"ultimate") and h.can_ultimate())):
-			var to: Vector2 = monster.pos - h.pos
+			var to: Vector2 = foe.pos - h.pos
 			if actions.has(&"ultimate"):
 				if h.aether_ready() and h.ult_target.distance_to(h.pos) > 0.01:
 					h.facing = (h.ult_target - h.pos).normalized() # (it leaps the way it faces)
@@ -190,7 +194,7 @@ func _schedule(e: Dictionary,h,events: Array) -> void:
 	match e.family:
 		&"delayed", &"field", &"projectile":
 			var fx := {strike=e.duplicate(true),at=tick,end=tick,pos=h.pos,dir=d.facing}
-			fx["target"]=monster
+			fx["target"]=target_for(h)
 			if e.family == &"delayed":
 				fx.at += int(d.delay_ticks)
 				fx.end = fx.at

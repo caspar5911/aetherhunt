@@ -48,8 +48,8 @@ class Peer:
                 self.proc.wait(timeout=3)
 
 
-def wait_for(function, description):
-    deadline = time.monotonic() + 12
+def wait_for(function, description, timeout=12):
+    deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         value = function()
         if value:
@@ -58,17 +58,17 @@ def wait_for(function, description):
     raise TimeoutError(description)
 
 
-def run(exe, directory, size):
+def run(exe, directory, size, mode="boss"):
     children = []
 
     def launch(label, script, *args):
-        peer = Peer(exe, directory, f"{size}-{label}", script, *args)
+        peer = Peer(exe, directory, f"{mode}-{size}-{label}", script, *args)
         children.append(peer)
         return peer
 
     try:
-        server = launch("server", "res://network/authority_server.gd", "0", "--trace", "--fixtures",
-                        "--species=moss_golem" if size == 4 else "--species=bristleback")
+        config = ["--field", f"--party-size={size}"] if mode == "field" else ["--species=moss_golem" if size == 4 else "--species=bristleback"]
+        server = launch("server", "res://network/authority_server.gd", "0", "--trace", "--fixtures", *config)
         port = wait_for(lambda: next((s.split()[1] for s in server.lines()
                                       if s.startswith("READY ")), None), "server startup")
 
@@ -84,7 +84,7 @@ def run(exe, directory, size):
         def connect(label, slot):
             ticket = f"loopback-test-{slot}" + ("-reconnect" if label == "replacement" else "")
             return launch(label, "res://tests/network_peer.gd", port, ticket,
-                          "aether_staff" if slot % 2 else "sword_and_shield")
+                          "aether_staff" if slot % 2 else "sword_and_shield", *( ["--field"] if mode == "field" else []))
 
         clients = [connect(f"client{i}", i) for i in range(size)]
 
@@ -94,7 +94,9 @@ def run(exe, directory, size):
                 states = {m["state"]["tick"]: m["state"] for m in peer.messages()
                           if m.get("type") == "snapshot" and len(m["state"]["hunters"]) == size
                           and {h["weapon_id"] for h in m["state"]["hunters"]} == {"aether_staff", "sword_and_shield"}
-                          and m["state"]["monster"]["id"] == ("moss_golem" if size == 4 else "bristleback")
+                          and (m["state"].get("mode") == "field" and len(m["state"]["creatures"]) == 6
+                               and any(c["monster"]["state"] == "dead" or c["generation"] > 1 for c in m["state"]["creatures"])
+                               if mode == "field" else m["state"]["monster"]["id"] == ("moss_golem" if size == 4 else "bristleback"))
                           and all(h["ack"] >= 3 and h.get("gear") == dict(weapon="",helm="",body="",boots="") for h in m["state"]["hunters"])}
                 sets.append(states)
             ticks = set.intersection(*(set(s) for s in sets))
@@ -105,7 +107,7 @@ def run(exe, directory, size):
                     raise ValueError(f"divergent snapshot at {tick}")
             return sorted(ticks)
 
-        ticks = wait_for(shared, "canonical snapshots")
+        ticks = wait_for(shared, "canonical field snapshots after actual defeat" if mode == "field" else "canonical snapshots", timeout=30 if mode == "field" else 12)
         if size == 4:
             fifth = connect("fifth", 4)
             wait_for(lambda: any(m.get("reason") == "capacity_or_profile" for m in fifth.messages()),
@@ -118,14 +120,15 @@ def run(exe, directory, size):
                              all(h["id"] != previous_id for h in m["state"]["hunters"])
                              for m in server.messages() if m.get("type") == "snapshot"),
                  "old actor removal")
-        replacement = connect("replacement", 0)
-        wait_for(lambda: any(m.get("type") == "ack" and m.get("seq") == 1 and m["ok"]
-                             for m in replacement.messages()), "reconnect fresh ack")
+        if mode == "boss":
+            replacement = connect("replacement", 0)
+            wait_for(lambda: any(m.get("type") == "ack" and m.get("seq") == 1 and m["ok"]
+                                 for m in replacement.messages()), "reconnect fresh ack")
         samples = [int(line.split()[1]) for peer in clients for line in peer.lines()
                    if line.startswith("LATENCY_US ")]
-        return dict(clients=size, shared_ticks=ticks, ack_samples=len(samples),
+        return dict(mode=mode, clients=size, shared_ticks=ticks[-3:], ack_samples=len(samples),
                     median_ack_ms=statistics.median(samples)/1000,
-                    max_ack_ms=max(samples)/1000, reconnect=True, rejected_fifth=size == 4, legacy_rejected=True)
+                    max_ack_ms=max(samples)/1000, reconnect=mode == "boss", actor_removal=True, field_defeat=mode == "field", rejected_fifth=size == 4, legacy_rejected=True)
     finally:
         for peer in reversed(children):
             peer.stop()
@@ -137,9 +140,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--godot", default=os.environ.get("GODOT_BIN") or shutil.which("godot"))
     parser.add_argument("--output", type=Path, default=ROOT/"build/verification/network.json")
+    parser.add_argument("--field-only", action="store_true")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as directory:
-        results = [run(args.godot, directory, count) for count in (2, 4)]
+        results = [run(args.godot, directory, count, mode) for mode in (("field",) if args.field_only else ("boss","field")) for count in (2,4)]
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(results, indent=2) + "\n")
     print(json.dumps(results))

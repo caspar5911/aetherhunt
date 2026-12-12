@@ -27,6 +27,8 @@ func _initialize() -> void:
 	var port := int(args[0]) if not args.is_empty() else 0
 	trace = args.has("--trace")
 	for arg in args:
+		if arg=="--field":config.mode="field"
+		if arg.begins_with("--party-size="):config.party_size=int(arg.trim_prefix("--party-size="))
 		if arg.begins_with("--species="):
 			config.species_id = arg.trim_prefix("--species=")
 	if not fixtures:

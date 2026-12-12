@@ -1,6 +1,6 @@
 extends RefCounted
 
-const VERSION := "5"
+const VERSION := "6"
 const CONTENT_VERSION := "combat-2+"+preload("res://content/progression_content.gd").VERSION+"+gear-1"
 const MAX_BYTES := 1024
 const ACTIONS := ["","attack","skill_1","skill_2","dodge","ultimate"]
@@ -87,6 +87,7 @@ static func valid_shape(s: Variant) -> bool:
 	return false
 
 static func valid_snapshot(s: Variant) -> bool:
+	if s is Dictionary and s.has("mode"):return valid_field_snapshot(s)
 	var gear_recipes := preload("res://content/progression_content.gd").recipes()
 	if not s is Dictionary or not keys_exact(s,["tick","hunters","effects","result","faints","monster"]):
 		return false
@@ -112,6 +113,9 @@ static func valid_snapshot(s: Variant) -> bool:
 		if fx.family not in ["projectile","field","delayed"] or not integer(fx.hunter,1) or not text_id(fx.move) or not text_id(fx.cast) or not point(fx.pos) or not numbers(fx,["radius"]) or not integer(fx.next_tick) or not integer(fx.end_tick):
 			return false
 	var m: Variant = s.monster
+	return valid_monster(m)
+
+static func valid_monster(m:Variant)->bool:
 	if not m is Dictionary or not keys_exact(m,["max_hp","id","hp","pos","facing","state","attack","telegraph","status_meters","status_counts","status_until","regrow_at","broken","part_taken","state_until"]):
 		return false
 	if not numbers(m,["hp","max_hp"]) or not point(m.pos) or not unit(m.facing) or not text_id(m.id) or not text_id(m.state) or not text_id(m.attack) or not valid_shape(m.telegraph):
@@ -131,3 +135,32 @@ static func valid_snapshot(s: Variant) -> bool:
 			elif not number(values[id]) or values[id] < 0:
 				return false
 	return true
+
+static func valid_field_snapshot(s:Dictionary)->bool:
+	var fields:=["tick","hunters","effects","result","faints","monster","mode","phase","world_id","combat_tick","creatures","targets"]
+	if not keys_exact(s,fields) or s.mode!="field" or s.world_id!="emerald_forest" or s.phase not in ["waiting","active","ended"]:return false
+	if not integer(s.combat_tick) or not integer(s.tick) or s.combat_tick>s.tick:return false
+	if s.phase=="waiting" and (s.combat_tick!=0 or s.result!=""):return false
+	if s.phase=="active" and s.result!="":return false
+	if s.phase=="ended" and s.result!="failed":return false
+	if not s.creatures is Array or s.creatures.size()!=6 or not s.targets is Dictionary or not s.effects is Array or s.effects.size()>32:return false
+	var base:=s.duplicate()
+	for key in ["mode","phase","world_id","combat_tick","creatures","targets"]:base.erase(key)
+	if not valid_snapshot(base):return false
+	if s.targets.size()!=s.hunters.size():return false
+	for h in s.hunters:
+		var key:=str(int(h.id))
+		if not s.targets.has(key) or not integer(s.targets[key]) or s.targets[key]>6:return false
+	var seen:={}
+	for creature in s.creatures:
+		if not creature is Dictionary or not keys_exact(creature,["spawn","generation","respawn_at","monster"]):return false
+		if not integer(creature.spawn,1) or seen.has(creature.spawn) or not integer(creature.generation,1) or not integer(creature.respawn_at,-1):return false
+		var definition:=preload("res://content/field_content.gd").spawn(int(creature.spawn))
+		if definition.is_empty() or not valid_monster(creature.monster) or creature.monster.id!=definition.species:return false
+		if creature.monster.state=="dead":
+			if creature.respawn_at<s.combat_tick:return false
+		elif creature.respawn_at!=-1:return false
+		seen[creature.spawn]=creature
+	for target in s.targets.values():
+		if int(target)>0 and seen[target].monster.state=="dead":return false
+	return JSON.stringify(s).to_utf8_buffer().size()<=MAX_SERVER_BYTES

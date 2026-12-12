@@ -1,5 +1,11 @@
 # Status
 
+## Party field authority (2026-12-12, codex/party-field-authority)
+
+Active owner goal remains “continue develop the game to surpass existing similar concept game”. The prior RPG release was verified progress, not proof that this wider goal is achieved. Current next work brings the actual field behind dedicated authority: six server-owned creatures, per-player nearest targeting, all-body movement/Blink/leap contacts, bounded protocol6 snapshots with spawn/generation identity and trusted per-owner field rewards. The field waits for the configured1–4-party size before combat and rejects late admission. This assembly gate precedes ready/loadout UI and reconnect reservations.
+
+Corrected full `tools/check.sh` passed122 units,90 art checks, scenes/UI/gameplay, clearing/forest/Alpha bots, boss+field2/4-client proofs and trusted progression/recovery. Two/four independent field clients complete a real ordinary defeat and agree on canonical state, including safe actor1 removal; authentic SQLite integration proves two separate party owners retain the same defeat without boss-counter inflation. Independent review's clustered-landing and expired-deadline findings were reproduced/fixed; inherited permissive state strings are deferred as RPG-06. See `PARTY_FIELD_AUTHORITY_REPORT.md`. The playable Android release remains0.36.0-rpg1; server foundations alone are not repackaged as a new party APK. Rendered party controls, ready UI, reconnect, current protected-transport impairment acceptance and dungeon play still remain. No native-phone/comparative-quality claim is made.
+
 ## RPG field adventure (2026-12-12, codex/rpg-field-adventure)
 
 The owner requested Ragnarok as the reference and approved the proposal for towns, freely explored ordinary-monster fields, character growth/specializations, loot/builds and later party dungeons/bosses. ADR0030 records the change from boss-only/no-character-level play. Android and1–4-player parties remain the first target.

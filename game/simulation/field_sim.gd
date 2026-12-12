@@ -23,7 +23,7 @@ func _spawn(entry:Dictionary) -> RefCounted:
 	var foe:=MonsterSim.new(Registry.monster(entry.species,"field"),_seed+int(entry.id)*71+int(generations[entry.id]),entry.pos)
 	foe.entity_id=int(entry.id)
 	foe.world=world
-	var scale:float=1.0+0.7*(hunters.size()-1)
+	var scale:float=1.0+0.7*(maxi(1,party_peak)-1)
 	foe.hp*=scale;foe.max_hp*=scale;foe.stagger_threshold*=scale
 	return foe
 
@@ -53,6 +53,16 @@ func choose_target(at:Vector2) -> void:
 			selected_id=int(id)
 	if selected_id!=0:monster=creatures[selected_id]
 
+func target_for(hunter:RefCounted)->RefCounted:
+	var target:RefCounted=monster
+	var nearest:=INF
+	for foe in creatures.values():
+		if foe.state==&"dead":continue
+		var distance:float=hunter.pos.distance_squared_to(foe.pos)
+		if distance<nearest:
+			nearest=distance;target=foe
+	return target
+
 func step(inputs:Dictionary) -> Array:
 	if result!=&"":return []
 	for id in dead_until.keys():
@@ -61,7 +71,9 @@ func step(inputs:Dictionary) -> Array:
 			creatures[id]=_spawn(Field.spawn(int(id)))
 			dead_until.erase(id)
 			surge_states.erase(id)
-	choose_target(inputs.get(1,{}).get("pos",hunters[1].pos))
+	if not hunters.is_empty():
+		var first:int=hunters.keys()[0]
+		choose_target(inputs.get(first,{}).get("pos",hunters[first].pos))
 	var events:Array=super.step(inputs)
 	var routed:=[]
 	for event in events:

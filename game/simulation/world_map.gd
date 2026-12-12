@@ -79,3 +79,40 @@ func landing_contact(pos: Vector2, body: Dictionary, r: float, blockers: Array, 
 		if candidate.distance_squared_to(body.centre) >= separation * separation:
 			return candidate
 	return pos
+
+
+## Resolve a landing against the union of live bodies. A body may move into another
+## during flight, so sweeping against them separately can trap the landing inside both.
+## Sweep the correction through scenery, then require clearance from every body.
+func landing_contacts(pos: Vector2, bodies: Array, r: float, fallback: Vector2) -> Vector2:
+	if contact_clear(pos,bodies,r):return pos
+	var radial:=fallback.normalized() if fallback!=Vector2.ZERO else Vector2.RIGHT
+	var best:=pos
+	var distance:=INF
+	for i in 64:
+		var direction:=radial.rotated(i*TAU/64.0)
+		var reach:=0.0
+		# Expand the ray interval connected to the landing until it exits the body union.
+		for pass_index in bodies.size()+1:
+			var extended:=reach
+			for body in bodies:
+				var relative:Vector2=pos-body.centre
+				var along:=relative.dot(direction)
+				var radius:=r+float(body.radius)+.0002
+				var discriminant:=along*along-relative.length_squared()+radius*radius
+				if discriminant<0:continue
+				var root:=sqrt(discriminant)
+				if -along-root<=reach+.0001 and -along+root>=0:
+					extended=maxf(extended,-along+root)
+			if extended<=reach:break
+			reach=extended
+		var candidate:=sweep(pos,direction*reach,r,obstacles)
+		if contact_clear(candidate,bodies,r) and candidate.distance_squared_to(pos)<distance:
+			best=candidate;distance=candidate.distance_squared_to(pos)
+	return best
+
+func contact_clear(pos:Vector2,bodies:Array,r:float)->bool:
+	if not inside(pos,r):return false
+	for body in obstacles+bodies:
+		if pos.distance_to(body.centre)<r+float(body.radius):return false
+	return true
