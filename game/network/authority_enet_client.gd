@@ -3,7 +3,7 @@ extends "res://network/authority_client.gd"
 ##
 ## A small IO worker keeps the link serviced while the render thread is busy: it
 ## drains the socket, releases acknowledged retries, re-sends the exact original
-## unacknowledged intents every RETRY_MS, sends join/heartbeat and queues every
+## unacknowledged intents (backing off from RETRY_MS), sends join/heartbeat and queues every
 ## received event for the main thread. It never creates or refreshes an intent:
 ## only the main thread enqueues commands, so a stalled renderer leaves held
 ## input to the authority's existing stale-input reset. All link access happens
@@ -16,6 +16,7 @@ const Link:=preload("res://network/dtls_link.gd")
 const Invite:=preload("res://client/party/party_invite.gd")
 signal input_delivered(sequence:int,source:String)
 const RETRY_MS:=20
+const RETRY_MAX_MS:=160 # (each unacknowledged input backs off 20, 40, 80, 160 ms: a slow authority gets no retry storm)
 const WINDOW:=32
 const IO_INTERVAL_MS:=4
 const INBOX_LIMIT:=512
@@ -122,7 +123,7 @@ func _send_input_locked(command:Dictionary)->Array:
 	intent.revive=command.get("revive",false)
 	var error:Error=link.send(_peer,{type="input",command=intent},1)
 	if error!=OK:return [error,true]
-	_pending[_next_send]={command=intent,sent_at=Time.get_ticks_msec()}
+	_pending[_next_send]={command=intent,sent_at=Time.get_ticks_msec(),retry_ms=RETRY_MS}
 	_next_send+=1
 	return [OK,false]
 
@@ -255,6 +256,6 @@ func _io_step()->void:
 	if actor_id and now>=_retry_at:
 		_retry_at=now+RETRY_MS
 		for entry:Dictionary in _pending.values():
-			if now-int(entry.sent_at)<RETRY_MS:continue
+			if now-int(entry.sent_at)<int(entry.retry_ms):continue
 			if link.send(_peer,{type="input",command=entry.command},1)!=OK:_io_failed=true;return
-			entry.sent_at=now
+			entry.sent_at=now;entry.retry_ms=mini(int(entry.retry_ms)*2,RETRY_MAX_MS)

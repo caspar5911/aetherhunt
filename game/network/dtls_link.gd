@@ -6,7 +6,12 @@ const CONNECTING:=0
 const OPEN:=1
 const CLOSED:=3
 const MAX_EVENTS:=128
-const MAX_PEER_PACKETS:=32
+## Per-peer inbound budget on the server, measured in time rather than per poll: a delayed poll
+## must not read a legitimate backlog as a flood. A peer may send PEER_BURST packets plus
+## PEER_RATE per second since its window opened; a window lasts PEER_WINDOW_MS.
+const PEER_BURST:=256
+const PEER_RATE:=400.0
+const PEER_WINDOW_MS:=2000
 const CHANNELS:=3
 # The authority owns5s membership liveness and1s detached cleanup. Keep native
 # fallback later, so it does not race the authenticated ownership handoff.
@@ -22,6 +27,7 @@ var _dns_id:=IP.RESOLVER_INVALID_ID
 var _port:=0
 var _connect_deadline:=0
 var _events:Array=[]
+var _windows:Dictionary={} # peer -> {start: msec, count: packets}
 
 func _notification(what:int)->void:
 	# RefCounted self-method dispatch is unavailable at zero references in4.7.2.
@@ -82,7 +88,7 @@ func _connect()->String:
 	return ""
 
 func _drop(peer:ENetPacketPeer,reason:String)->Dictionary:
-	_peers.erase(peer)
+	_peers.erase(peer);_windows.erase(peer)
 	if peer.is_active():peer.peer_disconnect_now()
 	if peer==_remote:_remote=null;_state=CLOSED;last_error=reason
 	return {type="disconnected",peer=peer,reason=reason}
@@ -93,7 +99,7 @@ func close(peer:ENetPacketPeer=null)->void:
 		return
 	if _dns_id!=IP.RESOLVER_INVALID_ID:IP.erase_resolve_item(_dns_id);_dns_id=IP.RESOLVER_INVALID_ID
 	if _created:_host.destroy()
-	_created=false;_state=CLOSED;_remote=null;_peers.clear();_events.clear()
+	_created=false;_state=CLOSED;_remote=null;_peers.clear();_events.clear();_windows.clear()
 
 func send(peer:ENetPacketPeer,message:Dictionary,channel:int)->Error:
 	if not _created or peer==null or not _peers.has(peer) or not peer.is_active() or peer.get_state()!=ENetPacketPeer.STATE_CONNECTED:return ERR_UNCONFIGURED
@@ -104,6 +110,14 @@ func send(peer:ENetPacketPeer,message:Dictionary,channel:int)->Error:
 	var flags:int=[ENetPacketPeer.FLAG_RELIABLE,ENetPacketPeer.FLAG_UNSEQUENCED,ENetPacketPeer.FLAG_UNRELIABLE_FRAGMENT][channel]
 	return peer.send(channel,packet,flags)
 
+func _over_budget(peer:ENetPacketPeer)->bool:
+	var now:=Time.get_ticks_msec()
+	var window:Dictionary=_windows.get(peer,{})
+	if window.is_empty() or now-int(window.start)>PEER_WINDOW_MS:
+		window={start=now,count=0};_windows[peer]=window
+	window.count=int(window.count)+1
+	return int(window.count)>PEER_BURST+int(PEER_RATE*float(now-int(window.start))/1000.0)
+
 func poll()->Array:
 	var events:Array=_events
 	_events=[]
@@ -111,7 +125,6 @@ func poll()->Array:
 	var reason:=_connect()
 	if reason!="":
 		close();last_error=reason;events.append({type="error",reason=reason});return events
-	var counts:Dictionary={}
 	for index in maxi(0,MAX_EVENTS-events.size()):
 		var event:=_host.service(0)
 		if event[0]==ENetConnection.EVENT_NONE:break
@@ -130,7 +143,7 @@ func poll()->Array:
 				events.append({type="connected",peer=peer})
 			ENetConnection.EVENT_DISCONNECT:
 				if _peers.has(peer):
-					_peers.erase(peer)
+					_peers.erase(peer);_windows.erase(peer)
 					if peer==_remote:_state=CLOSED;_remote=null;last_error="disconnected"
 					events.append({type="disconnected",peer=peer,reason="disconnected"})
 			ENetConnection.EVENT_RECEIVE:
@@ -138,9 +151,10 @@ func poll()->Array:
 				var channel:=int(event[3])
 				var flags:=peer.get_packet_flags()
 				var bytes:=peer.get_packet()
-				counts[peer]=counts.get(peer,0)+1
-				if counts[peer]>MAX_PEER_PACKETS or (_server and channel==2):
-					events.append(_drop(peer,"packet_rate" if counts[peer]>MAX_PEER_PACKETS else "invalid_channels"));continue
+				if _server and channel==2:
+					events.append(_drop(peer,"invalid_channels"));continue
+				if _server and _over_budget(peer):
+					events.append(_drop(peer,"packet_rate"));continue
 				var decoded:=Frame.decode(bytes,Frame.MAX_INPUT if _server else Frame.MAX_SERVER)
 				if not decoded.ok:events.append(_drop(peer,"invalid_frame"));continue
 				events.append({type="packet",peer=peer,channel=channel,flags=flags,text=decoded.text,message=decoded.message})

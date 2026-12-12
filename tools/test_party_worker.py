@@ -21,7 +21,7 @@ def run(exe,path):
         start=float(next(s.split()[1] for s in lines if s.startswith("STALL_START ")))
         end=float(next(s.split()[1] for s in lines if s.startswith("STALL_END ")))
         applied=float(next(s.split()[2] for s in server_lines if s.startswith("APPLIED 1 ")))
-        assert start<=applied<start+.25 and applied<end,"server intent processing waited for renderer"
+        assert start<=applied<start+.25 and applied<end,f"server intent processing waited for renderer (start={start} applied={applied} end={end})"
         return dict(stall_ms=(end-start)*1000,applied_ms=(applied-start)*1000,heartbeat_independent=True,held_input_neutral=True)
     except Exception:
         evidence=ROOT/"build/verification/party-worker-failures"/str(time.time_ns())
