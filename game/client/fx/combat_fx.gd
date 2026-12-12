@@ -113,7 +113,7 @@ func on_sim_event(e: Dictionary) -> void:
 				# (the vault lands: a puff of dust where the hammer hits)
 				_dust(Vector3(e.shape.centre.x, 0.2, e.shape.centre.y), 1.8)
 				_add_shake(0.3)
-			elif e.move == &"chain" and int(e.definition.get("step", 0)) == 2:
+			elif e.move == &"chain" and int(e.definition.get("step", 0)) == 2 and e.get("family",&"melee")==&"melee":
 				# (Sunder, the chain finisher: enough weight to kick dust)
 				_dust(Vector3(e.shape.centre.x, 0.2, e.shape.centre.y), 1.4)
 		&"shield_absorbed":

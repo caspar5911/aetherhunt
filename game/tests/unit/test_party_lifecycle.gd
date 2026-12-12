@@ -120,6 +120,6 @@ func test_client_cannot_rewind_trusted_progress_view()->void:
 	profile.revision=4
 	var newer:Dictionary=rules.view(profile)
 	var client:=Client.new()
-	check(client.receive_message({type="progress",view=newer}),"new trusted progress view accepted")
-	check(not client.receive_message({type="progress",view=older}),"old trusted progress view ignored")
+	check(client.receive_message({type="progress",view=newer,saving=false}),"new trusted progress view accepted")
+	check(not client.receive_message({type="progress",view=older,saving=false}),"old trusted progress view ignored")
 	check_eq(client.profile_view.revision,4,"visible saved revision never moves backward")

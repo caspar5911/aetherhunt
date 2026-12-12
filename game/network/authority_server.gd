@@ -102,7 +102,9 @@ func dispatch(peer: Dictionary, data: Variant) -> Dictionary:
 			result.type = "joined"
 			if session.members[peer.actor].has("progression"):
 				result.progress = preload("res://simulation/progression_rules.gd").view(session.members[peer.actor].progression.profile)
+				result.saving=not session.members[peer.actor].progression.pending.is_empty()
 				peer.progress_revision = result.progress.revision
+				peer.progress_saving=result.saving
 		return result
 	if data.get("type")=="ready":
 		if not Protocol.keys_exact(data,["type","ready"]):return Protocol.reject("schema")
@@ -128,9 +130,11 @@ func _physics_process(_delta: float) -> bool:
 		for p in peers:
 			if p.actor and p.ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
 				var member: Dictionary = session.members[p.actor]
-				if member.has("progression") and member.progression.profile.revision != p.get("progress_revision",-1):
+				var saving:bool=member.has("progression") and not member.progression.pending.is_empty()
+				if member.has("progression") and (member.progression.profile.revision != p.get("progress_revision",-1) or saving!=p.get("progress_saving",false)):
 					var view: Dictionary = preload("res://simulation/progression_rules.gd").view(member.progression.profile)
-					if p.ws.send_text(JSON.stringify({"type":"progress","view":view})) == OK: p.progress_revision = view.revision
+					if p.ws.send_text(JSON.stringify({"type":"progress","view":view,"saving":saving})) == OK:
+						p.progress_revision=view.revision;p.progress_saving=saving
 				if p.ws.send_text(packet) != OK:
 					p.ws.close(1011,"snapshot backlog")
 	return false

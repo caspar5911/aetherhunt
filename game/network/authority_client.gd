@@ -6,6 +6,7 @@ var latest_snapshot := {}
 var last_ack := 0
 var actor_id := 0
 var profile_view := {}
+var progress_saving:=false
 var _weapon_id: String
 var _ticket: String
 var _join_sent := false
@@ -17,6 +18,7 @@ func open(url: String, ticket: String, weapon_id: String = "sword_and_shield") -
 	last_ack = 0
 	latest_snapshot = {}
 	profile_view = {}
+	progress_saving=false
 	_join_sent = false
 	_retry_join_at=0
 	_ticket = ticket
@@ -63,17 +65,21 @@ func receive_message(message: Variant) -> bool:
 				var fields := ["type","ok","actor_id","next_seq","resumed"]
 				if message.has("progress"):
 					fields.append("progress")
+					fields.append("saving")
+					if not message.get("saving") is bool:return false
 					if not preload("res://simulation/progression_rules.gd").valid_view(message.progress): return false
 				if not Protocol.keys_exact(message,fields) or not message.ok is bool or not message.ok or not Protocol.integer(message.actor_id,1) or not Protocol.integer(message.next_seq,1) or not message.resumed is bool or actor_id!=0:
 					return false
 				actor_id = int(message.actor_id)
 				_ticket=""
 				last_ack=int(message.next_seq)-1
-				if message.has("progress"): profile_view = message.progress.duplicate(true)
+				if message.has("progress"):
+					profile_view = message.progress.duplicate(true);progress_saving=message.saving
 			"progress":
-				if not Protocol.keys_exact(message,["type","view"]) or not preload("res://simulation/progression_rules.gd").valid_view(message.view): return false
+				if not Protocol.keys_exact(message,["type","view","saving"]) or not message.saving is bool or not preload("res://simulation/progression_rules.gd").valid_view(message.view): return false
 				if not profile_view.is_empty() and message.view.revision<profile_view.revision:return false
 				profile_view = message.view.duplicate(true)
+				progress_saving=message.saving
 			"ready":
 				if not Protocol.keys_exact(message,["type","ok","ready"]) or message.ok!=true or not message.ready is bool:return false
 			"left":

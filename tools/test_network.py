@@ -58,8 +58,10 @@ def wait_for(function, description, timeout=12):
     raise TimeoutError(description)
 
 
-def run(exe, directory, size, mode="boss"):
+def run(exe, directory, size, mode="boss", client_script="res://tests/network_peer.gd", weapons=None):
     children = []
+    weapons=weapons or ("sword_and_shield","aether_staff")
+    expected_weapons={weapons[i%len(weapons)] for i in range(size)}
 
     def launch(label, script, *args):
         peer = Peer(exe, directory, f"{mode}-{size}-{label}", script, *args)
@@ -83,8 +85,8 @@ def run(exe, directory, size, mode="boss"):
 
         def connect(label, slot):
             ticket = f"loopback-test-{slot}" + ("-reconnect" if label == "replacement" else "")
-            return launch(label, "res://tests/network_peer.gd", port, ticket,
-                          "aether_staff" if slot % 2 else "sword_and_shield", *( ["--field"] if mode == "field" else []),
+            return launch(label, client_script, port, ticket,
+                          weapons[slot%len(weapons)], *( ["--field"] if mode == "field" else []),
                           f"--leave-file={Path(directory)/f'{mode}-{size}-{label}.leave'}")
 
         clients = [connect(f"client{i}", i) for i in range(size)]
@@ -94,11 +96,12 @@ def run(exe, directory, size, mode="boss"):
             for peer in [server, *clients]:
                 states = {m["state"]["tick"]: m["state"] for m in peer.messages()
                           if m.get("type") == "snapshot" and len(m["state"]["hunters"]) == size
-                          and {h["weapon_id"] for h in m["state"]["hunters"]} == {"aether_staff", "sword_and_shield"}
+                          and {h["weapon_id"] for h in m["state"]["hunters"]} == expected_weapons
                           and (m["state"].get("mode") == "field" and len(m["state"]["creatures"]) == 6
                                and any(c["monster"]["state"] == "dead" or c["generation"] > 1 for c in m["state"]["creatures"])
                                if mode == "field" else m["state"]["monster"]["id"] == ("moss_golem" if size == 4 else "bristleback"))
-                          and all(h["ack"] >= 3 and h.get("gear") == dict(weapon="",helm="",body="",boots="") for h in m["state"]["hunters"])}
+                          and all(h["ack"] >= 3 and h.get("gear") == dict(weapon="",helm="",body="",boots="")
+                                  and (client_script=="res://tests/network_peer.gd" or h["aether"]>0) for h in m["state"]["hunters"])}
                 sets.append(states)
             ticks = set.intersection(*(set(s) for s in sets))
             if len(ticks) < 3:
@@ -138,7 +141,7 @@ def run(exe, directory, size, mode="boss"):
                                  for m in replacement.messages()), "reconnect fresh ack")
         samples = [int(line.split()[1]) for peer in clients for line in peer.lines()
                    if line.startswith("LATENCY_US ")]
-        return dict(mode=mode, clients=size, shared_ticks=ticks[-3:], ack_samples=len(samples),
+        return dict(mode=mode, clients=size, native_client=client_script!="res://tests/network_peer.gd", shared_ticks=ticks[-3:], ack_samples=len(samples),
                     median_ack_ms=statistics.median(samples)/1000,
                     max_ack_ms=max(samples)/1000, reconnect=True, reservation=mode == "field", explicit_leave=mode == "field", actor_removal=True, field_defeat=mode == "field", rejected_fifth=size == 4, legacy_rejected=True)
     finally:

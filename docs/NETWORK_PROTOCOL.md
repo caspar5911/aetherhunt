@@ -28,6 +28,8 @@ Known pre-request service backoff returns `progression_busy`; clients retry admi
 
 ## Input and timing
 
+Protocol7 presentation metadata: each hunter also carries a strict `motion` record with combat deadline, chain step/facing, dash distance/time, Resolve, shield/invulnerability/dodge clocks, and authority dodge/impulse vectors. Creature records include boolean `aware` and `rage`. Field state names, move identity and HP/death consistency are validated before the native read model uses them. Trusted joined/progress messages include boolean `saving` alongside their view; pending-status changes are broadcast even when the confirmed revision has not advanced. A pending flag never grants XP or writes a client profile.
+
 ```json
 {"type":"input","command":{"seq":1,"move":[0.5,0],"guard":false,"attack_held":false,"revive":false,"action":"skill_1","aim":[0,1]}}
 ```

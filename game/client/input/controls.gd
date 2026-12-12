@@ -10,7 +10,7 @@ const Steering := preload("res://simulation/steering.gd")
 
 ## Every hunter action. Keys and gamepad buttons are bound below; touch buttons call press()/release() or cast().
 ## There is no lock-on: the hunt targets the monster automatically (MOBA style).
-const ACTIONS: Array[StringName] = [&"attack", &"skill_1", &"skill_2", &"ultimate", &"dodge", &"guard"]
+const ACTIONS: Array[StringName] = [&"attack", &"skill_1", &"skill_2", &"ultimate", &"dodge", &"guard", &"revive"]
 ## Skills that can be dragged to aim on touch (keys and gamepad cast them with assisted aim).
 const AIMED: Array[StringName] = [&"skill_1", &"skill_2", &"ultimate"]
 
@@ -99,10 +99,12 @@ func _bind_defaults() -> void:
 		&"move_up": [KEY_W, KEY_UP], &"move_down": [KEY_S, KEY_DOWN],
 		&"attack": [KEY_J], &"skill_1": [KEY_K], &"skill_2": [KEY_L], &"ultimate": [KEY_I],
 		&"dodge": [KEY_SPACE], &"guard": [KEY_SHIFT],
+		&"revive": [KEY_R],
 	}
 	var buttons := {
 		&"attack": JOY_BUTTON_X, &"skill_1": JOY_BUTTON_Y, &"skill_2": JOY_BUTTON_B, &"dodge": JOY_BUTTON_A,
 		&"ultimate": JOY_BUTTON_RIGHT_STICK, &"guard": JOY_BUTTON_LEFT_SHOULDER,
+		&"revive": JOY_BUTTON_RIGHT_SHOULDER,
 	}
 	var axes := {
 		&"move_left": [JOY_AXIS_LEFT_X, -1.0], &"move_right": [JOY_AXIS_LEFT_X, 1.0],

@@ -294,7 +294,11 @@ func snapshot() -> Dictionary:
 			"max_hp":h.max_hp,"weapon_id":String(h.kit.id),"gear":h.kit.get("gear",preload("res://simulation/gear_identity.gd").empty()).duplicate(true),"state":String(h.state),"guard":h.guarding,"aether":h.aether,"ack":members[id].seq,
 			"revive_since":sim.revivers.get(id,{}).get("since",-1),"downed_until":h.downed_until,
 			"dodges":h.dodges.charges,"shield":h.shield_hp,"cleave_cd":h.cleave_cd.remaining,
-			"charge_cd":h.charge_cd.remaining,"move":String(h.move.get("name",""))})
+			"charge_cd":h.charge_cd.remaining,"move":String(h.move.get("name","")),
+			"motion":{until=h.state_until,step=int(h.move.get("step",0)),facing=Protocol.pair(h.move.get("facing",h.facing)),
+				dash=float(h.move.get("dash",0)),dash_time=float(h.move.get("dash_time",0)),resolve=h.resolve,
+				shield_until=h.shield_until,invulnerable_until=h.invulnerable_until,dodge_start=h.dodge_start,
+				dodge=Protocol.pair(members[id].dodge),dodge_until=members[id].dodge_until,impulse=Protocol.pair(members[id].knockback)}})
 	var effects := []
 	for fx in sim.effects:
 		var e: Dictionary = fx.strike
@@ -320,4 +324,5 @@ func _monster_snapshot(monster:RefCounted)->Dictionary:
 		"telegraph":Protocol.wire_shape(monster.attack_shape()) if monster.state == &"windup" else {},
 		"status_meters":monster.status_meters.duplicate(),"status_counts":monster.status_counts.duplicate(),
 		"status_until":monster.status_until.duplicate(),"regrow_at":monster.regrow_at,
-			"broken":monster.broken.duplicate(),"part_taken":monster.part_taken.duplicate(),"state_until":monster.state_until}
+			"broken":monster.broken.duplicate(),"part_taken":monster.part_taken.duplicate(),"state_until":monster.state_until,
+			"aware":monster.aware,"rage":monster.is_enraged(sim.tick)}
