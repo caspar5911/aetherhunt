@@ -43,14 +43,22 @@ func poll() -> void:
 		if not ws.was_string_packet() or packet.size() > Protocol.MAX_SERVER_BYTES:
 			continue
 		var json := JSON.new()
-		if json.parse(packet.get_string_from_utf8()) == OK:
+		var packet_text:=packet.get_string_from_utf8()
+		if json.parse(packet_text) == OK:
 			var message:Variant=json.data
 			if message is Dictionary and message.get("type")=="snapshot":
-				if receive_message(message,false):snapshot_pending=true
+				if receive_message(message,false):
+					snapshot_pending=true
+					_accepted_snapshot_packet(packet_text)
 			elif receive_message(message):
 				if message.get("type")=="left" or (message.get("ok")==false and message.get("reason")!="progression_busy"):
 					terminal=true;snapshot_pending=false;break
 	if snapshot_pending and not terminal:received.emit({type="snapshot",state=latest_snapshot})
+
+func _accepted_snapshot_packet(_packet:String)->void:
+	# Optional transport observation. Keep original text: JSON parse/re-encoding
+	# can change sub-Vector2 decimal bits. Production presentation never logs it.
+	pass
 
 func receive_message(message: Variant, emit_message:bool=true) -> bool:
 	if not message is Dictionary:

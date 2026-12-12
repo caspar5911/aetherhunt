@@ -23,7 +23,7 @@ func _initialize() -> void:
 		quit(1)
 
 func _received(message: Dictionary) -> void:
-	print("WIRE ",JSON.stringify(message))
+	if message.get("type")!="snapshot":print("WIRE ",preload("res://tests/wire_trace.gd").encode(message))
 	if message.get("type")=="joined":
 		seq=int(message.next_seq)-1
 		ready_sent=false

@@ -33,6 +33,10 @@ This supports retaining WSS only as a development transport. Integrating the pro
 
 One clean full-run attempt subsequently hit a raw fifth-client reply deadline: the admitted four-member party kept running, while the fifth log contained startup only. Evidence1797088049630055656 lacks enough old process/state data to diagnose it. Ten targeted runs with admission/socket tracing passed; this is not a claimed fix. Tests now retain open errors, connection states, abnormal exits, assertion failures and process statuses. Fresh full/CI checks and final review remain required before publication; the historical failure remains review focus.
 
+CI then identified a false canonical mismatch below game vector precision: a facing component changed from0.000769950274843723 to0.00076995027484372 when parsed/reprinted for diagnostics. The134th unit confirms the native read model retains the authority's exact Vector2 bits. A real socket test was RED for missing original-wire observation, then GREEN after the client gained a no-op observation hook for accepted original snapshot text; stale/malformed packets are excluded. Test traces compare those original packets with strict equality, while presentation clock/HP/generation checks stay intact. Fresh four-kit and native2/4-player process proofs pass. Snapshot byte metrics now use original text instead of re-encoding; the earlier matrix's byte figures were re-encoded frame sizes. Latency timings/failed budget are unchanged evidence and require current-source confirmation.
+
+A later local full-run attempt stalled before its first bot result while WSL also timed out on basic commands. Read-only resource checks confirmed full swap and severe memory pressure. No user service, model or VM was restarted. Pressure later cleared without intervention. Official Windows Godot/JDK checksums and a clean separate Windows import were verified as a fallback; no phone or Windows APK claim follows from that. Full corrected verification remains in progress.
+
 ## Reproduce
 
 ```bash

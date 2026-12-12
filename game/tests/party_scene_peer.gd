@@ -30,7 +30,7 @@ func _run()->void:
 	screen.join_button.pressed.emit()
 
 func _received(message:Dictionary)->void:
-	print("WIRE ",JSON.stringify(message))
+	if message.get("type")!="snapshot":print("WIRE ",preload("res://tests/wire_trace.gd").encode(message))
 	if message.get("type")=="snapshot":
 		var state:Dictionary=message.state
 		if screen.party_state.authority_tick!=int(state.tick):printerr("FAIL native view clock differs from presented frame");quit(1)

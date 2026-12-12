@@ -19,7 +19,6 @@ func receive_message(message:Variant,emit_message:bool=true)->bool:
 	var accepted:=super.receive_message(message,false)
 	if not accepted:return false
 	if message.get("ok")==false:rejected+=1
-	if message.get("type")=="snapshot":max_snapshot_bytes=maxi(max_snapshot_bytes,JSON.stringify(message).to_utf8_buffer().size())
 	if message.get("type")=="ack" and sent.has(int(message.get("seq",-1))):
 		var entry:Dictionary=sent[int(message.seq)]
 		var elapsed:=float(Time.get_ticks_usec()-int(entry.at))/1000
@@ -28,3 +27,5 @@ func receive_message(message:Variant,emit_message:bool=true)->bool:
 		sent.erase(int(message.seq))
 	if emit_message:received.emit(message)
 	return true
+func _accepted_snapshot_packet(packet:String)->void:
+	max_snapshot_bytes=maxi(max_snapshot_bytes,packet.to_utf8_buffer().size())

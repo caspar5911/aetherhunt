@@ -9,9 +9,10 @@ func poll()->void:
 func receive_message(message:Variant,emit_message:bool=true)->bool:
 	if message is Dictionary and message.get("type")=="left":print("LEFT_ENVELOPE ",JSON.stringify(message))
 	var accepted:=super.receive_message(message,emit_message)
-	# Canonical network receipt is distinct from the renderer's coalesced frame.
-	if accepted and not emit_message and message.get("type")=="snapshot":print("WIRE ",JSON.stringify(message))
 	return accepted
+func _accepted_snapshot_packet(packet:String)->void:
+	# Exact validated receipt, distinct from a coalesced/decoded presentation.
+	print("WIRE ",packet)
 func send_input(command:Dictionary)->Error:
 	var at:=Time.get_ticks_usec()
 	var error:=super.send_input(command)
