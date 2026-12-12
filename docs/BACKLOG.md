@@ -11,8 +11,8 @@ device checks prove them. Design details: docs/GDD.md (section 12 lists scope pe
 | RPG-03 | Playable field milestone | Town entry, visible XP/loot, return/specialize/relaunch, save outage/recovery, layouts/render/export/review/verified APK | ✅ Released0.36.0-rpg1; signed APK, CI and independent public-download checksum match |
 | RPG-04 | Party adventure bridge | Integrated authoritative1–4-player field client, prediction/interpolation, reconnect, trusted saved progress and measured transport | In progress: native controls/ready/rejoin and real2/4-client trusted rewards pass; current impaired-transport acceptance, unified online town/preparation and phone evidence remain |
 | RPG-05 | Party dungeon and boss loop | Bounded dungeon with party objective and boss, trusted outcomes and town return using RPG-04 | After party bridge |
-| RPG-06 | Field snapshot state hardening | Reject unsupported creature states while accepting all legitimate simulation states | Implemented for native read-model boundary with enum/HP consistency regressions; final branch verification in progress |
-| RPG-07 | Silent transport recovery | Live blackhole reserves within7s, same trusted owner resumes, stale socket cannot control/suspend rebound actor, expiry closes scope | Regression RED→GREEN; complete corrected gate and delivery pending |
+| RPG-06 | Field snapshot state hardening | Reject unsupported creature states while accepting all legitimate simulation states | ✅ Enum/HP consistency regressions, corrected complete CI and verified0.37.0-rpg2 preview |
+| RPG-07 | Silent transport recovery | Live blackhole reserves within7s, same trusted owner resumes, stale socket cannot control/suspend rebound actor, expiry closes scope | ✅ Real proxy RED→GREEN, corrected complete CI and verified0.37.0-rpg2 delivery |
 
 ## Current takeover priorities (2026-12-11)
 
