@@ -32,18 +32,19 @@ def action_processing(sent,applied):
     for entry in applied:
         if entry["seq"] in by_seq:duplicates+=1
         by_seq[entry["seq"]]=entry
-    latencies=[];missing=0;wrong=0;no_outcome=0;outcomes={};silent={}
+    latencies=[];missing=0;wrong=0;no_outcome=0;outcomes={};silent={};silent_at=[]
     for entry in sent:
         done=by_seq.get(entry["seq"])
         if done is None:missing+=1;continue
         if done["action"]!=entry["action"] or any(abs(a-b)>1e-6 for a,b in zip(done["aim"],entry["aim"])):wrong+=1
         if not done["outcome"]:
             no_outcome+=1;silent[entry["action"]]=silent.get(entry["action"],0)+1
+            silent_at.append(dict(index=len(latencies),of=len(sent),seq=entry["seq"],action=entry["action"],detail=done.get("detail")))
         for outcome in done["outcome"]:outcomes[outcome]=outcomes.get(outcome,0)+1
         latencies.append((done["at"]-entry["at"])*1000)
     result=summary(latencies)
     result.update(sent=len(sent),applied=len(by_seq),missing=missing,duplicated=duplicates,wrong_action_or_aim=wrong,
-        without_outcome=no_outcome,silent_actions=silent,outcomes=outcomes)
+        without_outcome=no_outcome,silent_actions=silent,silent_at=silent_at,outcomes=outcomes)
     return result
 
 def measure(project,duration,negative=False,dtls=False):
