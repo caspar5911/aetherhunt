@@ -27,21 +27,29 @@ func open(url: String, ticket: String, weapon_id: String = "sword_and_shield") -
 
 func poll() -> void:
 	ws.poll()
-	if ws.get_ready_state() != WebSocketPeer.STATE_OPEN:
-		return
-	if not _join_sent and Time.get_ticks_msec()>=_retry_join_at:
+	# Drain any remaining packets independently of ready state. Explicit Leave also
+	# requires the server to keep the socket open until its acknowledgement is read.
+	if ws.get_ready_state()==WebSocketPeer.STATE_OPEN and not _join_sent and Time.get_ticks_msec()>=_retry_join_at:
 		ws.set_no_delay(true)
 		_join_sent = ws.send_text(JSON.stringify({"type":"join","ticket":_ticket,"weapon_id":_weapon_id,
 			"version":Protocol.VERSION,"content":Protocol.CONTENT_VERSION})) == OK
+	var snapshot_pending:=false
+	var terminal:=false
 	while ws.get_available_packet_count() > 0:
 		var packet := ws.get_packet()
 		if not ws.was_string_packet() or packet.size() > Protocol.MAX_SERVER_BYTES:
 			continue
 		var json := JSON.new()
 		if json.parse(packet.get_string_from_utf8()) == OK:
-			receive_message(json.data)
+			var message:Variant=json.data
+			if message is Dictionary and message.get("type")=="snapshot":
+				if receive_message(message,false):snapshot_pending=true
+			elif receive_message(message):
+				if message.get("type")=="left" or (message.get("ok")==false and message.get("reason")!="progression_busy"):
+					terminal=true;snapshot_pending=false;break
+	if snapshot_pending and not terminal:received.emit({type="snapshot",state=latest_snapshot})
 
-func receive_message(message: Variant) -> bool:
+func receive_message(message: Variant, emit_message:bool=true) -> bool:
 	if not message is Dictionary:
 		return false
 	if message.get("ok") is bool and not message.ok:
@@ -91,7 +99,7 @@ func receive_message(message: Variant) -> bool:
 				last_ack = int(message.seq)
 			_:
 				return false
-	received.emit(message)
+	if emit_message:received.emit(message)
 	return true
 
 func send_input(command: Dictionary) -> Error:

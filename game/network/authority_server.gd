@@ -79,6 +79,8 @@ func _process(_delta: float) -> bool:
 func dispatch(peer: Dictionary, data: Variant) -> Dictionary:
 	if not data is Dictionary:
 		return Protocol.reject("schema")
+	if peer.get("left",false):
+		return {type="left",ok=true} if Protocol.keys_exact(data,["type"]) and data.type=="leave" else Protocol.reject("session_left")
 	if peer.actor == 0:
 		if not Protocol.keys_exact(data,["type","version","content","ticket","weapon_id"]) or data.type != "join" \
 				or data.version != Protocol.VERSION or data.content != Protocol.CONTENT_VERSION \
@@ -113,7 +115,10 @@ func dispatch(peer: Dictionary, data: Variant) -> Dictionary:
 		if not Protocol.keys_exact(data,["type"]):return Protocol.reject("schema")
 		session.disconnect_actor(peer.actor)
 		peer.actor=0
-		peer.deadline=Time.get_ticks_msec()+1000
+		peer.left=true
+		# Wait for the client to consume Left and close. The actor is already gone;
+		# a short socket deadline can discard the final packet during a slow frame.
+		peer.deadline=Time.get_ticks_msec()+30000
 		return {type="left",ok=true}
 	if not Protocol.keys_exact(data,["type","command"]) or data.type != "input" or not data.command is Dictionary:
 		return Protocol.reject("schema")
@@ -135,6 +140,10 @@ func _physics_process(_delta: float) -> bool:
 					var view: Dictionary = preload("res://simulation/progression_rules.gd").view(member.progression.profile)
 					if p.ws.send_text(JSON.stringify({"type":"progress","view":view,"saving":saving})) == OK:
 						p.progress_revision=view.revision;p.progress_saving=saving
+					else:
+						p.ws.close(1011,"progress send failed")
+						continue # A failed send may close the peer; never send a second packet on it.
+				if p.ws.get_ready_state()!=WebSocketPeer.STATE_OPEN:continue
 				if p.ws.send_text(packet) != OK:
 					p.ws.close(1011,"snapshot backlog")
 	return false

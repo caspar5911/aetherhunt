@@ -217,3 +217,14 @@ godot --path game --rendering-method gl_compatibility --audio-driver Dummy -s re
 godot --path game --audio-driver Dummy -s res://tests/capture_gear_integrated.gd -- --only=aether_staff
 ```
 Staff source/import60Hz and stable arm bend-plane frames are explicit; other rig/kit defaults remain unchanged. Frozen2322114 source contract preserves original Skin/head/rig/non-upper motion/timing; legacy clothing is intentionally replaced. The garment test's optional --source=<pre-fix.glb> supports a bounded Ready negative control. Reference/prompt paths and exact tested limits are in STAFF_VISUAL_TARGET_REPORT.md. No native phone measurement is inferred.
+
+## Native party client (2026-12-12)
+
+```bash
+GODOT=/path/to/pinned/godot bash tools/check_party_client.sh
+python3 tools/capture_party_clients.py --godot /path/to/pinned/godot --clients 2
+python3 tools/capture_party_clients.py --godot /path/to/pinned/godot --clients 4 --wide --rendered-slot 0 --render-scale 0.5
+godot --path game --rendering-method gl_compatibility --script res://tests/capture_party_ui.gd -- --cutout
+```
+
+The client gate fails engine diagnostics even when Godot exits0. It covers132 units, native safe-area/save isolation, local four-kit reach, socket snapshot/Leave delivery, actual four-kit and2/4-player Controls, and real trusted2/4-owner reconnect/reward retry. Full check includes these gates. Captures use unique directories with actual PNG dimension checks. `--rendered-slot` explicitly renders one member while the others use real native headless scenes; repeat0..3 to inspect all kits. `--render-scale 0.5` halves only test3D resolution, retaining full UI dimensions. `--cutout` simulates insets for the captured frame. These test settings do not change production settings or establish phone FPS, touch feel, transport acceptance or four simultaneous graphical-window performance.

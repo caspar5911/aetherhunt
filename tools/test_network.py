@@ -14,18 +14,18 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class Peer:
-    def __init__(self, exe, directory, label, script, *args, env=None):
+    def __init__(self, exe, directory, label, script, *args, env=None, rendered=False, resolution="1280x720"):
         self.path = Path(directory) / (label + ".log")
         with self.path.open("w") as log:
             self.proc = subprocess.Popen(
-                [exe, "--headless", "--max-fps", "120", "--path", str(ROOT / "game"),
+                [exe, *(["--rendering-method","gl_compatibility","--resolution",resolution] if rendered else ["--headless"]), "--max-fps", "60" if rendered else "120", "--path", str(ROOT / "game"),
                  "--script", script, "--", *args], stdout=log, stderr=subprocess.STDOUT,env=env)
 
     def lines(self):
         lines = self.path.read_text(errors="replace").splitlines()
         for i,line in enumerate(lines):
             if "SCRIPT ERROR" in line or line.startswith("ERROR:"):
-                raise RuntimeError("\n".join(lines[max(0,i-1):i+10]))
+                raise RuntimeError("\n".join(lines[i:i+10]))
         return lines
 
     def messages(self):
@@ -58,13 +58,19 @@ def wait_for(function, description, timeout=12):
     raise TimeoutError(description)
 
 
-def run(exe, directory, size, mode="boss", client_script="res://tests/network_peer.gd", weapons=None):
+def run(exe, directory, size, mode="boss", client_script="res://tests/network_peer.gd", weapons=None, rendered_clients=False, capture_dir=None, resolution="1280x720", rendered_slots=None):
     children = []
+    failed=False
     weapons=weapons or ("sword_and_shield","aether_staff")
     expected_weapons={weapons[i%len(weapons)] for i in range(size)}
+    rendered_slots=set(range(size) if rendered_slots is None else rendered_slots) if rendered_clients else set()
+
+    def renders(label):
+        return label=="replacement" and 0 in rendered_slots or label.startswith("client") and int(label[6:]) in rendered_slots
 
     def launch(label, script, *args):
-        peer = Peer(exe, directory, f"{mode}-{size}-{label}", script, *args)
+        peer = Peer(exe, directory, f"{mode}-{size}-{label}", script, *args,
+                    rendered=script==client_script and renders(label),resolution=resolution)
         children.append(peer)
         return peer
 
@@ -87,7 +93,8 @@ def run(exe, directory, size, mode="boss", client_script="res://tests/network_pe
             ticket = f"loopback-test-{slot}" + ("-reconnect" if label == "replacement" else "")
             return launch(label, client_script, port, ticket,
                           weapons[slot%len(weapons)], *( ["--field"] if mode == "field" else []),
-                          f"--leave-file={Path(directory)/f'{mode}-{size}-{label}.leave'}")
+                          f"--leave-file={Path(directory)/f'{mode}-{size}-{label}.leave'}",
+                          *([f"--capture={Path(capture_dir)/f'party-{size}-{label}.png'}",f"--capture-size={resolution}"] if capture_dir is not None and renders(label) else []))
 
         clients = [connect(f"client{i}", i) for i in range(size)]
 
@@ -112,6 +119,8 @@ def run(exe, directory, size, mode="boss", client_script="res://tests/network_pe
             return sorted(ticks)
 
         ticks = wait_for(shared, "canonical field snapshots after actual defeat" if mode == "field" else "canonical snapshots", timeout=30 if mode == "field" else 12)
+        if capture_dir is not None:
+            wait_for(lambda:all((Path(capture_dir)/f"party-{size}-client{i}.png").is_file() for i in rendered_slots),"rendered native party captures",timeout=30)
         if size == 4:
             fifth = connect("fifth", 4)
             wait_for(lambda: any(m.get("reason") == "capacity_or_profile" for m in fifth.messages()),
@@ -129,6 +138,8 @@ def run(exe, directory, size, mode="boss", client_script="res://tests/network_pe
             assert joined["actor_id"] == previous_id and joined["resumed"] and joined["next_seq"] > 1, joined
             clients[0] = replacement
             ticks = wait_for(shared,"canonical snapshots after same-actor field rejoin")
+            if capture_dir is not None and 0 in rendered_slots:
+                wait_for(lambda:(Path(capture_dir)/f"party-{size}-replacement.png").is_file(),"rendered rejoin capture",timeout=30)
             (Path(directory)/f"{mode}-{size}-replacement.leave").touch()
             wait_for(lambda: any(m.get("type") == "left" for m in replacement.messages()), "explicit leave acknowledged")
         wait_for(lambda: any(m["state"]["tick"] > ticks[-1] and
@@ -141,14 +152,19 @@ def run(exe, directory, size, mode="boss", client_script="res://tests/network_pe
                                  for m in replacement.messages()), "reconnect fresh ack")
         samples = [int(line.split()[1]) for peer in clients for line in peer.lines()
                    if line.startswith("LATENCY_US ")]
-        return dict(mode=mode, clients=size, native_client=client_script!="res://tests/network_peer.gd", shared_ticks=ticks[-3:], ack_samples=len(samples),
+        return dict(mode=mode, clients=size, native_client=client_script!="res://tests/network_peer.gd", rendered_clients=rendered_clients, rendered_slots=sorted(rendered_slots), shared_ticks=ticks[-3:], ack_samples=len(samples),
                     median_ack_ms=statistics.median(samples)/1000,
                     max_ack_ms=max(samples)/1000, reconnect=True, reservation=mode == "field", explicit_leave=mode == "field", actor_removal=True, field_defeat=mode == "field", rejected_fifth=size == 4, legacy_rejected=True)
+    except Exception as error:
+        failed=True
+        evidence=ROOT/"build/verification/network-failures"/str(time.time_ns())
+        shutil.copytree(directory,evidence)
+        raise AssertionError(f"{error}; retained network evidence: {evidence}") from error
     finally:
         for peer in reversed(children):
             peer.stop()
-        for peer in children:
-            peer.lines()
+        if not failed:
+            for peer in children:peer.lines()
 
 
 if __name__ == "__main__":

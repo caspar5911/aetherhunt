@@ -47,6 +47,8 @@ var _last_progress_revision:=-1
 var _last_progress_saving:=false
 var _last_xp:=-1
 var _last_materials:=0
+var _leave_started:=0
+var _leave_retry:=0
 
 func _button(parent:Node,text:String,name:String,handler:Callable)->Button:
 	var button:=Button.new();button.name=name;button.text=text
@@ -133,12 +135,14 @@ func leave_party()->void:
 	Controls.release_all()
 	if _joined and client.ws.get_ready_state()==WebSocketPeer.STATE_OPEN:
 		_leaving=true;_form.show();_field_panel.hide();_leave.hide()
+		_leave_started=Time.get_ticks_msec();_leave_retry=_leave_started+500
 		status.text="Leaving the party and keeping committed progress…"
 		if touch!=null:touch.set_process_input(false);touch.hide()
 		client.leave();return
 	_return_to_town()
 
 func _return_to_town()->void:
+	_opening=false;_joined=false;_leaving=true;client.ws.close()
 	var town:Node=load("res://client/town/town.tscn").instantiate()
 	town.profile_path=return_profile_path;town.weapon_id=weapon_id
 	var parent:=get_parent();queue_free();parent.add_child.call_deferred(town)
@@ -287,8 +291,12 @@ func _process(delta:float)->void:
 	_age+=delta
 	if _opening:
 		client.poll()
+		if not _opening:return
 		if client.ws.get_ready_state()==WebSocketPeer.STATE_CLOSED:_error("connection_lost" if _joined else "connection_failed")
 		elif not _joined and Time.get_ticks_msec()-_opened_at>8000:_error("connection_failed")
+		elif _leaving:
+			if Time.get_ticks_msec()-_leave_started>10000:_error("connection_lost")
+			elif Time.get_ticks_msec()>=_leave_retry:client.leave();_leave_retry=Time.get_ticks_msec()+500
 		elif _joined and _have_state and _age>2:_error("connection_stalled")
 	if not _have_state:return
 	party_state.tick=_base_tick+(mini(3,floori(_age*60)) if party_state.phase=="active" else 0)

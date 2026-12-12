@@ -5,6 +5,7 @@ var leave_file:=""
 var ready_file:=""
 var capture_path:=""
 var captured:=false
+var capture_size:=Vector2i(1280,720)
 var pending:Dictionary={}
 
 func _initialize()->void:call_deferred("_run")
@@ -14,6 +15,12 @@ func _run()->void:
 		if arg.begins_with("--leave-file="):leave_file=arg.trim_prefix("--leave-file=")
 		if arg.begins_with("--ready-file="):ready_file=arg.trim_prefix("--ready-file=")
 		if arg.begins_with("--capture="):capture_path=arg.trim_prefix("--capture=")
+		if arg.begins_with("--capture-size="):
+			var parts:=arg.trim_prefix("--capture-size=").split("x")
+			if parts.size()==2:capture_size=Vector2i(int(parts[0]),int(parts[1]))
+	if capture_path!="":preload("res://tests/capture_setup.gd").prepare(root,capture_size)
+	# Explicit software-renderer capture option; production scene defaults stay exact.
+	if capture_path!="" and OS.get_environment("AETHER_CAPTURE_3D_SCALE")=="0.5":root.scaling_3d_scale=.5
 	screen=load("res://client/party/party_screen.gd").new()
 	screen.client=preload("res://tests/traced_authority_client.gd").new();root.add_child(screen)
 	screen.client.received.connect(_received)
@@ -24,6 +31,15 @@ func _run()->void:
 
 func _received(message:Dictionary)->void:
 	print("WIRE ",JSON.stringify(message))
+	if message.get("type")=="snapshot":
+		var state:Dictionary=message.state
+		if screen.party_state.authority_tick!=int(state.tick):printerr("FAIL native view clock differs from presented frame");quit(1)
+		for hunter in state.hunters:
+			var model:RefCounted=screen.party_state.hunters.get(int(hunter.id))
+			if model==null or absf(model.hp-float(hunter.hp))>.001:printerr("FAIL native hunter view differs from authority");quit(1)
+		for creature in state.creatures:
+			if screen.party_state.generations.get(int(creature.spawn))!=int(creature.generation) or absf(screen.party_state.creatures[int(creature.spawn)].hp-float(creature.monster.hp))>.001:printerr("FAIL native creature view differs from authority");quit(1)
+		print("PRESENTED ",int(state.tick))
 	if message.get("type")=="ack" and message.get("ok"):
 		var sequence:=int(message.seq)
 		if screen.client.sent.has(sequence):
@@ -34,7 +50,9 @@ func _received(message:Dictionary)->void:
 func _process(_delta:float)->bool:
 	if not is_instance_valid(screen):return false
 	if leave_file!="" and FileAccess.file_exists(leave_file):
-		if not screen.get("_leaving"):screen.leave_party()
+		if not screen.get("_leaving"):
+			print("LEAVE_UI joined=",screen.get("_joined")," opening=",screen.get("_opening")," state=",screen.client.ws.get_ready_state()," status=",screen.status.text)
+			screen.leave_party()
 		return false
 	if not screen.ready_button.disabled and (ready_file=="" or FileAccess.file_exists(ready_file)):screen.ready_button.pressed.emit()
 	if screen.input_allowed():
@@ -44,6 +62,17 @@ func _process(_delta:float)->bool:
 	return false
 
 func _capture()->void:
+	for frame in 12:await physics_frame
+	if OS.get_environment("AETHER_CAPTURE_CUTOUT")=="1":
+		# Freeze polling for layout propagation; the real safe-area query would
+		# otherwise replace this desktop-only inset on the next snapshot.
+		screen.set_process(false)
+		screen.apply_safe_bounds(Rect2(80,24,capture_size.x-140,capture_size.y-60))
+		await process_frame;await process_frame
+		if not screen.get("_safe").encloses(screen.hud.get_global_rect()):printerr("FAIL cutout HUD bounds");quit(1);return
 	await RenderingServer.frame_post_draw
-	var error:=root.get_texture().get_image().save_png(capture_path)
+	var image:=root.get_texture().get_image()
+	if image.get_size()!=capture_size:printerr("FAIL native party capture dimensions");quit(1);return
+	var error:=image.save_png(capture_path)
 	if error!=OK:printerr("FAIL native party capture");quit(1)
+	screen.set_process(true)

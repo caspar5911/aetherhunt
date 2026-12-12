@@ -16,7 +16,7 @@ sys.path.insert(0,str(ROOT/"services/progression"))
 from store import Store
 
 
-def run(exe, directory, size):
+def run(exe, directory, size, client_script="res://tests/network_peer.gd"):
     path=Path(directory)/str(size)
     path.mkdir()
     db=path/"party.db"
@@ -40,7 +40,7 @@ def run(exe, directory, size):
         port=wait_for(lambda:next((line.split()[1] for line in server.lines() if line.startswith("READY ")),None),"authority startup")
 
         def connect(label, slot, ticket, manual_ready=False):
-            peer=Peer(exe,path,label,"res://tests/network_peer.gd",port,ticket,
+            peer=Peer(exe,path,label,client_script,port,ticket,
                 "aether_staff" if slot%2 else "sword_and_shield","--field",f"--leave-file={path/(label+'.leave')}",
                 *([f"--ready-file={path/(label+'.ready')}"] if manual_ready else []))
             peers.append(peer)
@@ -125,7 +125,7 @@ def run(exe, directory, size):
             else:raise AssertionError("rejoin ticket must remain single-use")
             operations=store.db.execute("SELECT count(*) FROM ledger").fetchone()[0]
         finally:store.close()
-        return dict(clients=size,ready_gate=True,waiting_rejoin=True,same_actor_rejoin=True,reserved_reward_xp=40,
+        return dict(clients=size,native_client=client_script!="res://tests/network_peer.gd",ready_gate=True,waiting_rejoin=True,same_actor_rejoin=True,reserved_reward_xp=40,
             lost_reward_ack=True,busy_retries=sum(m.get("reason")=="progression_busy" for m in replacement.messages()),shared_defeats=count,explicit_leave=True,durable_owners=size,ledger_operations=operations)
     except Exception as error:
         evidence=ROOT/"build/verification/party-session-failures"/str(time.time_ns())
@@ -143,9 +143,10 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--godot",required=True)
     parser.add_argument("--output",type=Path,default=ROOT/"build/verification/party-session.json")
+    parser.add_argument("--native-client",action="store_true")
     args=parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="aether-party-session-") as directory:
-        results=[run(args.godot,directory,size) for size in (2,4)]
+        results=[run(args.godot,directory,size,"res://tests/party_scene_peer.gd" if args.native_client else "res://tests/network_peer.gd") for size in (2,4)]
     args.output.parent.mkdir(parents=True,exist_ok=True)
     args.output.write_text(json.dumps(results,indent=2)+"\n")
     print(json.dumps(results))
