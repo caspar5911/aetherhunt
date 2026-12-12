@@ -50,7 +50,9 @@ func _initialize() -> void:
 	var progress: RefCounted = session.members[actor].progression
 	# The live adapter deliberately times out quickly and retains an ordered retry queue.
 	# Drive real authority retries after combat ends before entering preparation checks.
-	var settlement_deadline := Time.get_ticks_msec()+6000
+	# (the authority retries every 120 ticks for as long as the session runs; after a late ack the store client
+	# backs off 2 s, so allow several real retries on a slow host)
+	var settlement_deadline := Time.get_ticks_msec()+20000
 	while not progress.pending.is_empty() and Time.get_ticks_msec()<settlement_deadline:
 		session.step()
 		OS.delay_msec(5)

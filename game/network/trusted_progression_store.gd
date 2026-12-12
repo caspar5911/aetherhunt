@@ -16,10 +16,11 @@ func request(method: String, args: Dictionary) -> Dictionary:
 	if Time.get_ticks_msec() < unavailable_until: return Rules.fail("trusted_service_backoff")
 	var peer := StreamPeerTCP.new()
 	if peer.connect_to_host("127.0.0.1",port) != OK: return Rules.fail("trusted_service_unavailable")
-	# Commits run beside combat and keep an ordered retry queue, so they wait at most 100 ms. Ticket redemption
-	# and profile loads happen only at join; redemption is single-use, so a late ack would turn a valid invitation
-	# into a replay. Those wait up to JOIN_DEADLINE_MS instead.
-	var deadline := Time.get_ticks_msec()+(JOIN_DEADLINE_MS if method in ["redeem","profile"] else 100)
+	# Commits made during combat keep an ordered retry queue, so they wait at most 100 ms. Join-time requests
+	# (ticket redemption, profile load and the hunt's begin commit) have no such queue, and redemption is
+	# single-use, so a late ack would refuse a valid member. Those wait up to JOIN_DEADLINE_MS instead.
+	var at_join:bool = method in ["redeem","profile"] or (method=="commit" and String(args.get("type",""))=="begin")
+	var deadline := Time.get_ticks_msec()+(JOIN_DEADLINE_MS if at_join else 100)
 	var sent := false
 	var bytes := PackedByteArray()
 	while Time.get_ticks_msec() < deadline:
