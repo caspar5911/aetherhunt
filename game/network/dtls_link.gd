@@ -28,6 +28,7 @@ var _port:=0
 var _connect_deadline:=0
 var _events:Array=[]
 var _windows:Dictionary={} # peer -> {start: msec, count: packets}
+var _last_poll_ms:=-1 # (packets read in a poll arrived after the previous one: a new window opens there)
 
 func _notification(what:int)->void:
 	# RefCounted self-method dispatch is unavailable at zero references in4.7.2.
@@ -99,7 +100,7 @@ func close(peer:ENetPacketPeer=null)->void:
 		return
 	if _dns_id!=IP.RESOLVER_INVALID_ID:IP.erase_resolve_item(_dns_id);_dns_id=IP.RESOLVER_INVALID_ID
 	if _created:_host.destroy()
-	_created=false;_state=CLOSED;_remote=null;_peers.clear();_events.clear();_windows.clear()
+	_created=false;_state=CLOSED;_remote=null;_peers.clear();_events.clear();_windows.clear();_last_poll_ms=-1
 
 func send(peer:ENetPacketPeer,message:Dictionary,channel:int)->Error:
 	if not _created or peer==null or not _peers.has(peer) or not peer.is_active() or peer.get_state()!=ENetPacketPeer.STATE_CONNECTED:return ERR_UNCONFIGURED
@@ -110,11 +111,17 @@ func send(peer:ENetPacketPeer,message:Dictionary,channel:int)->Error:
 	var flags:int=[ENetPacketPeer.FLAG_RELIABLE,ENetPacketPeer.FLAG_UNSEQUENCED,ENetPacketPeer.FLAG_UNRELIABLE_FRAGMENT][channel]
 	return peer.send(channel,packet,flags)
 
-func _over_budget(peer:ENetPacketPeer)->bool:
-	var now:=Time.get_ticks_msec()
-	var window:Dictionary=_windows.get(peer,{})
+func _over_budget(peer:ENetPacketPeer,now:int,previous_poll:int)->bool:
+	if not _windows.has(peer):_windows[peer]={}
+	return budget_exceeded(_windows[peer],now,previous_poll)
+
+## Count one packet read at `now` against a peer's window. A new window opens at the previous
+## poll (not at `now`), so a backlog that built up during a slow poll is judged over the time it
+## really took to arrive. Pure and deterministic for tests.
+static func budget_exceeded(window:Dictionary,now:int,previous_poll:int)->bool:
 	if window.is_empty() or now-int(window.start)>PEER_WINDOW_MS:
-		window={start=now,count=0};_windows[peer]=window
+		var start:=previous_poll if previous_poll>=0 and previous_poll<=now else now
+		window.start=maxi(start,now-PEER_WINDOW_MS);window.count=0
 	window.count=int(window.count)+1
 	return int(window.count)>PEER_BURST+int(PEER_RATE*float(now-int(window.start))/1000.0)
 
@@ -122,6 +129,9 @@ func poll()->Array:
 	var events:Array=_events
 	_events=[]
 	if not _created:return events
+	var poll_now:=Time.get_ticks_msec()
+	var previous_poll:=_last_poll_ms
+	_last_poll_ms=poll_now
 	var reason:=_connect()
 	if reason!="":
 		close();last_error=reason;events.append({type="error",reason=reason});return events
@@ -153,7 +163,7 @@ func poll()->Array:
 				var bytes:=peer.get_packet()
 				if _server and channel==2:
 					events.append(_drop(peer,"invalid_channels"));continue
-				if _server and _over_budget(peer):
+				if _server and _over_budget(peer,poll_now,previous_poll):
 					events.append(_drop(peer,"packet_rate"));continue
 				var decoded:=Frame.decode(bytes,Frame.MAX_INPUT if _server else Frame.MAX_SERVER)
 				if not decoded.ok:events.append(_drop(peer,"invalid_frame"));continue
