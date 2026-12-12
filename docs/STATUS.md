@@ -1,5 +1,13 @@
 # Status
 
+## RPG field adventure (2026-12-12, codex/rpg-field-adventure)
+
+The owner requested Ragnarok as the reference and approved the proposal for towns, freely explored ordinary-monster fields, character growth/specializations, loot/builds and later party dungeons/bosses. ADR0030 records the change from boss-only/no-character-level play. Android and1–4-player parties remain the first target.
+
+First slice implemented: Explore fields from Mossbrook or preparation; six live Bristleling/Brookfrog/Moss Sprout encounters share combat/HP/cooldowns in the connected forest, with30-second respawns and no per-defeat victory modal. Each acknowledged defeat keeps one common and20XP without boss-counter/rare/essence inflation. Levels1–10 and level2 kit specializations persist in schema4, migrated from old profiles. Boss wins also earn40XP; character stat changes apply in preparation, without a free combat heal. Each kit has two meaningful specialization choices.
+
+Focused verification so far:113 unit tests, ordinary combat/respawn/multi-target effects, actual town→five Controls-driven defeats→level2→town specialization→re-entry, blocked-write retry and duplicate Home; real authenticated SQLite field outcomes, interrupted-scope recovery and service restart pass. Rendered inspection reproduced/fixed clipped specialization benefits; full final gate, independent implementation review and publication are still pending. Version0.36.0-rpg1/code58 is being prepared. This remains local play; integrated online party presentation/reconnect, dungeon content and physical-phone acceptance remain open.
+
 ## Codex takeover and hunt-chain stability (2026-12-11, codex/hunt-loop-stability)
 
 The owner asked Codex to check progress and take over from Claude. The latest clean source is `fae8f2b` on `claude/hunt-loop`, released as `v0.35.0-loop1`; its draft PR30 CI passed. Codex continues from that source on a new branch in the existing town worktree. Claude's branch, main, earlier worktrees and the published APK remain preserved.

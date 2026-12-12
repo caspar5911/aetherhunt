@@ -8,7 +8,9 @@ Read MASTER_PLAN.md first (v0.2), docs/GDD.md (the game design: weapons, monster
 docs/adr/0001-direction-v0.2.md. They are the proposed product and technical baseline; owner decisions supersede them, and every change is recorded as a new ADR in docs/adr/.
 
 - **What we are building:** an Android-first, native Godot 4 / GDScript, stylised 3D **online co-op big-monster hunting game**
-  (parties of 1–4, large open hunting maps, shared town) with MOBA-style manual touch combat, breakable monster parts,
+  evolving into a **Ragnarok-inspired adventure RPG** under accepted ADR0030: town/ordinary-monster fields,
+  character levels/specializations, loot/builds, then party dungeons and occasional bosses. Parties remain1–4;
+  shared social town/MMO scale remain later. Keep MOBA-style manual touch combat, breakable boss parts,
   gear crafted from monsters, weapon kits (not classes) and Aether Evolution.
   MMO features are later gated stages; do not build them early. No runtime generative AI. Free-first tooling. No paid
   services or assets and no public deployments without explicit owner approval.

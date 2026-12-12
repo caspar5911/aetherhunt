@@ -1,4 +1,7 @@
 # Aetherhunt — Game Design Document
+
+**Current direction, accepted2026-12-12 (ADR0030):** an original Ragnarok-inspired action RPG: town → connected ordinary-monster fields → experience/loot/build growth → party dungeons and occasional bosses. Keep native Android, manual MOBA controls and1–4-player parties initially. The first field slice adds adventurer levels1–10 and two preparation specializations per existing kit; it reuses the current world/art/combat while keeping boss contracts available. Details and limits are in `superpowers/specs/2026-12-12-rpg-field-adventure-design.md`. The v0.2 boss-combat baseline below remains useful for boss contracts; its boss-only/no-character-level assumptions are superseded.
+
 Status: v0.2 proposal, written by the design lead at the owner's request ("decide what is fun: monsters, classes,
 everything"). Owner decisions override it. All numbers are starting hypotheses for playtests, not final balance.
 All names, creatures and designs are original.

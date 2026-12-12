@@ -93,7 +93,7 @@ func _ready() -> void:
 		push_error("Unknown world " + world_id)
 		return
 	# (real forest hunts roam: other monsters wander, and a fresh visit's monster grazes near camp)
-	var roaming: bool = world.open and not training and progression != null
+	var roaming: bool = _roaming_enabled()
 	if roaming and start_override.is_empty():
 		start_override = {monster = MEADOW_START}
 	if start_override.has("monster"):
@@ -112,7 +112,7 @@ func _ready() -> void:
 	monster_view.name = "Bristleback"
 	monster_view.position = Vector3(world.monster_start.x, 0.0, world.monster_start.y)
 	add_child(monster_view)
-	controller = HuntController.new()
+	controller = _create_controller()
 	controller.name = "Hunt"
 	add_child(controller)
 	controller.setup(species, kit, hunter, seed_value if seed_value != 0 else randi(), world)
@@ -254,6 +254,12 @@ func _ready() -> void:
 	if is_instance_valid(coach):_safe_controls.append(coach)
 	get_viewport().size_changed.connect(_sync_safe_ui)
 	_sync_safe_ui()
+
+func _create_controller() -> HuntController:
+	return HuntController.new()
+
+func _roaming_enabled() -> bool:
+	return world.open and not training and progression!=null
 
 
 

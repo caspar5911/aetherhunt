@@ -2,6 +2,16 @@
 IDs are stable. Status: ✅ done, 🔨 in progress, ⏳ next, 💤 later. Acceptance criteria are what "done" means; tests or
 device checks prove them. Design details: docs/GDD.md (section 12 lists scope per phase).
 
+## RPG direction (2026-12-12, ADR0030)
+
+| ID | Deliverable | Acceptance | Status |
+|---|---|---|---|
+| RPG-01 | Persistent character growth | Legacy profiles migrate; field defeats grant20XP, boss wins40XP; exact retry and no boss-counter inflation; level2 specialization changes real stats | Focused checks pass |
+| RPG-02 | Live ordinary-monster field | Six live enemies, shared combat/cooldowns, multi-target effects,30-second respawn, no per-defeat scene reset | Pure and scene checks pass |
+| RPG-03 | Playable field milestone | Town entry, visible XP/loot, return/specialize/relaunch, save outage/recovery, layouts/render/export/review/verified APK | Final gate/review underway for0.36.0-rpg1 |
+| RPG-04 | Party adventure bridge | Integrated authoritative1–4-player field client, prediction/interpolation, reconnect, trusted saved progress and measured transport | Next; server component fixtures alone do not complete it |
+| RPG-05 | Party dungeon and boss loop | Bounded dungeon with party objective and boss, trusted outcomes and town return using RPG-04 | After party bridge |
+
 ## Current takeover priorities (2026-12-11)
 
 Historical phase rows below remain for traceability; they are not a current implementation inventory. The owner asked Codex to take over the latest `claude/hunt-loop` source and continue checked milestone releases.

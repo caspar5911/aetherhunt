@@ -145,7 +145,9 @@ func _start_dodge() -> void:
 		var start := Vector2(global_position.x,global_position.z)
 		var motion := Vector2(_dodge_dir.x,_dodge_dir.z) * float(combat.kit.blink_distance)
 		var monster = controller.sim.monster
-		var blockers: Array = monster.obstacles + [{"centre":monster.pos,"radius":monster.data.body_radius}]
+		var blockers: Array = monster.obstacles.duplicate()
+		for foe in controller.sim.opponents():
+			if foe.state!=&"dead":blockers.append({"centre":foe.pos,"radius":foe.data.body_radius})
 		var end: Vector2 = monster.world.sweep(start,motion,0.45,blockers)
 		global_position.x = end.x
 		global_position.z = end.y

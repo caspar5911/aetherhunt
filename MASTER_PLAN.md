@@ -1,4 +1,7 @@
 # Aetherhunt — Master game design and engineering plan
+
+> **Current owner-approved direction (2026-12-12, ADR0030):** Ragnarok-inspired adventure RPG. Mossbrook connects to freely explorable ordinary-monster fields, persistent adventurer levels and kit specializations, collectible loot/equipment/builds, then party exploration/dungeons and occasional bosses. Android and1–4-player parties remain the initial target. The first implementation is a local field adventure; online party presentation and dungeons remain unfinished. `docs/superpowers/specs/2026-12-12-rpg-field-adventure-design.md` supersedes the boss-only/no-character-level portions of the v0.2 baseline below. Do not restart the old plan or claim that this pivot completes online co-op.
+
 Status: Accepted direction **v0.2** (supersedes v0.1; ADR 0001) | Android-first | P1 implemented; see docs/STATUS.md for current verification and device gate
 
 > **Latest delivery priority (ADR 0005):** the owner confirmed mechanics first, including authoritative 1–4-player co-op and persistent progression in party copies of freely explorable maps. Finish and validate a complete greybox loop before substantial graphics and roster expansion. The concrete foundation scope is under review in `docs/superpowers/specs/2026-12-01-mechanics-foundation-design.md`; existing phone/quality results are not waived or assumed passed.

@@ -43,6 +43,7 @@ var _overlay_layer: CanvasLayer
 var _near := {} # (the NPC entry in talking range, or {})
 var _banner: Label
 var _menu_button: Button
+var _field_button:Button
 
 
 func _ready() -> void:
@@ -155,6 +156,14 @@ func _build_ui() -> void:
 	_menu_button.position = Vector2(16, 16)
 	_menu_button.pressed.connect(func() -> void: open_overlay("loadout"))
 	_ui.add_child(_menu_button)
+	_field_button=Button.new()
+	_field_button.name="ExploreFieldsButton"
+	_field_button.text="Explore fields"
+	_field_button.theme=theme
+	_field_button.theme_type_variation="PrimaryButton"
+	_field_button.custom_minimum_size=Vector2(220,56)
+	_field_button.pressed.connect(start_fields)
+	_ui.add_child(_field_button)
 	talk_button = Button.new()
 	talk_button.name = "TalkButton"
 	talk_button.theme = theme
@@ -182,7 +191,19 @@ func _place_ui() -> void:
 	talk_button.size = Vector2(d * 1.5, d * 0.7)
 	talk_button.position = safe.end - talk_button.size - Vector2(d * 0.25, d * 0.3)
 	_menu_button.position = safe.position + Vector2(16, 16)
-	touch.excluded_rects.assign([Rect2(talk_button.position, talk_button.size), Rect2(_menu_button.position, _menu_button.size)])
+	_field_button.position=Vector2(safe.end.x-236,safe.position.y+16)
+	touch.excluded_rects.assign([Rect2(talk_button.position, talk_button.size), Rect2(_menu_button.position, _menu_button.size),Rect2(_field_button.position,_field_button.size)])
+
+func start_fields()->void:
+	if is_queued_for_deletion() or overlay!=null:return
+	_load_profile()
+	if profile.is_empty() or profile.active!="":
+		open_overlay("loadout")
+		return
+	var field:Node=load("res://client/field/field_scene.tscn").instantiate()
+	field.weapon_id=weapon_id;field.progress_path=profile_path
+	var parent:=get_parent()
+	Controls.release_all();queue_free();parent.add_child.call_deferred(field)
 
 
 func _process(_delta: float) -> void:
@@ -231,6 +252,7 @@ func open_overlay(page: String, focus_upgrades: bool = false) -> void:
 	touch.hide()
 	talk_button.hide()
 	_menu_button.hide()
+	_field_button.hide()
 	hunter.set_physics_process(false)
 	var launcher: Control = load("res://client/launcher.tscn").instantiate()
 	launcher.profile_path = profile_path
@@ -252,6 +274,7 @@ func close_overlay() -> void:
 		return
 	var changed_kit: bool = overlay.weapon_id != weapon_id or JSON.stringify(overlay.profile.get("equipped", {})) \
 		!= JSON.stringify(profile.get("equipped", {}))
+	changed_kit=changed_kit or JSON.stringify(overlay.profile.get("adventure",{}))!=JSON.stringify(profile.get("adventure",{}))
 	weapon_id = overlay.weapon_id
 	species_id = overlay.species_id
 	tier_id = overlay.tier_id
@@ -265,6 +288,7 @@ func close_overlay() -> void:
 	touch.set_process_input(true)
 	touch.show()
 	_menu_button.show()
+	_field_button.show()
 	hunter.set_physics_process(true)
 	_near = {}
 	_refresh_alerts()

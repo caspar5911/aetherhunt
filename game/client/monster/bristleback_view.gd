@@ -69,6 +69,7 @@ var _motion_speed := 0.0
 
 
 func _ready() -> void:
+	scale=Vector3.ONE*float(definition.get("visual_scale",1.0))
 	add_to_group(&"lockable")
 	set_meta(&"size", 5.5 if definition.get("geometry") == &"colossus" else 3.0)
 	set_meta(&"display_name", definition.get("name","Bristleback"))
