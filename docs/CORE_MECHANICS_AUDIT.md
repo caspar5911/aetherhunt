@@ -1,5 +1,9 @@
 # Core mechanics audit
 
+## RPG direction — 2026-12-12
+
+The owner approved the Ragnarok-inspired proposal in ADR0030. The older inventory below describes the prior boss-hunt direction. Current work adds freely explored ordinary-monster fields, saved character experience/levels and two specializations per existing kit, while retaining town services, equipment/essences and boss contracts. Six simultaneous creatures use shared combat, not cosmetic roamers. Ordinary defeats keep common materials/XP without boss-rank or rare/pity inflation. The first slice is local; integrated party fields, reconnect and a party dungeon remain the next substantial mechanics work. Physical-phone acceptance remains pending. Release/check evidence is recorded in `RPG_FIELD_ADVENTURE_REPORT.md`.
+
 ## Current takeover inventory — 2026-12-11
 
 Source: Claude's latest `fae8f2b` plus the reviewed stability patch `42b6c08` on `codex/hunt-loop-stability`. The December 1 audit below is retained as history. It does not describe the current playable build.
