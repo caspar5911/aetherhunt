@@ -129,8 +129,9 @@ def run(exe,path):
         # Release the stale leg and send a much higher command. Its old binding
         # must neither advance the new owner's sequence nor suspend the actor.
         command(old_control,900)
-        proxy.drop.clear()
+        # Keep BOTH legs blackholed through cleanup: no close ACK can help.
         wait_for(lambda:audit() if audit().get("peers")==2 else None,"stalled closing peer forcibly removed",timeout=3)
+        proxy.drop.clear()
         time.sleep(.3)
         assert member(actor)["connected"] and audit()["members"][str(actor)]["seq"]==7
         command(replacement_control,8)
