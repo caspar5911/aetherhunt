@@ -127,8 +127,12 @@ func dispatch(peer: Dictionary, data: Variant) -> Dictionary:
 				if not peer.has("holder"):
 					peer.holder = "peer-%d" % _next_holder
 					_next_holder += 1
+				# (one redemption in flight per connection: a different ticket meanwhile is refused, so a peer cannot
+				# fill the store queue with guesses)
+				if peer.get("redeeming","") != "" and peer.redeeming != data.ticket: return Protocol.reject("invalid_ticket")
 				# (keyed by this connection: another peer presenting the same ticket can never collect this answer)
 				var redeemed: Dictionary = trusted_store.request("redeem",{"ticket":data.ticket,"scope":hunt_scope},peer.holder)
+				peer.redeeming = data.ticket if not redeemed.ok and redeemed.reason == "trusted_service_pending" else ""
 				if not redeemed.ok:
 					if redeemed.reason in ["trusted_service_backoff","trusted_service_pending"]:
 						_extend_join(peer);return Protocol.reject("progression_busy")

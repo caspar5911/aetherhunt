@@ -147,3 +147,59 @@ func test_a_combat_save_lands_on_the_tick_after_its_reply() -> void:
 	check(member.progression.pending.is_empty(), "the save settles")
 	check(session.tick - start < 120, "within a few ticks, not the old 120-tick cadence (%d ticks)" % (session.tick - start))
 	session.progression_store.stop()
+
+func test_a_pending_request_is_waited_for_only_once() -> void:
+	var service := FakeService.new();service.delay_ms = 200
+	var store := Async.new(service)
+	var p := Rules.fresh("slow-begin")
+	var args := {owner = "slow-begin", op = "b", type = "begin", payload = {}, expected = 0, profile = p, receipt = {}}
+	store.request("commit", args) # (queues it and spends at most the join wait)
+	var started := Time.get_ticks_usec()
+	for i in 10: store.request("commit", args)
+	check(Time.get_ticks_usec() - started < 2000, "re-polls of a pending begin return at once (%d us for 10)" % (Time.get_ticks_usec() - started))
+	store.stop()
+
+func test_join_waits_in_one_frame_share_one_budget() -> void:
+	var service := FakeService.new();service.delay_ms = 200
+	var store := Async.new(service)
+	var started := Time.get_ticks_msec()
+	for i in 4: store.request("redeem", {ticket = "frame-%d" % i, scope = "s"}, "peer-%d" % i)
+	check(Time.get_ticks_msec() - started <= Async.JOIN_WAIT_MS + 5, "four joins in one frame block at most one join wait (%d ms)" % (Time.get_ticks_msec() - started))
+	store.stop()
+
+func test_the_queue_is_bounded() -> void:
+	var service := FakeService.new();service.delay_ms = 300
+	var store := Async.new(service)
+	for i in Async.MAX_QUEUE + 20: store.request("commit", {owner = "o", op = "q%d" % i, type = "field_kill", payload = {}, expected = 0, profile = {}, receipt = {}})
+	check(store.backlog() <= Async.MAX_QUEUE + 1, "no more than MAX_QUEUE requests are queued (%d)" % store.backlog())
+	store.stop()
+
+func test_draining_a_retired_joiner_never_blocks_a_tick() -> void:
+	var service := FakeService.new();service.delay_ms = Async.JOIN_WAIT_MS + 10
+	var session := make_field(service)
+	var deadline := Time.get_ticks_msec() + 3000
+	while not session.joining.has("async-d") and Time.get_ticks_msec() < deadline:
+		session.join("async-d");OS.delay_msec(1)
+	check(session.joining.has("async-d"), "a begin is in flight")
+	service.delay_ms = 400 # (the store turns slow while the joiner is away)
+	session.joining["async-d"].tick = session.tick - Session.JOINING_TICKS - 1
+	var worst := 0
+	for t in 30:
+		var at := Time.get_ticks_usec();session.step();worst = maxi(worst, Time.get_ticks_usec() - at)
+	check(session.retired_progression.has("async-d") or service.profiles.get("async-d", {}).get("active", "x") == "", "the joiner was retired")
+	check(worst < 5000, "no tick waits on the store while it drains (worst %d us)" % worst)
+	session.progression_store.stop()
+
+class RefusingAdapter extends RefCounted:
+	var error := "trusted_request_rejected"
+	var pending := [{}]
+	var profile := {active = "x"}
+	func abandon(_tick: int) -> void: pass
+	func retry() -> bool: return false
+
+func test_a_refused_closing_save_is_not_reported_as_busy() -> void:
+	var session := make_field(FakeService.new())
+	session.retired_progression["async-e"] = {adapter = RefusingAdapter.new(), tick = 0}
+	var r: Dictionary = session.join("async-e")
+	check(not r.ok and r.reason == "progression_pending", "a save the service refused needs an operator, not endless retries: " + str(r))
+	session.progression_store.stop()

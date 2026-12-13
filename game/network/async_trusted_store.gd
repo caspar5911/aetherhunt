@@ -9,10 +9,19 @@ const Rules := preload("res://simulation/progression_rules.gd")
 const DEADLINE_MS := 1500 # (a lost reply costs this plus the 2 s backoff; it never blocks the tick)
 const RESULT_TTL_MS := 30000
 const PENDING := "trusted_service_pending"
-## Join-time requests (ticket redemption, profile load, the begin save) wait this long for a healthy service to
-## answer within the same call, so a join needs no extra client round trips. A join makes at most three, so it
-## blocks the tick for at most 45 ms; combat saves never wait.
+## A join-time request (ticket redemption, profile load, the begin save) waits up to this long, on the call that first
+## queues it, for a healthy service to answer, so a join needs no extra client round trips. All such waits in one
+## engine frame share this budget, so a frame is never held longer; re-polls of a pending request and combat saves
+## never wait.
 const JOIN_WAIT_MS := 15
+## Requests queued at once, at most; past it a new request is answered pending without queueing (the caller retries).
+const MAX_QUEUE := 64
+## A profile answer nobody collects goes stale quickly (the profile may change elsewhere); others are kept for exact
+## retries of single-use or once-only operations.
+const PROFILE_TTL_MS := 3000
+var _queued := {} # keys in _queue
+var _wait_frame := -1
+var _waited_usec := 0
 var _sync: RefCounted
 var _mutex := Mutex.new()
 var _semaphore := Semaphore.new()
@@ -37,32 +46,41 @@ func request(method: String, args: Dictionary, holder: String = "") -> Dictionar
 	_mutex.lock()
 	var now := Time.get_ticks_msec()
 	for old in _results.keys():
-		if now - int(_results[old].at) > RESULT_TTL_MS: _results.erase(old)
+		if now - int(_results[old].at) > int(_results[old].ttl): _results.erase(old)
 	if _results.has(key):
 		var done: Dictionary = _results[key].result
 		_results.erase(key)
 		_mutex.unlock()
 		return done
-	var known := _running == key or _queue.any(func(job): return job.key == key)
-	if not known and not _stopping:
+	var queued_now := false
+	if _running != key and not _queued.has(key) and not _stopping and _queue.size() < MAX_QUEUE:
 		_queue.append({key = key, method = method, args = args.duplicate(true)})
+		_queued[key] = true
+		queued_now = true
 		if _thread == null:
 			_thread = Thread.new()
 			_thread.start(_work)
 		_semaphore.post()
 	_mutex.unlock()
 	var at_join: bool = method in ["redeem", "profile"] or (method == "commit" and String(args.get("type", "")) == "begin")
-	if at_join:
-		var until := Time.get_ticks_msec() + JOIN_WAIT_MS
-		while Time.get_ticks_msec() < until:
+	if at_join and queued_now:
+		var frame := Engine.get_process_frames()
+		if frame != _wait_frame:
+			_wait_frame = frame
+			_waited_usec = 0
+		var started := Time.get_ticks_usec()
+		var until := started + maxi(0, JOIN_WAIT_MS * 1000 - _waited_usec)
+		while Time.get_ticks_usec() < until:
 			OS.delay_usec(250)
 			_mutex.lock()
 			if _results.has(key):
 				var answer: Dictionary = _results[key].result
 				_results.erase(key)
 				_mutex.unlock()
+				_waited_usec += Time.get_ticks_usec() - started
 				return answer
 			_mutex.unlock()
+		_waited_usec += Time.get_ticks_usec() - started
 	return Rules.fail(PENDING)
 
 func load_owner(owner: String) -> Dictionary:
@@ -92,6 +110,7 @@ func stop() -> void:
 	_mutex.lock()
 	_stopping = true
 	_queue.clear()
+	_queued.clear()
 	_mutex.unlock()
 	if _thread != null:
 		_semaphore.post()
@@ -109,10 +128,11 @@ func _work() -> void:
 			_mutex.unlock()
 			continue
 		var job: Dictionary = _queue.pop_front()
+		_queued.erase(job.key)
 		_running = job.key
 		_mutex.unlock()
 		var result: Dictionary = _sync.request(job.method, job.args)
 		_mutex.lock()
 		_running = ""
-		_results[job.key] = {result = result, at = Time.get_ticks_msec()}
+		_results[job.key] = {result = result, at = Time.get_ticks_msec(), ttl = PROFILE_TTL_MS if job.method == "profile" else RESULT_TTL_MS}
 		_mutex.unlock()

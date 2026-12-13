@@ -25,7 +25,10 @@ A same-actor rejoin or a hunt-mode join against a slow store can block for up to
    - returns the completed result, if one is waiting for exactly this `(holder, method, args)`, and forgets it;
    - otherwise returns `trusted_service_pending`, queuing the request unless it is already queued or running.
 
-   A result nobody claims is dropped after 30 s. `load_owner` and `transact` keep the existing store interface, so
+   A join-time request (redeem, profile, begin) waits up to 15 ms, only on the call that first queues it, for a healthy
+   service to answer in the same call; all such waits in one engine frame share that 15 ms. Re-polls and combat saves
+   never wait. At most 64 requests are queued (past that, pending without queueing). A result nobody claims is dropped
+   after 30 s (a profile answer after 3 s, because it goes stale). `load_owner` and `transact` keep the existing store interface, so
    `AuthoritySession` and `HuntProgression` take either store.
 2. **Exact retry.** Callers already retry the identical request: the head of `HuntProgression.pending`, with the
    profile unchanged until it succeeds. So the key they build is identical, and the retry picks up the worker's
@@ -36,7 +39,8 @@ A same-actor rejoin or a hunt-mode join against a slow store can block for up to
 4. **Joins.**
    - The server redeems a ticket asynchronously, with the peer as `holder`. While it is pending, it answers
      `progression_busy`; the client already retries a join on that answer. The owner is kept on the peer, so a
-     single-use ticket is never redeemed twice. A different peer holding the same ticket gets nothing.
+     single-use ticket is never redeemed twice. A different peer holding the same ticket gets nothing. One redemption
+     is in flight per connection; a different ticket meanwhile is refused (`invalid_ticket`).
    - `AuthoritySession.join` answers `progression_busy` while the profile load or the begin commit is pending. A
      begin in flight keeps its adapter in `joining[profile_id]`, and the next join for that profile continues with
      it instead of loading again.
@@ -62,3 +66,12 @@ A same-actor rejoin or a hunt-mode join against a slow store can block for up to
   - the server logs no `SLOW_TICK` above 50 ms during them, apart from start-up;
   - the party barrow settles a won visit through the real store (spec 2026-12-13-party-barrow, Tests item 3).
 - `tools/check.sh` runs one trusted suite with the slow store, so this stays proven.
+
+## Review corrections (2026-12-13, after `cd8010d`)
+
+As first pushed, the 15 ms join wait applied to every poll of a pending join-time request, so a slow store could hold
+ticks for 15 ms repeatedly (draining a retired joiner polls its begin every tick); a retired owner whose closing save
+the service refused got `progression_busy` forever; and unauthenticated connections could queue unbounded
+redemptions. All three are fixed as described above, with unit tests. Measured with the late-tick threshold
+temporarily at 20 ms and four members (`tools/test_party_session.py`): 1-2 ticks of 24-25 ms per run with a normal
+store, 2-3 of 23-24 ms with 30% of replies 150 ms late; none reached 30 ms.

@@ -95,8 +95,11 @@ func join(profile_id: String, weapon_id: String = "") -> Dictionary:
 		if not preload("res://network/hunt_progression.gd").scope_fits(profile_id, hunt_id): return Protocol.reject("invalid_scope")
 		_drain_retired()
 		if retired_progression.has(profile_id):
-			# (an asynchronous store closes the old scope within a few ticks: ask the client to retry)
-			return Protocol.reject("progression_busy" if _store_busy("trusted_service_pending") else "progression_pending")
+			# (an asynchronous store closes the old scope within a few ticks: ask the client to retry, but only while
+			# that save is merely unanswered; a refused one needs an operator, so say so)
+			var closing: RefCounted = retired_progression[profile_id].adapter
+			var waiting: bool = closing.error == "" or _store_busy(closing.error)
+			return Protocol.reject("progression_busy" if waiting and _store_busy("trusted_service_pending") else "progression_pending")
 		if joining.has(profile_id):
 			# (an earlier attempt's begin save was in flight: continue with it, never begin twice)
 			progression = joining[profile_id].adapter
