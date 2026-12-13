@@ -4,6 +4,9 @@ const Rules := preload("res://simulation/progression_rules.gd")
 var port := 0
 var token := ""
 var unavailable_until := 0
+## When set (> 0), every request waits this long: the asynchronous store's worker uses it, because its waits do not
+## block the authority's tick.
+var deadline_ms := 0
 
 func _init() -> void:
 	port = int(OS.get_environment("AETHERHUNT_PROGRESSION_PORT"))
@@ -20,7 +23,7 @@ func request(method: String, args: Dictionary) -> Dictionary:
 	# (ticket redemption, profile load and the hunt's begin commit) have no such queue, and redemption is
 	# single-use, so a late ack would refuse a valid member. Those wait up to JOIN_DEADLINE_MS instead.
 	var at_join:bool = method in ["redeem","profile"] or (method=="commit" and String(args.get("type",""))=="begin")
-	var deadline := Time.get_ticks_msec()+(JOIN_DEADLINE_MS if at_join else 100)
+	var deadline := Time.get_ticks_msec()+(deadline_ms if deadline_ms>0 else (JOIN_DEADLINE_MS if at_join else 100))
 	var sent := false
 	var bytes := PackedByteArray()
 	while Time.get_ticks_msec() < deadline:

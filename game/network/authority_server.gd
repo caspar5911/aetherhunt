@@ -9,8 +9,13 @@ var tickets := {}
 var trace := false
 var trusted_store: RefCounted
 var hunt_scope := ""
+var _next_holder := 1
 const LIVENESS_MS:=5000
 const CLOSE_GRACE_MS:=1000
+## A tick that starts this long after the previous one means the main thread was blocked: logged for operators.
+const SLOW_TICK_MS:=50
+var _last_tick_usec:=0
+var slow_ticks:=0
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -19,7 +24,7 @@ func _initialize() -> void:
 		for i in 5: tickets["loopback-test-%d" % i] = "fixture-%d" % i
 		tickets["loopback-test-0-reconnect"] = "fixture-0"
 	else:
-		trusted_store = preload("res://network/trusted_progression_store.gd").new()
+		trusted_store = preload("res://network/async_trusted_store.gd").new()
 		hunt_scope = OS.get_environment("AETHERHUNT_HUNT_SCOPE")
 		if trusted_store.port < 1 or trusted_store.token.length() < 32 or hunt_scope.is_empty():
 			printerr("Dedicated authority needs trusted service credentials and hunt scope, or explicit --fixtures")
@@ -87,6 +92,11 @@ func _process(_delta: float) -> bool:
 				break
 	return false
 
+## A join still waiting on the trusted store keeps its connection a little longer (at most 20 s from connecting).
+func _extend_join(peer:Dictionary)->void:
+	if not peer.has("join_cap"):peer.join_cap=int(peer.deadline)+15000
+	peer.deadline=mini(int(peer.join_cap),maxi(int(peer.deadline),Time.get_ticks_msec()+3000))
+
 func _retire_peer(peer:Dictionary)->void:
 	if peer.retired:return
 	# Detach before suspension. A delayed packet/close from this socket must
@@ -111,16 +121,27 @@ func dispatch(peer: Dictionary, data: Variant) -> Dictionary:
 			return Protocol.reject("invalid_join")
 		var owner := ""
 		if trusted_store != null:
-			var redeemed: Dictionary = trusted_store.request("redeem",{"ticket":data.ticket,"scope":hunt_scope})
-			if not redeemed.ok:
-				if redeemed.reason=="trusted_service_backoff":return Protocol.reject("progression_busy")
-				if redeemed.reason in ["trusted_service_unavailable","trusted_service_no_ack"]:return Protocol.reject("progression_unavailable")
-				return Protocol.reject("invalid_ticket")
-			owner = redeemed.owner
+			if peer.get("redeemed_ticket","") == data.ticket:
+				owner = peer.redeemed_owner # (redeemed on an earlier attempt of this connection: tickets are single-use)
+			else:
+				if not peer.has("holder"):
+					peer.holder = "peer-%d" % _next_holder
+					_next_holder += 1
+				# (keyed by this connection: another peer presenting the same ticket can never collect this answer)
+				var redeemed: Dictionary = trusted_store.request("redeem",{"ticket":data.ticket,"scope":hunt_scope},peer.holder)
+				if not redeemed.ok:
+					if redeemed.reason in ["trusted_service_backoff","trusted_service_pending"]:
+						_extend_join(peer);return Protocol.reject("progression_busy")
+					if redeemed.reason in ["trusted_service_unavailable","trusted_service_no_ack"]:return Protocol.reject("progression_unavailable")
+					return Protocol.reject("invalid_ticket")
+				owner = redeemed.owner
+				peer.redeemed_ticket = data.ticket
+				peer.redeemed_owner = owner
 		else:
 			if not tickets.has(data.ticket): return Protocol.reject("invalid_ticket")
 			owner = tickets[data.ticket]
 		var result := session.join(owner,data.weapon_id)
+		if result.get("reason","") == "progression_busy": _extend_join(peer)
 		if result.ok:
 			tickets.erase(data.ticket)
 			peer.actor = result.actor_id
@@ -155,6 +176,7 @@ func dispatch(peer: Dictionary, data: Variant) -> Dictionary:
 	return ack
 
 func _physics_process(_delta: float) -> bool:
+	_note_tick_gap()
 	session.step()
 	if session.tick % 3 == 0:
 		var packet := JSON.stringify({"type":"snapshot","state":session.snapshot()})
@@ -175,3 +197,15 @@ func _physics_process(_delta: float) -> bool:
 				if p.ws.send_text(packet) != OK:
 					p.ws.close(1011,"snapshot backlog")
 	return false
+
+## Logs ticks that start late (more than SLOW_TICK_MS after the last), with the gap: blocked IO on the main thread
+## stalls every member. The first 50 are logged, then every 50th.
+func _note_tick_gap()->void:
+	var now:=Time.get_ticks_usec()
+	if _last_tick_usec>0 and now-_last_tick_usec>SLOW_TICK_MS*1000:
+		slow_ticks+=1
+		if slow_ticks<=50 or slow_ticks%50==0:print("SLOW_TICK %d ms tick=%d count=%d" % [(now-_last_tick_usec)/1000,session.tick,slow_ticks])
+	_last_tick_usec=now
+
+func _finalize() -> void:
+	if trusted_store != null and trusted_store.has_method("stop"): trusted_store.stop()

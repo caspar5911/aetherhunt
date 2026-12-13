@@ -17,6 +17,7 @@ from test_dtls_link import LossProxy
 
 sys.path.insert(0,str(ROOT/"services/progression"))
 from store import Store
+import slow_store_relay # (AETHERHUNT_TEST_SLOW_STORE: hold back some store replies)
 
 
 class Blackhole:
@@ -81,7 +82,7 @@ def run(exe,path,dtls=None):
     try:
         line=service.stdout.readline()
         assert line.startswith("READY "),"trusted service startup"
-        env["AETHERHUNT_PROGRESSION_PORT"]=line.split()[1]
+        env["AETHERHUNT_PROGRESSION_PORT"]=str(slow_store_relay.wrap(line.split()[1]))
         server=Peer(exe,path,"server","res://tests/party_liveness_enet_authority.gd" if dtls else "res://tests/party_liveness_authority.gd","0","--field","--party-size=2","--trace",env=env)
         peers.append(server)
         port=int(wait_for(lambda:next((s.split()[1] for s in server.lines() if s.startswith("READY ")),None),"authority startup"))

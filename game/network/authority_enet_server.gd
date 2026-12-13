@@ -77,6 +77,7 @@ func _process(_delta:float)->bool:
 	return false
 
 func _physics_process(_delta:float)->bool:
+	_note_tick_gap()
 	var applied:Array=[]
 	for peer:Dictionary in peers.duplicate():
 		if not peer.actor or peer.retired or peer.journal==null:continue

@@ -14,6 +14,7 @@ from test_network import Peer, wait_for, ROOT
 
 sys.path.insert(0,str(ROOT/"services/progression"))
 from store import Store
+import slow_store_relay # (AETHERHUNT_TEST_SLOW_STORE: hold back some store replies)
 
 
 def run(exe, directory, size, client_script="res://tests/network_peer.gd", dtls=None):
@@ -35,7 +36,7 @@ def run(exe, directory, size, client_script="res://tests/network_peer.gd", dtls=
     try:
         line=service.stdout.readline()
         assert line.startswith("READY "),"trusted service failed to start"
-        env["AETHERHUNT_PROGRESSION_PORT"]=line.split()[1]
+        env["AETHERHUNT_PROGRESSION_PORT"]=str(slow_store_relay.wrap(line.split()[1]))
         server=Peer(exe,path,"server","res://network/authority_enet_server.gd" if dtls else "res://network/authority_server.gd","0","--field",f"--party-size={size}","--trace",
             *([f"--certificate={dtls['certificate']}",f"--key={dtls['key']}"] if dtls else []),env=env)
         peers.append(server)

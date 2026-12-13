@@ -19,6 +19,10 @@ var tick := 0
 var progression_store: RefCounted
 var hunt_id := ""
 var retired_progression := {} # owner -> adapter and frozen disconnect tick; survives combat actor removal
+## owner -> {adapter, tick}: a join whose begin save is still in flight on an asynchronous store. The next join for
+## that owner continues with it; one that does not return within JOINING_TICKS is retired (its scope is closed).
+var joining := {}
+const JOINING_TICKS := 600
 var world_id := &"clearing"
 var world: RefCounted # (simulation/world_map.gd: walls and scenery, built from world_id)
 var mode:="boss"
@@ -90,21 +94,36 @@ func join(profile_id: String, weapon_id: String = "") -> Dictionary:
 		# (every operation the hunt can create must fit, not just its begin: else it could never save its finish)
 		if not preload("res://network/hunt_progression.gd").scope_fits(profile_id, hunt_id): return Protocol.reject("invalid_scope")
 		_drain_retired()
-		if retired_progression.has(profile_id): return Protocol.reject("progression_pending")
-		var loaded: Dictionary = progression_store.load_owner(profile_id)
-		if not loaded.ok: return Protocol.reject("profile_unavailable")
-		# A different authority may still own that active scope. Only explicit operator recovery closes it.
-		if loaded.profile.active != "": return Protocol.reject("interrupted_hunt_requires_recovery")
-		if loaded.profile.hunts.has(hunt_id): return Protocol.reject("hunt_already_recorded")
-		if barrow():
-			if preload("res://content/adventure_growth.gd").level(int(loaded.profile.adventure.xp)) < Dungeon.MIN_LEVEL: return Protocol.reject("level_gate")
-		elif String(sim.monster.data.id) == "moss_golem" and loaded.profile.wins < 1: return Protocol.reject("rank_gate")
-		progression = preload("res://network/hunt_progression.gd").new(progression_store,loaded.profile)
-		var begin_species:String = Dungeon.BOSS_SPECIES if barrow() else ("bristleback" if mode=="field" else String(sim.monster.data.id))
-		var begin_tier:String = Dungeon.BOSS_TIER if barrow() else ("field" if mode=="field" else "")
-		if not progression.begin(hunt_id,begin_species,String(selected.id),false,begin_tier):
-			retired_progression[profile_id] = {"adapter":progression,"tick":tick}
-			return Protocol.reject("progression_begin_failed")
+		if retired_progression.has(profile_id):
+			# (an asynchronous store closes the old scope within a few ticks: ask the client to retry)
+			return Protocol.reject("progression_busy" if _store_busy("trusted_service_pending") else "progression_pending")
+		if joining.has(profile_id):
+			# (an earlier attempt's begin save was in flight: continue with it, never begin twice)
+			progression = joining[profile_id].adapter
+			if not progression.retry():
+				if _store_busy(progression.error): return Protocol.reject("progression_busy")
+				joining.erase(profile_id)
+				retired_progression[profile_id] = {"adapter":progression,"tick":tick}
+				return Protocol.reject("progression_begin_failed")
+			joining.erase(profile_id)
+		else:
+			var loaded: Dictionary = progression_store.load_owner(profile_id)
+			if not loaded.ok: return Protocol.reject("progression_busy" if _store_busy(loaded.reason) else "profile_unavailable")
+			# A different authority may still own that active scope. Only explicit operator recovery closes it.
+			if loaded.profile.active != "": return Protocol.reject("interrupted_hunt_requires_recovery")
+			if loaded.profile.hunts.has(hunt_id): return Protocol.reject("hunt_already_recorded")
+			if barrow():
+				if preload("res://content/adventure_growth.gd").level(int(loaded.profile.adventure.xp)) < Dungeon.MIN_LEVEL: return Protocol.reject("level_gate")
+			elif String(sim.monster.data.id) == "moss_golem" and loaded.profile.wins < 1: return Protocol.reject("rank_gate")
+			progression = preload("res://network/hunt_progression.gd").new(progression_store,loaded.profile)
+			var begin_species:String = Dungeon.BOSS_SPECIES if barrow() else ("bristleback" if mode=="field" else String(sim.monster.data.id))
+			var begin_tier:String = Dungeon.BOSS_TIER if barrow() else ("field" if mode=="field" else "")
+			if not progression.begin(hunt_id,begin_species,String(selected.id),false,begin_tier):
+				if _store_busy(progression.error):
+					joining[profile_id] = {"adapter":progression,"tick":tick}
+					return Protocol.reject("progression_busy")
+				retired_progression[profile_id] = {"adapter":progression,"tick":tick}
+				return Protocol.reject("progression_begin_failed")
 		selected = preload("res://simulation/progression_rules.gd").resolve(progression.profile,String(selected.id))
 	var id := next_id
 	next_id += 1
@@ -153,6 +172,21 @@ func disconnect_actor(id: int) -> void:
 	members.erase(id)
 	sim.hunters.erase(id)
 
+## Is this failure only "not answered yet" from an asynchronous store (retry the same request later)?
+func _store_busy(reason: String) -> bool:
+	return progression_store != null and progression_store.has_method("is_asynchronous") \
+		and reason in ["trusted_service_pending","trusted_service_backoff"]
+
+## With an asynchronous store, saves settle on the first tick after their reply instead of every 120 ticks.
+func _pump_progression() -> void:
+	for member in members.values():
+		if member.has("progression") and not member.progression.pending.is_empty(): member.progression.retry()
+	if not retired_progression.is_empty(): _drain_retired()
+	for owner in joining.keys():
+		if tick - int(joining[owner].tick) > JOINING_TICKS:
+			retired_progression[owner] = {"adapter":joining[owner].adapter,"tick":tick}
+			joining.erase(owner)
+
 func _drain_retired() -> void:
 	for owner in retired_progression.keys():
 		var record: Dictionary = retired_progression[owner]
@@ -186,6 +220,7 @@ func step() -> Array:
 	for actor in members.keys():
 		if not members[actor].connected and tick>=int(members[actor].reserved_until):disconnect_actor(int(actor))
 	if tick % 120 == 0: _drain_retired()
+	if progression_store != null and progression_store.has_method("is_asynchronous"): _pump_progression()
 	if mode=="field" and not field_started:return []
 	var inputs := {}
 	var dodge_edges := {}
