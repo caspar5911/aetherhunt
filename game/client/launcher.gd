@@ -60,6 +60,7 @@ var tier_cards := {}
 var weapon_row := {}
 var armor_row := {}
 var bag: HFlowContainer
+var card_box: VBoxContainer
 var recover_button: Button
 var abandon_button: Button
 var advanced: Control
@@ -258,6 +259,8 @@ func _build_home() -> void:
 	armor_row=_upgrade_row(upgrades,"Armor",func() -> void:upgrade("armor"))
 	_heading(upgrades,"Materials")
 	bag=HFlowContainer.new();bag.add_theme_constant_override("h_separation",8);bag.add_theme_constant_override("v_separation",8);upgrades.add_child(bag)
+	_heading(upgrades,"Cards")
+	card_box=VBoxContainer.new();card_box.name="CardSlots";card_box.add_theme_constant_override("separation",6);upgrades.add_child(card_box)
 	var quests := _home_page_container(host,"quests");_heading(quests,"Today's Trial")
 	var trial: Dictionary=Trials.MODIFIERS[_trial_of_today]
 	_trial_card=button(quests,"%s\n%s / %s" % [trial.name,trial.text,trial.loot_text],func() -> void:start_hunt(false))
@@ -584,6 +587,7 @@ func refresh() -> void:
 		empty.text = "Empty: win hunts to collect loot"
 		_styled(empty, "Muted")
 		bag.add_child(empty)
+	_fill_cards()
 	# developer tools
 	var gear := []
 	for id in profile.equipped.values(): gear.append(profile.items[id].recipe.replace("_"," ").capitalize())
@@ -602,6 +606,32 @@ func refresh() -> void:
 	essence_picker.clear()
 	for id in essence_ids: essence_picker.add_item("No essence" if id == "" else id.capitalize()+" · "+Content.ESSENCES[id].text)
 	essence_picker.select(essence_ids.find(profile.essence))
+
+
+## Each equipped piece's card socket: the card it holds, or one Socket button per owned card that fits.
+func _fill_cards() -> void:
+	for c in card_box.get_children():
+		card_box.remove_child(c);c.queue_free()
+	var slots := Plan.card_slots(profile)
+	for entry in slots:
+		var line := HBoxContainer.new();line.add_theme_constant_override("separation",10);card_box.add_child(line)
+		var held: String = entry.card
+		var text := label(line,"%s: %s" % [String(entry.slot).capitalize(),"%s (%s)" % [Content.CARDS[held].name,Content.CARDS[held].text] if held != "" else "empty socket"],17)
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for card in entry.fits:
+			var go := button(line,"Socket "+String(Content.CARDS[card].name),func() -> void:mutate("socket",{"item":entry.item,"card":card}))
+			go.name = "Socket_%s_%s" % [entry.slot,card]
+			go.custom_minimum_size = Vector2(200,52)
+	var offered := {}
+	for entry in slots:
+		for card in entry.fits: offered[card] = true
+	for card in Content.CARDS:
+		if int(profile.inventory.get(card, 0)) > 0 and not offered.has(card):
+			var where := " or ".join(Content.CARDS[card].slots.map(func(s): return String(s)))
+			var idle := label(card_box,"%s ×%d (%s): equip a %s with an empty socket" % [Content.CARDS[card].name,int(profile.inventory[card]),Content.CARDS[card].text,where],16);_styled(idle,"Muted")
+	if slots.is_empty():
+		var none := label(card_box,"Equip forged gear to socket cards.",16);_styled(none,"Muted")
+	label(card_box,"Rare monster cards drop from field defeats (4%). A socketed card stays with its item through upgrades.",15)
 
 
 func _fill_row(row: Dictionary, step: Dictionary, level: int, top: int) -> void:

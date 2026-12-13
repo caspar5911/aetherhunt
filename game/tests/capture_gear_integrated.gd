@@ -18,7 +18,7 @@ func fixture(role: String,crafted: bool) -> Dictionary:
  if crafted:
   var gear := {weapon="emberwing_"+role+"_2",helm="moss_golem_helm",body="gloomling_body",boots="bogfrog_boots"}
   for slot in gear:
-   var id: String="gear-capture:"+slot;profile.items[id]={owner="gear-capture",recipe=gear[slot]};profile.equipped[slot]=id
+   var id: String="gear-capture:"+slot;profile.items[id]={owner="gear-capture",recipe=gear[slot],card=""};profile.equipped[slot]=id
  return profile
 func run() -> void:
  var size := Vector2i(1706,720) if "--wide" in OS.get_cmdline_user_args() else Vector2i(1280,720)

@@ -2,6 +2,7 @@ extends "res://client/main.gd"
 const ThemeKit:=preload("res://client/ui/theme_kit.gd")
 ## Town-to-field adventure: all creatures are real opponents; rewards wait for their saved receipts.
 var enemy_views:Dictionary={}
+const Content := preload("res://content/progression_content.gd")
 var _awaiting_loot:Array=[]
 var field_status:Control
 
@@ -116,9 +117,24 @@ func _process(delta:float)->void:
 	var record:Dictionary=progression.profile.hunts.get(progression.hunt,{})
 	for entry in _awaiting_loot.duplicate():
 		if int(record.get("nodes",{}).get(str(entry.spawn),0))<int(entry.generation):continue
-		loot.spawn(entry.at,{String(entry.species)+"_common":1},false)
-		fx._banner(entry.at+Vector3(0,2,0),"+20 EXP",ThemeKit.GOLD)
+		# (a monster card is rare: the saved receipt of this exact defeat says whether it dropped)
+		var op:="%s:%s:kill:%d:%d" % [progression.profile.owner,progression.hunt,int(entry.spawn),int(entry.generation)]
+		show_saved_defeat(entry,progression.profile.ledger.get(op,{}).get("receipt",{}).get("rewards",{}))
 		_awaiting_loot.erase(entry)
+
+## Shows a saved ordinary defeat: its loot pile, its experience and, when the receipt holds one, the card.
+## Returns the dropped items shown.
+func show_saved_defeat(entry:Dictionary,rewards:Dictionary)->Dictionary:
+	var drops:Dictionary={String(entry.species)+"_common":1}
+	var card:=Content.card_for(String(entry.species))
+	if card!="" and int(rewards.get(card,0))>0:
+		drops[card]=1
+		fx._banner(entry.at+Vector3(0,3,0),Content.CARDS[card].name.to_upper()+"!",Color("f2d16b"))
+		if sound!=null:sound.play("rare")
+		print("CARD_DROP ",card)
+	loot.spawn(entry.at,drops,false)
+	fx._banner(entry.at+Vector3(0,2,0),"+20 EXP",ThemeKit.GOLD)
+	return drops
 
 func restart()->void:
 	if not _prepare_departure():return

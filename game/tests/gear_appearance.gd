@@ -77,7 +77,7 @@ func run() -> void:
  var profile := rules.fresh("gear-scene")
  var expected := {weapon="emberwing_marksman_2",helm="moss_golem_helm",body="gloomling_body",boots="bogfrog_boots"}
  for slot in expected:
-  var id: String="gear-scene:"+slot;profile.items[id]={owner="gear-scene",recipe=expected[slot]};profile.equipped[slot]=id
+  var id: String="gear-scene:"+slot;profile.items[id]={owner="gear-scene",recipe=expected[slot],card=""};profile.equipped[slot]=id
  var path := "/tmp/aether-gear-scene-"+Crypto.new().generate_random_bytes(8).hex_encode()+".json"
  check(preload("res://network/local_progression_store.gd").new(path).save_profile(profile)==OK,"hunt fixture saves a valid isolated profile")
  var hunt: Node=load("res://client/main.tscn").instantiate();hunt.weapon_id="marksman";hunt.progress_path=path;root.add_child(hunt)

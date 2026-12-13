@@ -96,6 +96,18 @@ func run() -> void:
  check(actor._gear_view._identity==preload("res://simulation/progression_rules.gd").resolve(rich.profile,rich.weapon_id).gear,"real Forge actions refresh appearance on existing preview actor")
  check(rich.store.load_profile().profile==rich.profile,"UI upgrades persist exact current profile")
  check(rich._showcase.hunter==actor and rich.weapon_id=="aether_staff","stat refresh preserves selected model instance and kit")
+ rich.profile.inventory["bristleback_card"]=1;check(rich.store.save_profile(rich.profile)==OK,"fixture saves a dropped card")
+ rich.profile=rich.store.load_profile().profile;rich.refresh();await frames()
+ var socket: Button=rich.card_box.find_child("Socket_weapon_bristleback_card",true,false)
+ check(socket!=null and socket.is_visible_in_tree(),"an owned weapon card offers a Socket button on the equipped weapon")
+ check(rich.card_box.find_child("Socket_helm_bristleback_card",true,false)==null,"a weapon card is not offered for armor")
+ if socket!=null:
+  socket.pressed.emit();await frames()
+  var held: String=rich.profile.items[rich.profile.equipped.weapon].card
+  check(held=="bristleback_card" and int(rich.profile.inventory.bristleback_card)==0,"pressing Socket puts the card in the weapon")
+  var saved: Dictionary=rich.store.load_profile().profile
+  check(saved==rich.profile,"the socketed card is saved")
+  check(rich.card_box.find_child("Socket_weapon_bristleback_card",true,false)==null,"a full socket offers no more cards")
  rich.profile.active="ui-existing-hunt";rich.refresh();var prior: Dictionary=rich.profile.duplicate(true)
  rich.hunt_button.pressed.emit();check(rich.profile==prior and rich.abandon_button.visible and rich.status.text.contains("unfinished"),"unfinished hunt refuses a second session without changing profile")
  rich.free();await frames()

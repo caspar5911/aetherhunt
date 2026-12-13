@@ -22,6 +22,22 @@ const MONSTER_NAMES := {"bristleback": "Bristleback", "moss_golem": "Moss Golem"
 	"gloomling": "Gloomling", "emberwing": "Emberwing", "sporeling": "Sporeling"}
 
 
+## Card choices for the Forge page, one per equipped piece: what it holds, or which owned cards fit its empty socket.
+## [{slot, item, card ("" = empty), fits: [card ids owned and allowed in this slot]}], weapon first.
+static func card_slots(p: Dictionary) -> Array:
+	var out := []
+	for slot in ["weapon", "helm", "body", "boots"]:
+		var item: String = p.get("equipped", {}).get(slot, "")
+		if item == "" or not p.items.has(item): continue
+		var fits := []
+		var card: String = p.items[item].get("card", "")
+		if card == "":
+			for id in Content.CARDS:
+				if int(p.inventory.get(id, 0)) > 0 and slot in Content.CARDS[id].slots: fits.append(id)
+		out.append({slot = slot, item = item, card = card, fits = fits})
+	return out
+
+
 static func material_name(id: String) -> String:
 	return NAMES.get(id, id.replace("_", " ").capitalize())
 

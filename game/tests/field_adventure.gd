@@ -48,6 +48,10 @@ func run()->void:
 		if field.controller.sim.result!=&"":break
 	await frames(5)
 	check(field.progression.profile.adventure.xp>=100,"five real defeats save level2 experience")
+	var piles:int=field.loot.pending()
+	var shown:Dictionary=field.show_saved_defeat({spawn=3,generation=9,species="bogfrog",at=Vector3(0,0,30)},{bogfrog_common=1,bogfrog_card=1})
+	check(shown.has("bogfrog_card") and field.loot.pending()==piles+1,"a saved card drop is shown on the ground with its pile")
+	check(not field.show_saved_defeat({spawn=3,generation=10,species="bogfrog",at=Vector3(0,0,31)},{bogfrog_common=1}).has("bogfrog_card"),"no card is shown unless the receipt has one")
 	check(field.hunter.combat.max_hp==150,"level-up does not refill or change health during a fight")
 	field.return_to_selection()
 	field.return_to_selection()

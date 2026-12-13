@@ -97,7 +97,11 @@ func test_an_old_save_with_a_level_two_weapon_continues() -> void:
 	var p: Dictionary = Rules.fresh("tester")
 	p.items = {"tester:a": {"owner": "tester", "recipe": "gloomling_crusher_2"}, "tester:b": {"owner": "tester", "recipe": "gloomling_helm"}}
 	p.equipped = {"weapon": "tester:a", "helm": "tester:b"}
-	check(Rules.valid(p), "a save from before the new levels is still valid")
+	p.schema = 4 # (saved before monster cards: items had no socket)
+	var migrated := Rules.migrate(p)
+	check(migrated.ok and Rules.valid(migrated.profile), "a save from before the new levels is still valid")
+	if not migrated.ok: return
+	p = migrated.profile
 	check_eq(Plan.weapon_level(p, "crusher"), 2, "its weapon reads as level 2")
 	check_eq(String(Plan.next_weapon(p, "crusher").recipe), "gloomling_crusher_3", "and its next step is level 3")
 	check_eq(String(Plan.next_armor(p).slot), "body", "missing armor pieces come before reinforcing")

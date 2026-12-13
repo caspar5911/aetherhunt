@@ -1,7 +1,23 @@
 extends RefCounted
-const VERSION := "progression-4-field"
+const VERSION := "progression-5-cards"
 const SPECIES := ["bristleback","moss_golem","bogfrog","gloomling","emberwing","sporeling"]
 const ESSENCES := {"rampage":{"species":"bristleback","text":"Charge gains stagger; dodge recharge +0.4s"},"mossguard":{"species":"moss_golem","text":"Perfect defence grants a one-hit shell; move speed -8%"},"bounce":{"species":"bogfrog","text":"Dodge recharges 0.2 s faster"},"spite":{"species":"gloomling","text":"Perfect dodges charge the ultimate 50% faster"},"kindle":{"species":"emberwing","text":"Damage dealt charges the ultimate 25% faster"},"rot":{"species":"sporeling","text":"The first skill recharges 20% faster"}}
+## Monster cards (RPG-11): a rare drop from an ordinary defeat, slotted into a crafted item. Effects apply while the
+## item does (an equipped armor piece, or the equipped weapon when it is the weapon in hand) and stack across items.
+const CARDS := {
+	"bristleback_card":{"species":"bristleback","name":"Bristleback Card","slots":["weapon"],"damage":0.08,"text":"+8% damage"},
+	"bogfrog_card":{"species":"bogfrog","name":"Bogfrog Card","slots":["helm","body","boots"],"hp":18,"text":"+18 max health"},
+	"sporeling_card":{"species":"sporeling","name":"Sporeling Card","slots":["helm","body","boots"],"dodge":0.15,"text":"Dodge recharges 0.15 s faster"},
+}
+## Percent of ordinary defeats that drop their species' card (rolled from the operation id, see progression_rules).
+const CARD_PERCENT := 4
+
+## The card an ordinary defeat of this species can drop ("" when none).
+static func card_for(species: String) -> String:
+	for id in CARDS:
+		if CARDS[id].species == species: return id
+	return ""
+
 ## Wins needed before a species may be hunted (absent = open from the start).
 const RANK_GATES := {"moss_golem":1,"bogfrog":2,"gloomling":3,"emberwing":4,"sporeling":5}
 
