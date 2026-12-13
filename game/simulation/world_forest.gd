@@ -225,6 +225,10 @@ func nearest_area(p: Vector2) -> StringName:
 func next_waypoint(from: Vector2, to: Vector2, r: float) -> Vector2:
 	return _navigation.next_waypoint(self,from,to,r)
 
+## Builds the path grid for a body radius ahead of play (see forest_navigation.gd prewarm).
+func prewarm_navigation(r: float) -> void:_navigation.prewarm(self,r)
+func navigation_ready(r: float) -> bool:return _navigation.has_grid(r)
+
 
 ## Is the straight segment from a to b walkable for a disc of radius r (sampled every half metre)?
 func clear_line(a: Vector2, b: Vector2, r: float) -> bool:

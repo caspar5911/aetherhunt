@@ -20,6 +20,15 @@ func _init(kit:Dictionary,the_world:RefCounted,seed_value:int,hunter_ids:Array=[
 		generations[entry.id]=1
 		creatures[entry.id]=_spawn(spawn_entry(int(entry.id)))
 	monster=creatures[int(spawn_table()[0].id)]
+	# Build each creature size's path grid now, not on the first chase (that once stalled the authority's first
+	# active tick for ~160 ms, so an input arriving then waited for it).
+	if world.has_method("prewarm_navigation"):
+		for entry in navigation_entries():
+			world.prewarm_navigation(float(Registry.monster(entry.species,String(entry.tier)).body_radius))
+
+## Every creature that can walk this ground during a visit (a dungeon adds the one that appears later).
+func navigation_entries() -> Array:
+	return spawn_table().map(func(entry):return spawn_entry(int(entry.id)))
 
 ## The ordinary spawns of this ground (a dungeon overrides these three).
 func spawn_table() -> Array:return Field.SPAWNS

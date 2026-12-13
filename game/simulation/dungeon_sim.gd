@@ -7,6 +7,7 @@ var boss_awake:=false
 func spawn_table() -> Array:return Dungeon.SPAWNS
 func spawn_entry(id:int) -> Dictionary:return Dungeon.spawn(id)
 func respawn_ticks() -> int:return -1
+func navigation_entries() -> Array:return super()+[Dungeon.spawn(Dungeon.BOSS_SPAWN)]
 
 func boss() -> RefCounted:return creatures.get(Dungeon.BOSS_SPAWN)
 
