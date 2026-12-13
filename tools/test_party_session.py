@@ -115,7 +115,12 @@ def run(exe, directory, size, client_script="res://tests/network_peer.gd", dtls=
             return next((m for m in messages if m.get("type")=="joined"),None)
         rebound=wait_for(rejoined,"authenticated same-owner rejoin")
         assert rebound["resumed"] and rebound["actor_id"]==actor and rebound["next_seq"]>1,rebound
-        assert rebound["progress"]["adventure"]["xp"]>=40
+        # The durable store already holds the earned 40 XP. The authority's own copy may still be collecting that
+        # save's reply (trusted saves are asynchronous, RPG-10); then the rejoin says so, and the progress follows.
+        if rebound["progress"]["adventure"]["xp"]<40:
+            assert rebound["saving"] is True,f"a rejoin view behind the durable store must say it is saving: {rebound}"
+            wait_for(lambda:next((m for m in replacement.messages() if m.get("type")=="progress" and m["view"]["adventure"]["xp"]>=40),None),
+                "earned progress delivered to the rejoined member",timeout=8)
         wait_for(lambda:any(m.get("type")=="ack" and m.get("ok") for m in replacement.messages()),"resumed input sequence accepted")
         clients[0]=replacement
         # Stop inputs/leave together, so compare durable final scope records after closure.
