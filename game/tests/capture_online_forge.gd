@@ -12,6 +12,7 @@ func run()->void:
 	var forge:Node=preload("res://client/party/online_forge.gd").new()
 	root.add_child(forge)
 	for i in 2:await process_frame
+	forge.set_process(false) # (no server in a capture: keep the status line as a real save shows it)
 	forge.client.view=Rules.view(p);forge.status.text="Saved.";forge.refresh()
 	for i in 4:await process_frame
 	await RenderingServer.frame_post_draw

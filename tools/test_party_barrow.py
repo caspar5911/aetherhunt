@@ -144,8 +144,15 @@ def ridge_run(exe,directory,kills_wanted=3):
         port=wait_for(lambda:next((s.split()[1] for s in server.lines() if s.startswith("READY ")),None),"ridge authority startup")
         refused=Peer(exe,directory,"low","res://tests/party_barrow_peer.gd",port,low,"sword_and_shield","--field",f"--dtls-ca={tls['certificate']}")
         peers.append(refused)
-        reason=wait_for(lambda:next((m.get("reason") for m in refused.messages() if m.get("ok") is False and m.get("reason")),None),"the level-3 member's refusal")
-        assert reason=="level_gate",reason
+        # The peer quits with exit 1 by design once refused, and Peer.lines() raises on any non-zero exit, so the
+        # refusal is read from the log after that exit (reading it before raced the exit on CI).
+        wait_for(lambda:refused.proc.poll() is not None,"the level-3 member's refusal and exit",timeout=60)
+        log=refused.path.read_text(errors="replace")
+        assert "SCRIPT ERROR" not in log,log[-1500:]
+        assert refused.proc.returncode==1,f"a refused peer exits 1: {refused.proc.returncode}\n{log[-1500:]}"
+        refusals=[json.loads(l[5:]) for l in log.splitlines() if l.startswith("WIRE ")]
+        reason=next((m.get("reason") for m in refusals if m.get("ok") is False and m.get("reason")),None)
+        assert reason=="level_gate",log[-1500:]
         refused.stop()
         clients=[Peer(exe,directory,f"client{i}","res://tests/party_barrow_peer.gd",port,tickets[i],
             ("sword_and_shield","crusher")[i%2],"--field",f"--dtls-ca={tls['certificate']}") for i in range(2)]

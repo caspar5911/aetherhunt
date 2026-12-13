@@ -11,6 +11,8 @@ var last_error := ""
 var _ticket := ""
 var _sent_join := false
 var _queue: Array = []
+## Optional trust for wss:// (a test CA, say); null means the platform's verified defaults. Unsafe options are refused.
+var tls_options: TLSOptions
 
 func open(url: String, ticket: String) -> Error:
 	close()
@@ -18,7 +20,8 @@ func open(url: String, ticket: String) -> Error:
 	_ticket = ticket
 	last_error = ""
 	ws = WebSocketPeer.new()
-	return ws.connect_to_url(url)
+	if tls_options != null and tls_options.is_unsafe_client(): return ERR_INVALID_PARAMETER
+	return ws.connect_to_url(url, tls_options)
 
 func close() -> void:
 	if ws.get_ready_state() in [WebSocketPeer.STATE_OPEN, WebSocketPeer.STATE_CONNECTING]: ws.close(1000, "done")

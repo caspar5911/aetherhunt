@@ -64,9 +64,9 @@ def run(exe,d):
         prep=Peer(exe,d,"prepare","res://network/prepare_server.gd","0",env=env)
         peers.append(prep)
         pport=wait_for(lambda:next((l.split()[1] for l in prep.lines() if l.startswith("READY ")),None),"preparation server startup")
-        def drive(label,tick,steps):
+        def drive(label,tick,steps,port=None,extra=()):
             script=d/f"{label}.json";script.write_text(json.dumps(steps))
-            peer=Peer(exe,d,label,"res://tests/prepare_peer.gd",pport,tick,str(script))
+            peer=Peer(exe,d,label,"res://tests/prepare_peer.gd",port or pport,tick,str(script),*extra)
             peers.append(peer)
             wait_for(lambda:any(l.startswith("DONE") for l in peer.lines()),f"{label} finished",timeout=40)
             return [json.loads(l[6:]) for l in peer.lines() if l.startswith("REPLY ")]
@@ -100,7 +100,22 @@ def run(exe,d):
         peers.append(cross)
         reason=wait_for(lambda:next((m.get("reason") for m in cross.messages() if m.get("ok") is False),None),"a prepare ticket at the hunt authority")
         assert reason=="invalid_ticket",reason
-        # 4. The real screen: party screen → Online hunter → pasted invitation → Upgrade armor → Socket.
+        # 4. Over WSS through a TLS terminator (as the WSS party authority is served), with the certificate verified.
+        key,cert=d/"tls.key",d/"tls.crt"
+        subprocess.run(["openssl","req","-x509","-newkey","rsa:2048","-nodes","-days","1","-subj","/CN=localhost",
+            "-addext","subjectAltName=DNS:localhost,IP:127.0.0.1","-keyout",str(key),"-out",str(cert)],capture_output=True,check=True)
+        os.chmod(key,0o600)
+        bridge_log=open(d/"bridge.log","w+")
+        bridge=subprocess.Popen([sys.executable,str(ROOT/"tools/fixtures/tls_bridge.py"),"--port","0","--upstream",str(pport),
+            "--certificate",str(cert),"--key",str(key)],stdout=subprocess.PIPE,stderr=bridge_log,text=True)
+        try:
+            sport=(bridge.stdout.readline().split() or [""])[-1]
+            assert sport.isdigit(),"TLS terminator failed to start"
+            secure=drive("wss",ticket(db,"prep-0",PREPARE),[],port=sport,extra=[f"--wss-ca={cert}"])
+            assert secure and secure[0].get("ok") is True and secure[0]["view"]["items"].get(item,{}).get("card")=="bogfrog_card",secure
+        finally:
+            bridge.terminate();bridge.wait(timeout=10);bridge_log.close()
+        # 5. The real screen: party screen → Online hunter → pasted invitation → Upgrade armor → Socket.
         scene=Peer(exe,d,"forge","res://tests/online_forge_peer.gd",pport,ticket(db,"prep-2",PREPARE))
         peers.append(scene)
         def forge_lines():
@@ -111,7 +126,7 @@ def run(exe,d):
         forged=profile(db,"prep-2")
         helm=forged["equipped"].get("helm","")
         assert helm and forged["items"][helm]["card"]=="bogfrog_card" and forged["inventory"]["bogfrog_card"]==0,forged["items"]
-        return dict(visit_closed_by_leave=True,online_forge_screen=True,prepared=["craft","equip","socket"],retry_spent_once=True,
+        return dict(visit_closed_by_leave=True,online_forge_screen=True,wss_verified_join=True,prepared=["craft","equip","socket"],retry_spent_once=True,
             refused=dict(reused=reused[0]["reason"],wrong_scope=wrong[0]["reason"],in_hunt=busy[0]["reason"],hunt_authority=reason,
                 non_preparation=[r["reason"] for r in replies[5:]]))
     finally:

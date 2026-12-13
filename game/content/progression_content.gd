@@ -8,7 +8,7 @@ const CARDS := {
 	"bristleback_card":{"species":"bristleback","name":"Bristleback Card","slots":["weapon"],"damage":0.08,"text":"+8% damage"},
 	"bogfrog_card":{"species":"bogfrog","name":"Bogfrog Card","slots":["helm","body","boots"],"hp":18,"text":"+18 max health"},
 	"sporeling_card":{"species":"sporeling","name":"Sporeling Card","slots":["helm","body","boots"],"dodge":0.15,"text":"Dodge recharges 0.15 s faster"},
-	# (boss cards: only from a won boss hunt)
+	# (Gloomling and Emberwing cards also drop from ordinary Ember Ridge defeats; Moss Golem cards only from boss wins)
 	"gloomling_card":{"species":"gloomling","name":"Gloomling Card","slots":["boots"],"speed":0.06,"text":"+6% move speed"},
 	"emberwing_card":{"species":"emberwing","name":"Emberwing Card","slots":["weapon"],"ultimate":0.2,"text":"Ultimate charges 20% faster"},
 	"moss_golem_card":{"species":"moss_golem","name":"Moss Golem Card","slots":["body"],"hp":36,"text":"+36 max health"},
