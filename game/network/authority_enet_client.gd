@@ -36,6 +36,9 @@ var _mutex:=Mutex.new()
 var _thread:Thread
 var _io_stop:=false
 var _worker_started:=false
+const HANDSHAKE_RETRIES:=2
+var _address:={}
+var _handshake_retries:=0
 var _io_failed:=false
 var _inbox:Array=[]
 var _io_delivered:Array[int]=[]
@@ -90,7 +93,20 @@ func open(url:String,ticket:String,weapon_id:String="sword_and_shield")->Error:
 	_next_send=1;_retry_at=0;_delivery_failed=false;_io_failed=false;_io_stop=false
 	link=Link.new()
 	_worker_started=false
+	_address=address;_handshake_retries=0
 	return link.open(address.host,address.port,tls_options)
+
+## A link that fails before it ever connected (DTLS handshake error or connect timeout) is reopened, at most
+## HANDSHAKE_RETRIES times: nothing was sent yet, so the invitation is still unredeemed. Caller holds the mutex.
+func _retry_handshake(events:Array)->bool:
+	if _peer!=null or _handshake_retries>=HANDSHAKE_RETRIES or _address.is_empty():return false
+	var failure:=events.filter(func(e):return e.type=="error" and e.get("reason","") in ["dtls_error","connect_timeout"])
+	if failure.is_empty():return false
+	_handshake_retries+=1
+	print("DTLS_RETRY ",failure[0].reason," attempt=",_handshake_retries+1)
+	link.close();link=Link.new()
+	if link.open(_address.host,_address.port,tls_options)!=OK:return false
+	return true
 
 ## The DTLS handshake runs on the main thread (pinned4.7.2 fails it from a worker
 ## thread); an established link is then serviced by the worker.
@@ -183,6 +199,7 @@ func poll()->void:
 	_mutex.lock()
 	if _thread==null:_io_step()
 	var events:Array=_inbox;_inbox=[]
+	if _retry_handshake(events):events=events.filter(func(e):return e.type!="error" and e.type!="disconnected")
 	var failed:=_io_failed
 	_released.clear()
 	for sequence in _io_delivered:
