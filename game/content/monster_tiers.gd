@@ -10,6 +10,10 @@ const WINDUP_MIN := 0.5 # (seconds: below this a tell is unreadable — tiers ma
 const TIERS := {
 	"": {label = "Standard"},
 	"field": {label="Field",prefix=""},
+	"barrow": {label="Barrow",prefix="Barrow "},
+	"dungeon": {label = "Dungeon", prefix = "Warden ", hp_mult = 0.8, stagger_mult = 0.8, damage_mult = 1.0,
+		speed_mult = 1.0, windup_mult = 1.0, rest_mult = 1.0, rest_min = 0.3,
+		tint = Color(0.42, 0.62, 0.48)},
 	"alpha": {label = "Alpha", prefix = "Alpha ", hp_mult = 1.6, stagger_mult = 1.6, damage_mult = 1.25,
 		speed_mult = 1.1, windup_mult = 0.85, rest_mult = 0.8, rest_min = 0.3,
 		tint = Color(0.78, 0.42, 0.32)},
@@ -37,6 +41,8 @@ static func apply(definition: Dictionary, tier: String) -> Dictionary:
 		return definition
 	if tier == "field":
 		return preload("res://content/field_content.gd").apply(definition)
+	if tier == "barrow":
+		return preload("res://content/dungeon_content.gd").apply(definition)
 	var out: Dictionary = definition.duplicate(true)
 	out.name = String(t.prefix) + String(definition.name)
 	out.tier = tier

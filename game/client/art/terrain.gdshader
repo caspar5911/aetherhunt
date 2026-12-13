@@ -3,6 +3,8 @@ render_mode diffuse_burley, specular_disabled;
 uniform vec4 moss_dark : source_color = vec4(0.10,0.22,0.18,1.0);
 uniform vec4 moss_light : source_color = vec4(0.27,0.40,0.27,1.0);
 uniform vec4 earth_color : source_color = vec4(0.43,0.37,0.26,1.0);
+// (a world may pull its area colours toward one tone: rgb, and alpha as the strength; 0 keeps the forest greens)
+uniform vec4 region_override : source_color = vec4(0.0,0.0,0.0,0.0);
 uniform sampler2D surface_detail : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D surface_relief : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float surface_metres = 8.0;
@@ -44,6 +46,7 @@ void fragment() {
   if(areas[i].w>2.5 && areas[i].w<3.5)tint=vec3(.20,.37,.28);
   if(areas[i].w>3.5){tint=vec3(.31,.28,.18);nest_mask=weight;}
   tint=pow(tint,vec3(2.2));
+  tint=mix(tint,region_override.rgb,region_override.a);
   if(dist-areas[i].z<nearest){nearest=dist-areas[i].z;regional=mix(grass,tint*(.65+broad*.8),weight*.65);}
  }
  grass=regional;

@@ -6,6 +6,7 @@ const Combat := preload("res://simulation/hunter_combat.gd")
 const Bristleback := preload("res://content/bristleback.gd")
 const Sword := preload("res://content/sword_and_shield.gd")
 const Registry := preload("res://content/content_registry.gd")
+const Dungeon := preload("res://content/dungeon_content.gd")
 var roster: Array = []
 var configured := true
 const NEUTRAL := {"move":[0,0],"aim":[0,0],"guard":false,"attack_held":false,"action":""}
@@ -18,6 +19,10 @@ var tick := 0
 var progression_store: RefCounted
 var hunt_id := ""
 var retired_progression := {} # owner -> adapter and frozen disconnect tick; survives combat actor removal
+## owner -> {adapter, tick}: a join whose begin save is still in flight on an asynchronous store. The next join for
+## that owner continues with it; one that does not return within JOINING_TICKS is retired (its scope is closed).
+var joining := {}
+const JOINING_TICKS := 600
 var world_id := &"clearing"
 var world: RefCounted # (simulation/world_map.gd: walls and scenery, built from world_id)
 var mode:="boss"
@@ -42,7 +47,7 @@ func _init(config: Dictionary = {}) -> void:
 		return
 	# (the world travels as an id; both sides build the same walls from content)
 	world_id = StringName(config.get("world_id", "emerald_forest" if mode=="field" else "clearing"))
-	if mode=="field" and (world_id!=&"emerald_forest" or (not roster.is_empty() and roster.size()!=party_size)):
+	if mode=="field" and (world_id not in [&"emerald_forest",&"ember_ridge",Dungeon.WORLD] or (not roster.is_empty() and roster.size()!=party_size)):
 		configured=false;return
 	world = Worlds.make(world_id)
 	if world == null:
@@ -53,7 +58,11 @@ func _init(config: Dictionary = {}) -> void:
 	var clearing: bool = world_id == &"clearing"
 	# (the clearing keeps the authority's original start points, so earlier authority evidence still applies)
 	var start: Vector2 = config.get("monster_start", Vector2.ZERO if clearing else world.monster_start)
-	sim = preload("res://simulation/field_sim.gd").new(kit,world,config.get("seed",7),[]) if mode=="field" else Hunt.new(species,kit,[],config.get("seed",7),start)
+	if mode=="field":
+		var field_rules:GDScript=preload("res://simulation/dungeon_sim.gd") if barrow() else preload("res://simulation/field_sim.gd")
+		sim = field_rules.new(kit,world,config.get("seed",7),[])
+	else:
+		sim = Hunt.new(species,kit,[],config.get("seed",7),start)
 	sim.scale_party(party_size if mode=="field" else roster.size())
 	for foe in sim.opponents():
 		foe.use_world_sweep = true
@@ -85,17 +94,43 @@ func join(profile_id: String, weapon_id: String = "") -> Dictionary:
 		# (every operation the hunt can create must fit, not just its begin: else it could never save its finish)
 		if not preload("res://network/hunt_progression.gd").scope_fits(profile_id, hunt_id): return Protocol.reject("invalid_scope")
 		_drain_retired()
-		if retired_progression.has(profile_id): return Protocol.reject("progression_pending")
-		var loaded: Dictionary = progression_store.load_owner(profile_id)
-		if not loaded.ok: return Protocol.reject("profile_unavailable")
-		# A different authority may still own that active scope. Only explicit operator recovery closes it.
-		if loaded.profile.active != "": return Protocol.reject("interrupted_hunt_requires_recovery")
-		if loaded.profile.hunts.has(hunt_id): return Protocol.reject("hunt_already_recorded")
-		if String(sim.monster.data.id) == "moss_golem" and loaded.profile.wins < 1: return Protocol.reject("rank_gate")
-		progression = preload("res://network/hunt_progression.gd").new(progression_store,loaded.profile)
-		if not progression.begin(hunt_id,"bristleback" if mode=="field" else String(sim.monster.data.id),String(selected.id),false,"field" if mode=="field" else ""):
-			retired_progression[profile_id] = {"adapter":progression,"tick":tick}
-			return Protocol.reject("progression_begin_failed")
+		if retired_progression.has(profile_id):
+			# (an asynchronous store closes the old scope within a few ticks: ask the client to retry, but only while
+			# that save is merely unanswered; a refused one needs an operator, so say so)
+			var closing: RefCounted = retired_progression[profile_id].adapter
+			var waiting: bool = closing.error == "" or _store_busy(closing.error)
+			return Protocol.reject("progression_busy" if waiting and _store_busy("trusted_service_pending") else "progression_pending")
+		if joining.has(profile_id):
+			# (an earlier attempt's begin save was in flight: continue with it, never begin twice)
+			progression = joining[profile_id].adapter
+			if not progression.retry():
+				if _store_busy(progression.error): return Protocol.reject("progression_busy")
+				joining.erase(profile_id)
+				if _begin_refused(progression): return Protocol.reject("progression_busy")
+				retired_progression[profile_id] = {"adapter":progression,"tick":tick}
+				return Protocol.reject("progression_begin_failed")
+			joining.erase(profile_id)
+		else:
+			var loaded: Dictionary = progression_store.load_owner(profile_id)
+			if not loaded.ok: return Protocol.reject("progression_busy" if _store_busy(loaded.reason) else "profile_unavailable")
+			# A different authority may still own that active scope. Only explicit operator recovery closes it.
+			if loaded.profile.active != "": return Protocol.reject("interrupted_hunt_requires_recovery")
+			if loaded.profile.hunts.has(hunt_id): return Protocol.reject("hunt_already_recorded")
+			if barrow():
+				if preload("res://content/adventure_growth.gd").level(int(loaded.profile.adventure.xp)) < Dungeon.MIN_LEVEL: return Protocol.reject("level_gate")
+			elif mode=="field" and preload("res://content/adventure_growth.gd").level(int(loaded.profile.adventure.xp)) < preload("res://content/field_content.gd").min_level(world_id):
+				return Protocol.reject("level_gate") # (Ember Ridge: refused before a slot is taken, like the barrow)
+			elif String(sim.monster.data.id) == "moss_golem" and loaded.profile.wins < 1: return Protocol.reject("rank_gate")
+			progression = preload("res://network/hunt_progression.gd").new(progression_store,loaded.profile)
+			var begin_species:String = Dungeon.BOSS_SPECIES if barrow() else ("bristleback" if mode=="field" else String(sim.monster.data.id))
+			var begin_tier:String = Dungeon.BOSS_TIER if barrow() else ("field" if mode=="field" else "")
+			if not progression.begin(hunt_id,begin_species,String(selected.id),false,begin_tier):
+				if _store_busy(progression.error):
+					joining[profile_id] = {"adapter":progression,"tick":tick}
+					return Protocol.reject("progression_busy")
+				if _begin_refused(progression): return Protocol.reject("progression_busy")
+				retired_progression[profile_id] = {"adapter":progression,"tick":tick}
+				return Protocol.reject("progression_begin_failed")
 		selected = preload("res://simulation/progression_rules.gd").resolve(progression.profile,String(selected.id))
 	var id := next_id
 	next_id += 1
@@ -105,7 +140,8 @@ func join(profile_id: String, weapon_id: String = "") -> Dictionary:
 	sim.scale_party(sim.hunters.size())
 	members[id] = {"profile":profile_id, "seq":0,"input":NEUTRAL,"received":-100,"actions":[],
 		"budget":INPUT_BURST,"dodge":Vector2.ZERO,"dodge_until":0,"knockback":Vector2.ZERO,"ground_pos":h.pos,
-		"connected":true,"ready":false,"reserved_until":-1}
+		"connected":true,"ready":false,"reserved_until":-1,
+		"denied":{"n":0,"action":"","reason":""}} # (refused presses, counted, so the member's client can show them)
 	if progression != null: members[id].progression = progression
 	return {"ok":true,"actor_id":id,"next_seq":1,"resumed":false}
 
@@ -144,6 +180,28 @@ func disconnect_actor(id: int) -> void:
 	members.erase(id)
 	sim.hunters.erase(id)
 
+## Did the service refuse this visit's begin outright? It then saved nothing for the visit (a begin that was saved and
+## lost its acknowledgment answers its receipt on retry instead), so the adapter is dropped rather than retired and the
+## client's next join loads the profile afresh. Typically another process (online preparation) saved first, so the
+## begin's expected revision was stale; retiring it would keep the owner out for this authority's lifetime.
+func _begin_refused(adapter: RefCounted) -> bool:
+	return adapter.error == "trusted_request_rejected" and adapter.pending.size() == 1 and adapter.pending[0].type == "begin"
+
+## Is this failure only "not answered yet" from an asynchronous store (retry the same request later)?
+func _store_busy(reason: String) -> bool:
+	return progression_store != null and progression_store.has_method("is_asynchronous") \
+		and reason in ["trusted_service_pending","trusted_service_backoff"]
+
+## With an asynchronous store, saves settle on the first tick after their reply instead of every 120 ticks.
+func _pump_progression() -> void:
+	for member in members.values():
+		if member.has("progression") and not member.progression.pending.is_empty(): member.progression.retry()
+	if not retired_progression.is_empty(): _drain_retired()
+	for owner in joining.keys():
+		if tick - int(joining[owner].tick) > JOINING_TICKS:
+			retired_progression[owner] = {"adapter":joining[owner].adapter,"tick":tick}
+			joining.erase(owner)
+
 func _drain_retired() -> void:
 	for owner in retired_progression.keys():
 		var record: Dictionary = retired_progression[owner]
@@ -177,6 +235,7 @@ func step() -> Array:
 	for actor in members.keys():
 		if not members[actor].connected and tick>=int(members[actor].reserved_until):disconnect_actor(int(actor))
 	if tick % 120 == 0: _drain_retired()
+	if progression_store != null and progression_store.has_method("is_asynchronous"): _pump_progression()
 	if mode=="field" and not field_started:return []
 	var inputs := {}
 	var dodge_edges := {}
@@ -250,6 +309,8 @@ func step() -> Array:
 		var m: Dictionary = members[e.hunter]
 		var h = sim.hunters[e.hunter]
 		match e.type:
+			&"refused":
+				m.denied.n=int(m.denied.n)+1;m.denied.action=String(e.action);m.denied.reason=String(e.reason)
 			&"dodged_start":
 				var dir: Vector2 = dodge_edges[e.hunter].pop_front()
 				if h.kit.has("blink_distance"):
@@ -292,7 +353,7 @@ func snapshot() -> Dictionary:
 	for id in members:
 		var h = sim.hunters[id]
 		hunters.append({"id":id,"pos":Protocol.pair(h.pos),"facing":Protocol.pair(h.facing),"hp":h.hp,
-			"max_hp":h.max_hp,"weapon_id":String(h.kit.id),"gear":h.kit.get("gear",preload("res://simulation/gear_identity.gd").empty()).duplicate(true),"state":String(h.state),"guard":h.guarding,"aether":h.aether,"ack":members[id].seq,
+			"max_hp":h.max_hp,"weapon_id":String(h.kit.id),"gear":h.kit.get("gear",preload("res://simulation/gear_identity.gd").empty()).duplicate(true),"state":String(h.state),"guard":h.guarding,"aether":h.aether,"ack":members[id].seq,"denied":members[id].denied.duplicate(),
 			"revive_since":sim.revivers.get(id,{}).get("since",-1),"downed_until":h.downed_until,
 			"dodges":h.dodges.charges,"shield":h.shield_hp,"cleave_cd":h.cleave_cd.remaining,
 			"charge_cd":h.charge_cd.remaining,"move":String(h.move.get("name","")),
@@ -327,3 +388,8 @@ func _monster_snapshot(monster:RefCounted)->Dictionary:
 		"status_until":monster.status_until.duplicate(),"regrow_at":monster.regrow_at,
 			"broken":monster.broken.duplicate(),"part_taken":monster.part_taken.duplicate(),"state_until":monster.state_until,
 			"aware":monster.aware,"rage":monster.is_enraged(sim.tick)}
+
+## A party visit to Thornveil Barrow: the field session on the barrow world with its non-respawning DungeonSim.
+func barrow()->bool:
+	return mode=="field" and world_id==Dungeon.WORLD
+

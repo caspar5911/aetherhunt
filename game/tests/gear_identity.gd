@@ -29,7 +29,7 @@ func _initialize() -> void:
  var rules := preload("res://simulation/progression_rules.gd")
  var owned := rules.fresh("gear-fixture")
  for slot in expected:
-  var id: String="gear-fixture:"+slot;owned.items[id]={owner="gear-fixture",recipe=expected[slot]};owned.equipped[slot]=id
+  var id: String="gear-fixture:"+slot;owned.items[id]={owner="gear-fixture",recipe=expected[slot],card=""};owned.equipped[slot]=id
  check(rules.valid(owned),"owned-item fixture obeys progression schema")
  var resolved := rules.resolve(owned,"aether_staff")
  check(resolved.get("gear",{})==expected,"resolved kit exposes equipped identity")
@@ -55,7 +55,7 @@ func _initialize() -> void:
   var owner := "gear-party-"+str(i);var p := rules.fresh(owner);var species: String=Content.SPECIES[i]
   var identity := {weapon=species+"_"+kits[i],helm=species+"_helm",body=species+"_body",boots=species+"_boots"}
   for slot in identity:
-   var item: String=owner+":"+slot;p.items[item]={owner=owner,recipe=identity[slot]};p.equipped[slot]=item
+   var item: String=owner+":"+slot;p.items[item]={owner=owner,recipe=identity[slot],card=""};p.equipped[slot]=item
   check(rules.valid(p),"distinct party profile fixture is valid");store.profiles[owner]=p
   var admitted: Dictionary=party.join(owner,kits[i]);check(admitted.ok,"authority admits distinct owned profile")
   if admitted.ok:actors[int(admitted.actor_id)]=identity

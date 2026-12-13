@@ -1,4 +1,8 @@
 # Toolchain (pinned) and commands
+
+Protected link gate: `GODOT=/path/to/pinned/godot bash tools/check_protected_link.sh`. Adds real verified DTLS peers, hostname/CA refusal, malformed/oversized/burst rejection, exact original text and three channel/large unreliable-fragment checks under a deterministic every-twentieth encrypted UDP drop proxy. No root privileges, host networking or public listeners. This is not current native-party/RTT/action acceptance; the adapter/impairment gate remains required. Temporary private keys stay outside Git and diagnostic copies contain logs only.
+
+Protected input-delivery gate: `GODOT=/path/to/pinned/godot bash tools/check_input_delivery.sh`. Runs all units, actual four-kit delayed/reordered action/state comparison, existing authority and real socket snapshot/Leave checks. The journal has no sockets, scenes or wall-clock IO; it uses existing authority ticks and command validation. This focused gate does not certify DTLS/native integration, current-payload latency or a new APK.
 Verified on 2026-12-01 on Ubuntu 26.04 (x86_64). All tools are installed in the user's home folder (no sudo, no
 system packages). Nothing here is paid.
 
@@ -235,3 +239,5 @@ Task3 adds a133rd delayed-burst unit regression and native WSS checks to the ful
 
 
 Preview0.37.0-rpg2/code59 was exported with the pinned Linux tools after memory pressure cleared, then v2/v3/certificate/metadata and actual APK/Web town/field/Party startup checked independently. Complete source CI48997877550/job150707328280 passes134units/90art plus all integrations, including blackhole liveness. The signed public download matches47938928B/SHA256de7098df343914428ab6409f5696fc44dfa7d7c3743d2e5a60dda86b1428d103. Windows fallback tools were verified/prepared but did not produce the published package. See PLAYABLE_PARTY_SESSION_REPORT.md for exact limits and source.
+
+Preview0.38.0-rpg3/code60 (Thornveil Barrow, buffered skills, DTLS load fix) was exported with the pinned Linux tools from commit6e44cf9, which CI49032853219/job150820706240 passes (full gate incl. native DTLS party and the dungeon scene test). The APK is v2/v3 signed with the same certificate as0.37.0; the exported pack starts town, then field and barrow through town, for180 frames each without errors. The signed public download matches47985890B/SHA256945d45198cea8867fb4c5fdaa5e7ebda79636167435f3c69e13acafe04ffb529.

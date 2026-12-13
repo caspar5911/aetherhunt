@@ -10,7 +10,7 @@ const PICKUP_RADIUS := 2.4 # (metres: walk this close and it is yours)
 const AUTO_AFTER_PART := 8.0 # (seconds before a part shard flies to the hunter anyway)
 const AUTO_AFTER_CARCASS := 1.6 # (the win pile comes to you quickly: the end screen follows)
 const COLOURS := {&"part": Color(0.95, 0.55, 0.25), &"common": Color(0.55, 0.85, 0.45), &"rare": Color(0.55, 0.65, 1.0),
-	&"essence": Color(0.95, 0.5, 1.0), &"bonus": Color(1.0, 0.85, 0.35)}
+	&"essence": Color(0.95, 0.5, 1.0), &"bonus": Color(1.0, 0.85, 0.35), &"card": Color(0.98, 0.95, 0.8)}
 
 var hunter: Node3D
 var _drops: Array = [] # [{node, items, carcass, age, auto, flying}]
@@ -83,6 +83,8 @@ func _best_colour(items: Dictionary) -> Color:
 func _colour(id: String) -> Color:
 	if id == "carve_bonus":
 		return COLOURS[&"bonus"]
+	if id.ends_with("_card"):
+		return COLOURS[&"card"]
 	for kind in [&"part", &"common", &"rare"]:
 		if id.ends_with("_" + String(kind)):
 			return COLOURS[kind]

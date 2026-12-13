@@ -1,5 +1,5 @@
 extends SceneTree
-## Actual Party screen, Controls, read model and protocol through certificate-checked WSS.
+## Actual Party screen, Controls, read model and protocol through certificate-checked WSS or DTLS.
 var screen:Node
 var duration:=60000
 var started:=-1
@@ -17,7 +17,8 @@ func _run()->void:
 	duration=int(args[3]);negative=args.has("--wrong-hostname")
 	deadline=Time.get_ticks_msec()+duration+20000
 	screen=load("res://client/party/party_screen.gd").new()
-	screen.client=load("res://tests/party_latency_client.gd").new()
+	var datagrams:bool=String(args[0]).begins_with("dtls://")
+	screen.client=load("res://tests/party_latency_enet_client.gd" if datagrams else "res://tests/party_latency_client.gd").new()
 	if not "tls_options" in screen.client:
 		failure="custom_verified_trust_missing";_finish();return
 	var certificate:=X509Certificate.new()
@@ -61,8 +62,9 @@ func _finish()->void:
 	completed=true
 	var client:RefCounted=screen.client
 	print("PROBE ",JSON.stringify({samples_ms=client.samples,action_samples_ms=client.action_samples,
-		sent=client.total,pending=client.sent.size(),rejections=client.rejected,actions=client.actions,
+		actor_id=client.actor_id,sent=client.total,pending=client.sent.size(),rejections=client.rejected,actions=client.actions,
 		snapshots=snapshots,max_snapshot_bytes=client.max_snapshot_bytes,window_ms=duration,
-		failure=failure,identity_refused=negative and failure=="" and client.actor_id==0 and client.total==0,wss=true,native_client=true}))
+		failure=failure,identity_refused=negative and failure=="" and client.actor_id==0 and client.total==0,
+		transport="dtls" if client.has_signal("input_delivered") else "wss",native_client=true}))
 	if not screen.is_inside_tree():screen.free()
 	quit(0 if failure=="" and client.sent.is_empty() else 1)

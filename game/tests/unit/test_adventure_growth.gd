@@ -20,7 +20,7 @@ func test_legacy_save_migrates_without_losing_progress() -> void:
 	var result := Rules.migrate(legacy)
 	check(result.ok,"legacy profile migrates")
 	if not result.ok:return
-	check_eq(result.profile.schema,4,"new profile schema")
+	check_eq(result.profile.schema,Rules.SCHEMA,"migrates to the current schema (3 → 4 → 5)")
 	check_eq(result.profile.inventory.bristleback_common,7,"existing materials survive")
 	check_eq(result.profile.revision,12,"migration does not fake a transaction")
 	check(result.profile.has("adventure"),"migration adds character growth")

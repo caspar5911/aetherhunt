@@ -5,22 +5,44 @@ const Registry := preload("res://content/content_registry.gd")
 var creatures := {}
 var generations := {}
 var dead_until := {}
+var defeated := {} # (spawns that stay down for the rest of the visit)
 var world:RefCounted
 var selected_id:=1
 var _seed:int
 
 func _init(kit:Dictionary,the_world:RefCounted,seed_value:int,hunter_ids:Array=[1]) -> void:
-	super(Registry.monster("bristleback","field"),kit,hunter_ids,seed_value,Field.SPAWNS[0].pos)
+	var first:Dictionary=spawn_entry(int(spawn_table()[0].id))
+	super(Registry.monster(first.species,String(first.tier)),kit,hunter_ids,seed_value,first.pos)
 	world=the_world
 	_seed=seed_value
 	camp=world.camp
-	for entry in Field.SPAWNS:
+	for entry in spawn_table():
 		generations[entry.id]=1
-		creatures[entry.id]=_spawn(entry)
-	monster=creatures[1]
+		creatures[entry.id]=_spawn(spawn_entry(int(entry.id)))
+	monster=creatures[int(spawn_table()[0].id)]
+	# Build each creature size's path grid now, not on the first chase (that once stalled the authority's first
+	# active tick for ~160 ms, so an input arriving then waited for it).
+	if world.has_method("prewarm_navigation"):
+		for entry in navigation_entries():
+			world.prewarm_navigation(float(Registry.monster(entry.species,String(entry.tier)).body_radius))
+
+## Every creature that can walk this ground during a visit (a dungeon adds the one that appears later).
+func navigation_entries() -> Array:
+	return spawn_table().map(func(entry):return spawn_entry(int(entry.id)))
+
+## The ordinary spawns of this ground (a dungeon overrides these three).
+func spawn_table() -> Array:
+	var table:=Field.spawns_for(StringName(world.id)) if world!=null else []
+	return table if not table.is_empty() else Field.SPAWNS
+func spawn_entry(id:int) -> Dictionary:
+	var entry:=Field.spawn(id)
+	if not entry.is_empty():entry.tier="field"
+	return entry
+## Ticks until a defeated creature returns; negative = never during this visit.
+func respawn_ticks() -> int:return Field.RESPAWN_TICKS
 
 func _spawn(entry:Dictionary) -> RefCounted:
-	var foe:=MonsterSim.new(Registry.monster(entry.species,"field"),_seed+int(entry.id)*71+int(generations[entry.id]),entry.pos)
+	var foe:=MonsterSim.new(Registry.monster(entry.species,String(entry.tier)),_seed+int(entry.id)*71+int(generations[entry.id]),entry.pos)
 	foe.entity_id=int(entry.id)
 	foe.world=world
 	var scale:float=1.0+0.7*(maxi(1,party_peak)-1)
@@ -68,7 +90,7 @@ func step(inputs:Dictionary) -> Array:
 	for id in dead_until.keys():
 		if tick>=int(dead_until[id]):
 			generations[id]=int(generations[id])+1
-			creatures[id]=_spawn(Field.spawn(int(id)))
+			creatures[id]=_spawn(spawn_entry(int(id)))
 			dead_until.erase(id)
 			surge_states.erase(id)
 	if not hunters.is_empty():
@@ -78,8 +100,9 @@ func step(inputs:Dictionary) -> Array:
 	var routed:=[]
 	for event in events:
 		routed.append(event)
-		if event.type==&"monster_dead" and not dead_until.has(event.spawn):
-			dead_until[event.spawn]=tick+Field.RESPAWN_TICKS
+		if event.type==&"monster_dead" and not dead_until.has(event.spawn) and not defeated.has(event.spawn):
+			if respawn_ticks()>=0:dead_until[event.spawn]=tick+respawn_ticks()
+			else:defeated[event.spawn]=true
 			var kill:Dictionary=event.duplicate()
 			kill.type=&"field_kill"
 			routed.append(kill) # Settle each defeat before any same-tick terminal hunt_over closes its scope.

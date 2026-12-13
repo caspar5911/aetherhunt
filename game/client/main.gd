@@ -289,6 +289,8 @@ func _on_sim_event(e: Dictionary) -> void:
 	fx.on_sim_event(e)
 	if is_instance_valid(ability_view):
 		ability_view.on_sim_event(e)
+	if e.type == &"refused" and int(e.get("hunter", -1)) == 1 and touch != null:
+		touch.deny(StringName(e.get("action", &"")))
 	if e.type == &"monster_dead" or e.type == &"hunt_over":
 		Controls.release_all()
 	if e.type == &"monster_dead" and is_instance_valid(roamers):

@@ -1,14 +1,19 @@
 extends SceneTree
-var client := preload("res://tests/traced_authority_client.gd").new()
+var client:RefCounted = preload("res://tests/traced_authority_client.gd").new()
 var control_path := ""
 var last_control := ""
 
 func _initialize()->void:
 	var args:=OS.get_cmdline_user_args()
+	for argument in args:
+		if argument.begins_with("--dtls-ca="):
+			var certificate:=X509Certificate.new()
+			if certificate.load(argument.trim_prefix("--dtls-ca="))!=OK:quit(1);return
+			client=load("res://tests/traced_enet_client.gd").new();client.tls_options=TLSOptions.client(certificate)
 	control_path=args[2]
 	client.received.connect(func(m:Dictionary):
 		if m.get("type")!="snapshot":print("WIRE ",JSON.stringify(m)))
-	if client.open("ws://127.0.0.1:"+args[0],args[1])!=OK:quit(1)
+	if client.open(("dtls://localhost:" if client.has_signal("input_delivered") else "ws://127.0.0.1:")+args[0],args[1])!=OK:quit(1)
 
 func _process(_delta:float)->bool:
 	client.poll()

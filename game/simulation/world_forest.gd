@@ -12,6 +12,7 @@ var areas: Array = [] # [{id, name, centre: Vector2, radius}]
 var landmarks: Array = [] # Authored landmark islands with matching scene/authority footprints.
 var paths: Array = [] # [{a, b, half_width}] joining area ids, centre to centre
 var camp_area := &""
+var tint := {} # (optional ground colours for the client: moss_dark, moss_light, earth, grass)
 var nest_area := &""
 var camera_margin := 5.0 # (the camera may go this far outside the ground)
 var _by_id := {}
@@ -27,6 +28,7 @@ func _init(def: Dictionary) -> void:
 		paths.append(p.duplicate())
 	obstacles = def.get("rocks", []).duplicate(true)
 	landmarks = def.get("landmarks", []).duplicate(true)
+	tint = def.get("tint", {}).duplicate()
 	for landmark in landmarks:
 		for component in landmark.blockers:
 			obstacles.append({centre=landmark.centre+component.offset,radius=component.radius,height=component.height,kind=&"landmark"})
@@ -224,6 +226,10 @@ func nearest_area(p: Vector2) -> StringName:
 ## Clear direct movement or a cached obstacle-aware detour over the same walkable ground.
 func next_waypoint(from: Vector2, to: Vector2, r: float) -> Vector2:
 	return _navigation.next_waypoint(self,from,to,r)
+
+## Builds the path grid for a body radius ahead of play (see forest_navigation.gd prewarm).
+func prewarm_navigation(r: float) -> void:_navigation.prewarm(self,r)
+func navigation_ready(r: float) -> bool:return _navigation.has_grid(r)
 
 
 ## Is the straight segment from a to b walkable for a disc of radius r (sampled every half metre)?

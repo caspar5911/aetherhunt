@@ -9,20 +9,23 @@ import tempfile
 from test_network import Peer,wait_for,run,ROOT
 
 
-def static_reach(exe,directory,weapon="sword_and_shield"):
+def static_reach(exe,directory,weapon="sword_and_shield",dtls=None):
     peers=[]
+    client=None
     try:
-        server=Peer(exe,directory,"static-"+weapon+"-server","res://tests/party_static_authority.gd","0","--fixtures","--field","--party-size=1","--trace")
+        server=Peer(exe,directory,"static-"+weapon+"-server","res://tests/party_static_enet_authority.gd" if dtls else "res://tests/party_static_authority.gd","0","--fixtures","--field","--party-size=1","--trace",
+            *([f"--certificate={dtls['certificate']}",f"--key={dtls['key']}"] if dtls else []))
         peers.append(server)
         port=wait_for(lambda:next((line.split()[1] for line in server.lines() if line.startswith("READY ")),None),"static authority startup")
-        client=Peer(exe,directory,"static-"+weapon+"-client","res://tests/party_scene_peer.gd",port,"loopback-test-0",weapon)
+        client=Peer(exe,directory,"static-"+weapon+"-client","res://tests/party_scene_peer.gd",port,"loopback-test-0",weapon,
+            *([f"--dtls-ca={dtls['certificate']}"] if dtls else []))
         peers.append(client)
         wait_for(lambda:any(m.get("type")=="snapshot" and any(c["monster"]["state"]=="dead" for c in m["state"].get("creatures",[])) for m in client.messages()),f"native {weapon} Controls must close to real attack reach and defeat a stationary creature",timeout=20)
         return dict(clients=1,weapon=weapon,native_client=True,stationary_reach=True,real_defeat=True)
     except Exception as error:
         evidence=ROOT/"build/verification/party-client-failures"/str(time.time_ns())
         shutil.copytree(directory,evidence)
-        states=[m["state"] for m in client.messages() if m.get("type")=="snapshot"]
+        states=[m["state"] for m in client.messages() if m.get("type")=="snapshot"] if client else []
         summary={"hunter":states[-1]["hunters"],"creature_hp":[c["monster"]["hp"] for c in states[-1]["creatures"]]} if states else {}
         raise AssertionError(f"{error}; retained {evidence}; {summary}") from error
     finally:

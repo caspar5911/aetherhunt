@@ -115,6 +115,105 @@ func test_a_queued_swing_expires() -> void:
 	check_eq(strikes, 0, "a queued swing older than the buffer never fires")
 
 
+func test_a_skill_tapped_during_a_swing_plays_next() -> void:
+	# (a skill tap that lands mid-swing used to vanish without any event; it now plays when the swing ends)
+	var h := HunterCombat.new(SnS.DATA, 1)
+	var events: Array = []
+	var t := 1
+	events.append_array(h.step(t, [&"attack"], false))
+	t += 1 # (the skill tap lands during the basic swing's wind-up)
+	events.append_array(h.step(t, [&"skill_1"], false))
+	check_eq(h.queued, &"skill_1", "the skill waits for the swing")
+	for k in 120:
+		t += 1
+		events.append_array(h.step(t, [], false))
+	var started := events.filter(func(e): return e.type == &"move_started" and e.move != &"chain")
+	check_eq(started.size(), 1, "the buffered skill starts exactly once")
+	check(not h.cleave_cd.ready(), "the buffered skill really spent its cooldown")
+
+
+func test_a_buffered_skill_keeps_the_aim_it_was_pressed_with() -> void:
+	var h := HunterCombat.new(SnS.DATA, 1)
+	h.facing = Vector2.UP
+	var t := 1
+	h.step(t, [&"attack"], false)
+	t += 1
+	h.press_facing = Vector2.RIGHT # (aimed right while the swing faces up)
+	h.step(t, [&"skill_1"], false)
+	h.press_facing = Vector2.ZERO
+	var started: Array = []
+	for k in 120:
+		t += 1
+		for e in h.step(t, [], false):
+			if e.type == &"move_started" and e.move != &"chain":
+				started.append(e)
+				check_eq(h.move.facing, Vector2.RIGHT, "the buffered skill fires the way it was aimed")
+	check_eq(started.size(), 1, "the aimed skill plays once")
+
+
+func test_a_second_skill_press_supersedes_the_first_with_an_event() -> void:
+	var h := HunterCombat.new(SnS.DATA, 1)
+	var t := 1
+	h.step(t, [&"attack"], false)
+	t += 1
+	var events: Array = h.step(t, [&"skill_1"], false)
+	t += 1
+	events.append_array(h.step(t, [&"skill_2"], false))
+	t += 1
+	events.append_array(h.step(t, [&"attack"], false)) # (a mashed swing never displaces the buffered skill)
+	check_eq(h.queued, &"skill_2", "the latest skill press is the one buffered")
+	check_eq(events.filter(func(e): return e.type == &"refused" and e.action == &"skill_1" and e.reason == &"superseded").size(), 1,
+		"the displaced skill reports a superseded refusal")
+	check(events.filter(func(e): return e.type == &"refused" and e.action == &"skill_2").is_empty(), "the kept skill is not refused")
+
+
+func test_a_buffered_skill_survives_a_flinch() -> void:
+	var h := HunterCombat.new(SnS.DATA, 1)
+	var t := 1
+	h.step(t, [&"attack"], false)
+	t += 1
+	h.step(t, [&"skill_1"], false)
+	var r: Dictionary = h.receive_hit({attack = &"gore", damage = 5.0, knockback = 0.0}, Vector2(0, -3), t)
+	check_eq(r.type, &"hit", "the hunter is hit mid-swing")
+	check_eq(h.queued, &"skill_1", "the buffered skill survives the flinch")
+	var events: Array = []
+	for k in 120:
+		t += 1
+		events.append_array(h.step(t, [], false))
+	check_eq(events.filter(func(e): return e.type == &"move_started" and e.move != &"chain").size(), 1, "it plays after the flinch")
+
+
+func test_a_dodge_cancel_reports_the_buffered_skill() -> void:
+	var h := HunterCombat.new(SnS.DATA, 1)
+	var t := 100
+	h.state = &"recover"
+	h.move = {name = &"cleave", recovery = 10.0}
+	h.state_until = t + 600
+	var events: Array = h.step(t, [&"skill_2"], false)
+	t += 1
+	events.append_array(h.step(t, [&"dodge"], false))
+	check_eq(h.queued, &"", "the dodge cancel clears the buffer")
+	check_eq(events.filter(func(e): return e.type == &"refused" and e.action == &"skill_2" and e.reason == &"superseded").size(), 1,
+		"the cancelled skill reports a superseded refusal")
+
+
+func test_a_buffered_skill_that_cannot_play_says_so() -> void:
+	var h := HunterCombat.new(SnS.DATA, 1)
+	var t := 100
+	h.state = &"recover"
+	h.move = {name = &"cleave", recovery = 10.0}
+	h.state_until = t + 600
+	var events: Array = h.step(t, [&"skill_2"], false)
+	check_eq(h.queued, &"skill_2", "a skill tapped in another move's recovery is buffered")
+	for k in 120:
+		t += 1
+		events.append_array(h.step(t, [], false))
+	check_eq(h.queued, &"", "the buffer expires")
+	check_eq(events.filter(func(e): return e.type == &"refused" and e.action == &"skill_2" and e.reason == &"busy").size(), 1,
+		"an expired skill reports one busy refusal instead of vanishing")
+	check(events.filter(func(e): return e.type == &"move_started").is_empty(), "an expired skill never fires late")
+
+
 func test_dodge_i_frames_and_perfect_dodge() -> void:
 	var h := HunterCombat.new(SnS.DATA, 1)
 	var hit := {name = &"tusk_sweep", damage = 26.0, knockback = 4.0}
@@ -372,3 +471,21 @@ func test_bulwark_slam_and_aether() -> void:
 		if interrupted:
 			break
 	check(wound_up and interrupted, "a slam during the monster's wind-up interrupts it")
+
+
+func test_a_buffered_skill_never_fires_inside_camp() -> void:
+	var hunt := HuntSim.new(Bristleback.DATA, SnS.DATA, [1], 3, Vector2(0, -6))
+	hunt.monster.paused = true
+	var world = hunt.monster.world
+	world.open = true
+	world.camp = Vector2(0, 30)
+	world.camp_radius = 6.0
+	var events: Array = []
+	events.append_array(hunt.step({1: {pos = Vector2(0, -3), facing = Vector2.UP, actions = [{action = &"attack"}]}}))
+	events.append_array(hunt.step({1: {pos = Vector2(0, -3), facing = Vector2.UP, actions = [{action = &"skill_1"}]}}))
+	check_eq(hunt.hunters[1].queued, &"skill_1", "the skill is buffered during the swing")
+	for k in 120: # (the hunter steps into camp before the swing ends)
+		events.append_array(hunt.step({1: {pos = Vector2(0, 30), facing = Vector2.UP}}))
+	check(events.filter(func(e): return e.type == &"move_started" and e.move != &"chain").is_empty(), "no skill fires inside camp")
+	check_eq(events.filter(func(e): return e.type == &"refused" and e.action == &"skill_1" and e.reason == &"camp").size(), 1,
+		"the dropped skill reports a camp refusal")

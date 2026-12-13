@@ -60,6 +60,8 @@ var tier_cards := {}
 var weapon_row := {}
 var armor_row := {}
 var bag: HFlowContainer
+var card_box: VBoxContainer
+var album_grid: GridContainer
 var recover_button: Button
 var abandon_button: Button
 var advanced: Control
@@ -258,6 +260,11 @@ func _build_home() -> void:
 	armor_row=_upgrade_row(upgrades,"Armor",func() -> void:upgrade("armor"))
 	_heading(upgrades,"Materials")
 	bag=HFlowContainer.new();bag.add_theme_constant_override("h_separation",8);bag.add_theme_constant_override("v_separation",8);upgrades.add_child(bag)
+	_heading(upgrades,"Cards")
+	card_box=VBoxContainer.new();card_box.name="CardSlots";card_box.add_theme_constant_override("separation",6);upgrades.add_child(card_box)
+	_heading(upgrades,"Card album")
+	album_grid=GridContainer.new();album_grid.name="CardAlbum";album_grid.columns=3
+	album_grid.add_theme_constant_override("h_separation",10);album_grid.add_theme_constant_override("v_separation",10);upgrades.add_child(album_grid)
 	var quests := _home_page_container(host,"quests");_heading(quests,"Today's Trial")
 	var trial: Dictionary=Trials.MODIFIERS[_trial_of_today]
 	_trial_card=button(quests,"%s\n%s / %s" % [trial.name,trial.text,trial.loot_text],func() -> void:start_hunt(false))
@@ -584,6 +591,7 @@ func refresh() -> void:
 		empty.text = "Empty: win hunts to collect loot"
 		_styled(empty, "Muted")
 		bag.add_child(empty)
+	_fill_cards()
 	# developer tools
 	var gear := []
 	for id in profile.equipped.values(): gear.append(profile.items[id].recipe.replace("_"," ").capitalize())
@@ -602,6 +610,57 @@ func refresh() -> void:
 	essence_picker.clear()
 	for id in essence_ids: essence_picker.add_item("No essence" if id == "" else id.capitalize()+" · "+Content.ESSENCES[id].text)
 	essence_picker.select(essence_ids.find(profile.essence))
+
+
+## Each equipped piece's card socket: the card it holds, or one Socket button per owned card that fits.
+func _fill_cards() -> void:
+	for c in card_box.get_children():
+		card_box.remove_child(c);c.queue_free()
+	var slots := Plan.card_slots(profile)
+	for entry in slots:
+		var line := HBoxContainer.new();line.add_theme_constant_override("separation",10);card_box.add_child(line)
+		var held: String = entry.card
+		var text := label(line,"%s: %s" % [String(entry.slot).capitalize(),"%s (%s)" % [Content.CARDS[held].name,Content.CARDS[held].text] if held != "" else "empty socket"],17)
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for card in entry.fits:
+			var go := button(line,"Socket "+String(Content.CARDS[card].name),func() -> void:mutate("socket",{"item":entry.item,"card":card}))
+			go.name = "Socket_%s_%s" % [entry.slot,card]
+			go.custom_minimum_size = Vector2(200,52)
+	var offered := {}
+	for entry in slots:
+		for card in entry.fits: offered[card] = true
+	for card in Content.CARDS:
+		if int(profile.inventory.get(card, 0)) > 0 and not offered.has(card):
+			var where := " or ".join(Content.CARDS[card].slots.map(func(s): return String(s)))
+			var idle := label(card_box,"%s ×%d (%s): equip a %s with an empty socket" % [Content.CARDS[card].name,int(profile.inventory[card]),Content.CARDS[card].text,where],16);_styled(idle,"Muted")
+	if slots.is_empty():
+		var none := label(card_box,"Equip forged gear to socket cards.",16);_styled(none,"Muted")
+	label(card_box,"Monster cards: 4% from field defeats, 10% from boss wins. A socketed card stays with its item through upgrades.",15)
+	_fill_album()
+
+
+## Every card: found ones show their effect, slots and copies; unknown ones show only where they drop.
+func _fill_album() -> void:
+	for c in album_grid.get_children():
+		album_grid.remove_child(c);c.queue_free()
+	var found := 0
+	var album := Plan.card_album(profile)
+	for entry in album:
+		var tile := PanelContainer.new();tile.name="Album_"+String(entry.id)
+		tile.size_flags_horizontal=Control.SIZE_EXPAND_FILL;tile.custom_minimum_size=Vector2(0,96)
+		tile.add_theme_stylebox_override("panel",ThemeKit.box(Color("2b3d36") if entry.found else Color("1c2724"),10,Color("f2d16b") if entry.found else Color.TRANSPARENT,2 if entry.found else 0,10))
+		var box := VBoxContainer.new();tile.add_child(box)
+		var title := label(box,String(entry.name) if entry.found else "???",17)
+		if entry.found:
+			found += 1
+			title.add_theme_color_override("font_color",Color("f2d16b"))
+			label(box,"%s · %s" % [entry.text," / ".join(entry.slots.map(func(s):return String(s).capitalize()))],14)
+			label(box,"Owned %d · Socketed %d" % [entry.owned,entry.socketed],14)
+		else:
+			var hint := label(box,"From "+String(entry.where),14);_styled(hint,"Muted")
+		for l in box.get_children():(l as Label).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		album_grid.add_child(tile)
+	album_grid.tooltip_text="%d of %d cards found" % [found,album.size()]
 
 
 func _fill_row(row: Dictionary, step: Dictionary, level: int, top: int) -> void:

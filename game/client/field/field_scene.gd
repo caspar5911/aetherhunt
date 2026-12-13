@@ -2,6 +2,7 @@ extends "res://client/main.gd"
 const ThemeKit:=preload("res://client/ui/theme_kit.gd")
 ## Town-to-field adventure: all creatures are real opponents; rewards wait for their saved receipts.
 var enemy_views:Dictionary={}
+const Content := preload("res://content/progression_content.gd")
 var _awaiting_loot:Array=[]
 var field_status:Control
 
@@ -10,15 +11,30 @@ func _create_controller() -> HuntController:
 
 func _roaming_enabled() -> bool:return false
 
+## Which ground this adventure runs on (the dungeon scene overrides it).
+var field_world:="emerald_forest" # (the town picks the field: emerald_forest or ember_ridge)
+
+func _configure() -> void:
+	tier_id="field";species_id="bristleback";trial_id="";world_id=field_world
+
+func _scene_path() -> String:return "res://client/field/field_scene.tscn"
+
 func _ready() -> void:
-	tier_id="field";species_id="bristleback";trial_id="";world_id="emerald_forest"
+	_configure()
 	super._ready()
 	if not is_instance_valid(controller):return
-	enemy_views[1]=monster_view
-	monster_view.sim=controller.sim.creatures[1]
+	var first_id:=int(controller.sim.spawn_table()[0].id)
+	enemy_views[first_id]=monster_view
+	monster_view.sim=controller.sim.creatures[first_id]
 	_add_nameplate(monster_view)
 	for id in controller.sim.creatures:
-		if id!=1:_add_enemy(int(id))
+		if id!=first_id:_add_enemy(int(id))
+	# (the base scene builds its first view from the visit's placeholder species; rebuild it when the field differs)
+	if String(monster_view.definition.get("id",""))!=String(controller.sim.creatures[first_id].data.id):
+		enemy_views.erase(first_id)
+		monster_view.queue_free()
+		_add_enemy(first_id)
+		_sync_target()
 	if is_instance_valid(coach):
 		_safe_controls.erase(coach)
 		coach.queue_free();coach=null
@@ -28,6 +44,7 @@ func _ready() -> void:
 	field_status.progression=progression
 	field_status.weapon=weapon_id
 	field_status.entry_level=preload("res://content/adventure_growth.gd").level(int(progression.profile.adventure.xp))
+	field_status.ground_name=String(preload("res://content/worlds.gd").NAMES.get(StringName(world_id),"Emerald Forest"))
 	get_node("UI").add_child(field_status)
 	_safe_controls.append(field_status)
 	controller.target_changed.connect(_sync_target)
@@ -44,13 +61,45 @@ func _add_enemy(id:int)->void:
 	_add_nameplate(view)
 	enemy_views[id]=view
 
+const PLATE_RANGE:=14.0
+const PLATE_HEIGHT:=3.6
+const PlateLayout:=preload("res://client/field/nameplate_layout.gd")
+
+## Lifts overlapping nameplates apart on screen (the target keeps its place, nearer monsters come next).
+func _stack_nameplates()->void:
+	var cam:=get_viewport().get_camera_3d()
+	if cam==null:return
+	var plates:=[]
+	var labels:={}
+	for id in enemy_views:
+		var view:Node3D=enemy_views[id]
+		if not is_instance_valid(view):continue
+		var label:Label3D=view.get_node_or_null("Nameplate")
+		if label==null:continue
+		label.position.y=PLATE_HEIGHT
+		var base:=view.global_position+Vector3(0,PLATE_HEIGHT,0)
+		if not label.visible or cam.is_position_behind(base):continue
+		var at:=cam.unproject_position(base)
+		var width:=label.text.length()*9.6+12.0 # (screen pixels: measured from the 22 px plate in a 720 p capture)
+		labels[id]=label
+		plates.append({id=id,rect=Rect2(at-Vector2(width*.5,12.0),Vector2(width,24.0)),
+			priority=-1.0 if view==monster_view else view.global_position.distance_to(hunter.global_position)})
+	var lifts:=PlateLayout.stack(plates)
+	for id in labels:
+		var lift:float=lifts.get(id,0.0)
+		if lift<=0.0:continue
+		# (screen pixels to metres at the plate: how far one metre up moves it on screen)
+		var base:Vector3=enemy_views[id].global_position+Vector3(0,PLATE_HEIGHT,0)
+		var per_metre:=cam.unproject_position(base).distance_to(cam.unproject_position(base+cam.global_transform.basis.y))
+		if per_metre>0.5:labels[id].position.y=PLATE_HEIGHT+lift/per_metre
+
 func _add_nameplate(view:Node3D)->void:
 	var label:=Label3D.new()
 	label.name="Nameplate"
 	label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test=true;label.fixed_size=true;label.pixel_size=.0011
 	label.font_size=22;label.outline_size=8
-	label.position.y=3.6
+	label.position.y=PLATE_HEIGHT
 	view.add_child(label)
 
 func _sync_target()->void:
@@ -72,6 +121,7 @@ func _sync_target()->void:
 
 func _on_sim_event(event:Dictionary)->void:
 	if progression!=null:progression.observe(event,controller.sim.tick)
+	if event.type==&"refused" and int(event.get("hunter",-1))==1 and touch!=null:touch.deny(StringName(event.get("action",&"")))
 	if event.type in HUNTER_EVENTS:hunter.on_sim_event(event)
 	var view:Node3D=enemy_views.get(int(event.get("spawn",0)),monster_view)
 	if is_instance_valid(view):
@@ -101,22 +151,40 @@ func _process(delta:float)->void:
 	for view in enemy_views.values():
 		if view!=monster_view:view.sync(controller.sim.tick,delta)
 		var label:Label3D=view.get_node("Nameplate")
-		label.visible=view.sim.state!=&"dead"
+		# (only the target and monsters near the hunter show a plate: a crowd of plates hides the fight)
+		label.visible=view.sim.state!=&"dead" and (view==monster_view or view.global_position.distance_to(hunter.global_position)<PLATE_RANGE)
 		label.text="%s  %d / %d" % [view.sim.data.name,ceili(view.sim.hp),ceili(view.sim.max_hp)]
 		label.modulate=ThemeKit.GOLD if view==monster_view else Color("b5d8c7")
+	_stack_nameplates()
 	super._process(delta)
 	if progression==null:return
 	var record:Dictionary=progression.profile.hunts.get(progression.hunt,{})
 	for entry in _awaiting_loot.duplicate():
 		if int(record.get("nodes",{}).get(str(entry.spawn),0))<int(entry.generation):continue
-		loot.spawn(entry.at,{String(entry.species)+"_common":1},false)
-		fx._banner(entry.at+Vector3(0,2,0),"+20 EXP",ThemeKit.GOLD)
+		# (a monster card is rare: the saved receipt of this exact defeat says whether it dropped)
+		var op:="%s:%s:kill:%d:%d" % [progression.profile.owner,progression.hunt,int(entry.spawn),int(entry.generation)]
+		show_saved_defeat(entry,progression.profile.ledger.get(op,{}).get("receipt",{}).get("rewards",{}))
 		_awaiting_loot.erase(entry)
+
+## Shows a saved ordinary defeat: its loot pile, its experience and, when the receipt holds one, the card.
+## Returns the dropped items shown.
+func show_saved_defeat(entry:Dictionary,rewards:Dictionary)->Dictionary:
+	var drops:Dictionary={String(entry.species)+"_common":1}
+	var card:=Content.card_for(String(entry.species))
+	if card!="" and int(rewards.get(card,0))>0:
+		drops[card]=1
+		fx._banner(entry.at+Vector3(0,3,0),Content.CARDS[card].name.to_upper()+"!",Color("f2d16b"))
+		if sound!=null:sound.play("rare")
+		print("CARD_DROP ",card)
+	loot.spawn(entry.at,drops,false)
+	fx._banner(entry.at+Vector3(0,2,0),"+20 EXP",ThemeKit.GOLD)
+	return drops
 
 func restart()->void:
 	if not _prepare_departure():return
-	var fresh:Node3D=load("res://client/field/field_scene.tscn").instantiate()
+	var fresh:Node3D=load(_scene_path()).instantiate()
 	fresh.weapon_id=weapon_id;fresh.progress_path=progress_path;fresh.seed_value=seed_value
+	if "field_world" in fresh:fresh.field_world=field_world
 	var parent:=get_parent()
 	Controls.release_all();queue_free();parent.add_child.call_deferred(fresh)
 
@@ -125,7 +193,7 @@ func return_to_selection(focus_upgrades:bool=false)->void:
 	super.return_to_selection(focus_upgrades)
 
 func _debrief_report()->Dictionary:
-	return {outcome="failed",species="bristleback",monster_name="Field adventure",ground_name="Emerald Forest",ticks=controller.sim.tick,parts=[],faints=controller.sim.faints,rewards={},practice=false,saving=progression!=null and not progression.pending.is_empty(),collecting=false,next_name="",chain=0,next_text="Your saved experience and materials are kept. Return to town to train or upgrade."}
+	return {outcome="failed",species="bristleback",monster_name="Field adventure",ground_name=String(preload("res://content/worlds.gd").NAMES.get(StringName(world_id),"Emerald Forest")),ticks=controller.sim.tick,parts=[],faints=controller.sim.faints,rewards={},practice=false,saving=progression!=null and not progression.pending.is_empty(),collecting=false,next_name="",chain=0,next_text="Your saved experience and materials are kept. Return to town to train or upgrade."}
 
 func _update_safe_clearance()->void:
 	super._update_safe_clearance()

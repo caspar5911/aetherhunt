@@ -7,15 +7,25 @@ from pathlib import Path
 import secrets
 import socket
 import subprocess
+import time
 import sys
 import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"services/progression"))
 from store import Store
+import slow_store_relay # (AETHERHUNT_TEST_SLOW_STORE: hold back some store replies)
 
 def godot(exe,script,*args,env=None,rendered=False):
     command = [exe,*([] if rendered else ["--headless"]),"--rendering-method","gl_compatibility","--fixed-fps","60","--path",str(ROOT/"game"),"-s",script,"--",*map(str,args)]
     result = subprocess.run(command,capture_output=True,text=True,timeout=180,env=env)
+    # The trusted store gives each request 100 ms; on a slow shared runner a late ack makes the operator
+    # recovery tool ask for the exact same command again. Do what it says (only for that message).
+    attempts = 1
+    while script.endswith("recover_interrupted_hunt.gd") and result.returncode and "retry the exact command" in result.stderr and attempts < 5:
+        print(f"RETRY recovery after: {result.stderr.strip().splitlines()[-1]}")
+        time.sleep(2.5) # (past the store client's 2 s backoff)
+        result = subprocess.run(command,capture_output=True,text=True,timeout=180,env=env)
+        attempts += 1
     print(result.stdout,end="")
     if result.returncode or "SCRIPT ERROR" in result.stderr or "ERROR:" in result.stderr or "FAIL " in result.stderr:
         raise AssertionError(result.stderr+result.stdout)
@@ -53,7 +63,7 @@ def run(exe,rendered=False):
             line = server.stdout.readline()
             if not line.startswith("READY "): raise AssertionError("trusted service refused startup")
             port = int(line.split()[1])
-            env["AETHERHUNT_PROGRESSION_PORT"] = str(port)
+            env["AETHERHUNT_PROGRESSION_PORT"] = str(slow_store_relay.wrap(port))
             assert not request(port,"wrong","profile",{"owner":"fixture-alice"})["ok"]
             assert not request(port,env["AETHERHUNT_AUTHORITY_TOKEN"],"grant",{"owner":"fixture-alice"})["ok"]
             assert not request(port,env["AETHERHUNT_AUTHORITY_TOKEN"],"redeem",{"ticket":ticket,"scope":scope,"owner":"impersonator"})["ok"]
@@ -90,7 +100,7 @@ def run(exe,rendered=False):
         with socket.socket() as reservation:
             reservation.bind(("127.0.0.1",0))
             retry_port = reservation.getsockname()[1]
-        env["AETHERHUNT_PROGRESSION_PORT"] = str(retry_port)
+        env["AETHERHUNT_PROGRESSION_PORT"] = str(slow_store_relay.wrap(retry_port))
         peer = subprocess.Popen([exe,"--headless","--path",str(ROOT/"game"),"-s","res://tests/progression_retry.gd"],env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
         while True:
             line = peer.stdout.readline()
@@ -116,7 +126,7 @@ def run(exe,rendered=False):
         server = subprocess.Popen([sys.executable,str(ROOT/"services/progression/server.py"),"--db",str(db)],env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
         try:
             port = int(server.stdout.readline().split()[1])
-            env["AETHERHUNT_PROGRESSION_PORT"] = str(port)
+            env["AETHERHUNT_PROGRESSION_PORT"] = str(slow_store_relay.wrap(port))
             godot(exe,"res://tests/field_progression_authority.gd","--verify",env=env)
             result = request(port,env["AETHERHUNT_AUTHORITY_TOKEN"],"profile",{"owner":"fixture-alice"})
             assert result["ok"] and result["profile"] == before

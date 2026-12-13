@@ -14,7 +14,7 @@ const Tiers := preload("res://content/monster_tiers.gd")
 
 const SPECIES := ["bristleback", "moss_golem", "bogfrog", "gloomling", "emberwing", "sporeling"]
 ## Wins needed before a tier may be hunted ("" = always open).
-const TIER_GATES := {"": 0, "alpha": 1, "elder": 5,"field":0}
+const TIER_GATES := {"": 0, "alpha": 1, "elder": 5,"field":0,"dungeon":0}
 const WEAPON_IDS := ["sword_and_shield", "aether_staff", "marksman", "crusher"]
 
 static func weapon(id: String) -> Dictionary:
@@ -46,7 +46,8 @@ static func validate() -> Array:
 		issues.append_array(weapon_errors(weapon(id)))
 	for id in SPECIES:
 		for tier in Tiers.TIERS:
-			if tier=="field" and id not in preload("res://content/field_content.gd").SPECIES:continue
+			if tier in ["field","barrow"] and id not in preload("res://content/field_content.gd").SPECIES:continue
+			if tier=="dungeon" and id!=preload("res://content/dungeon_content.gd").BOSS_SPECIES:continue
 			var d: Dictionary = monster(id, tier)
 			issues.append_array(monster_errors(d))
 			issues.append_array(Tiers.errors(d))

@@ -36,12 +36,22 @@ func run()->void:
 			await physics_frame
 			if foe.state==&"dead":break
 		controls.release_all()
+		if foe.state!=&"dead":
+			# (evidence for a CI-only failure seen once on 2026-12-13; the check below is unchanged)
+			var at:=Vector2(field.hunter.global_position.x,field.hunter.global_position.z)
+			printerr("FIELD_DIAG ",JSON.stringify({enemy=id,hp=foe.hp,state=String(foe.state),pos=[foe.pos.x,foe.pos.y],
+				hunter=[at.x,at.y],distance=at.distance_to(foe.pos),tick=field.controller.sim.tick,
+				selected=int(field.controller.sim.selected_id),hunter_state=String(field.hunter.combat.state)}))
 		check(foe.state==&"dead","ordinary enemy%d defeated through actual held attack" % id)
 		check(field.get_instance_id()==original and field.controller.sim.result==&"","field continues without replacing scene")
 		check(not field.hud.debrief.visible,"ordinary defeat has no result modal")
 		if field.controller.sim.result!=&"":break
 	await frames(5)
 	check(field.progression.profile.adventure.xp>=100,"five real defeats save level2 experience")
+	var piles:int=field.loot.pending()
+	var shown:Dictionary=field.show_saved_defeat({spawn=3,generation=9,species="bogfrog",at=Vector3(0,0,30)},{bogfrog_common=1,bogfrog_card=1})
+	check(shown.has("bogfrog_card") and field.loot.pending()==piles+1,"a saved card drop is shown on the ground with its pile")
+	check(not field.show_saved_defeat({spawn=3,generation=10,species="bogfrog",at=Vector3(0,0,31)},{bogfrog_common=1}).has("bogfrog_card"),"no card is shown unless the receipt has one")
 	check(field.hunter.combat.max_hp==150,"level-up does not refill or change health during a fight")
 	field.return_to_selection()
 	field.return_to_selection()
