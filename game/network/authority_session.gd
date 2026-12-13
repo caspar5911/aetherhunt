@@ -47,7 +47,7 @@ func _init(config: Dictionary = {}) -> void:
 		return
 	# (the world travels as an id; both sides build the same walls from content)
 	world_id = StringName(config.get("world_id", "emerald_forest" if mode=="field" else "clearing"))
-	if mode=="field" and (world_id not in [&"emerald_forest",Dungeon.WORLD] or (not roster.is_empty() and roster.size()!=party_size)):
+	if mode=="field" and (world_id not in [&"emerald_forest",&"ember_ridge",Dungeon.WORLD] or (not roster.is_empty() and roster.size()!=party_size)):
 		configured=false;return
 	world = Worlds.make(world_id)
 	if world == null:

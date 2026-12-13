@@ -46,6 +46,8 @@ var _menu_button: Button
 var _field_button:Button
 var _party_button:Button
 var _dungeon_button:Button
+var _ridge_button:Button
+const Field:=preload("res://content/field_content.gd")
 const Dungeon:=preload("res://content/dungeon_content.gd")
 const Growth:=preload("res://content/adventure_growth.gd")
 
@@ -174,6 +176,9 @@ func _build_ui() -> void:
 	_dungeon_button=Button.new();_dungeon_button.name="BarrowButton"
 	_dungeon_button.theme=theme;_dungeon_button.custom_minimum_size=Vector2(220,56)
 	_dungeon_button.pressed.connect(start_dungeon);_ui.add_child(_dungeon_button)
+	_ridge_button=Button.new();_ridge_button.name="RidgeButton"
+	_ridge_button.theme=theme;_ridge_button.custom_minimum_size=Vector2(220,56)
+	_ridge_button.pressed.connect(func()->void:start_fields("ember_ridge"));_ui.add_child(_ridge_button)
 	_refresh_dungeon_button()
 	talk_button = Button.new()
 	talk_button.name = "TalkButton"
@@ -203,11 +208,12 @@ func _place_ui() -> void:
 	talk_button.position = safe.end - talk_button.size - Vector2(d * 0.25, d * 0.3)
 	_menu_button.position = safe.position + Vector2(16, 16)
 	# (right-aligned by real width: themed text can be wider than the minimum size)
-	for button in [_field_button,_dungeon_button,_party_button]:button.size=button.get_combined_minimum_size()
+	for button in [_field_button,_dungeon_button,_party_button,_ridge_button]:button.size=button.get_combined_minimum_size()
 	_field_button.position=Vector2(safe.end.x-_field_button.size.x-16,safe.position.y+16)
 	_party_button.position=Vector2(_field_button.position.x-_party_button.size.x-12,safe.position.y+16)
 	_dungeon_button.position=Vector2(safe.end.x-_dungeon_button.size.x-16,_field_button.position.y+_field_button.size.y+8)
-	touch.excluded_rects.assign([Rect2(talk_button.position, talk_button.size), Rect2(_menu_button.position, _menu_button.size),Rect2(_field_button.position,_field_button.size),Rect2(_party_button.position,_party_button.size),Rect2(_dungeon_button.position,_dungeon_button.size)])
+	_ridge_button.position=Vector2(safe.end.x-_ridge_button.size.x-16,_dungeon_button.position.y+_dungeon_button.size.y+8)
+	touch.excluded_rects.assign([Rect2(talk_button.position, talk_button.size), Rect2(_menu_button.position, _menu_button.size),Rect2(_field_button.position,_field_button.size),Rect2(_party_button.position,_party_button.size),Rect2(_dungeon_button.position,_dungeon_button.size),Rect2(_ridge_button.position,_ridge_button.size)])
 
 func start_party()->void:
 	if is_queued_for_deletion() or overlay!=null:return
@@ -225,6 +231,14 @@ func _refresh_dungeon_button()->void:
 	_dungeon_button.text=Dungeon.NAME if open else "Barrow · reach Lv %d" % Dungeon.MIN_LEVEL
 	_dungeon_button.disabled=not open
 	_dungeon_button.theme_type_variation="PrimaryButton" if open else ""
+	if _ridge_button!=null:
+		var ridge:=ridge_unlocked()
+		_ridge_button.text="Ember Ridge" if ridge else "Ember Ridge · reach Lv %d" % Field.RIDGE_MIN_LEVEL
+		_ridge_button.disabled=not ridge
+
+## Ember Ridge opens at adventurer level Field.RIDGE_MIN_LEVEL.
+func ridge_unlocked()->bool:
+	return not profile.is_empty() and Growth.level(int(profile.get("adventure",{}).get("xp",0)))>=Field.RIDGE_MIN_LEVEL
 
 func start_dungeon()->void:
 	if is_queued_for_deletion() or overlay!=null:return
@@ -238,14 +252,16 @@ func start_dungeon()->void:
 	var parent:=get_parent()
 	Controls.release_all();queue_free();parent.add_child.call_deferred(dungeon)
 
-func start_fields()->void:
+func start_fields(world:="emerald_forest")->void:
 	if is_queued_for_deletion() or overlay!=null:return
 	_load_profile()
 	if profile.is_empty() or profile.active!="":
 		open_overlay("loadout")
 		return
+	if world=="ember_ridge" and not ridge_unlocked():
+		_refresh_dungeon_button();return
 	var field:Node=load("res://client/field/field_scene.tscn").instantiate()
-	field.weapon_id=weapon_id;field.progress_path=profile_path
+	field.weapon_id=weapon_id;field.progress_path=profile_path;field.field_world=world
 	var parent:=get_parent()
 	Controls.release_all();queue_free();parent.add_child.call_deferred(field)
 

@@ -12,8 +12,10 @@ func _create_controller() -> HuntController:
 func _roaming_enabled() -> bool:return false
 
 ## Which ground this adventure runs on (the dungeon scene overrides it).
+var field_world:="emerald_forest" # (the town picks the field: emerald_forest or ember_ridge)
+
 func _configure() -> void:
-	tier_id="field";species_id="bristleback";trial_id="";world_id="emerald_forest"
+	tier_id="field";species_id="bristleback";trial_id="";world_id=field_world
 
 func _scene_path() -> String:return "res://client/field/field_scene.tscn"
 
@@ -21,11 +23,18 @@ func _ready() -> void:
 	_configure()
 	super._ready()
 	if not is_instance_valid(controller):return
-	enemy_views[1]=monster_view
-	monster_view.sim=controller.sim.creatures[1]
+	var first_id:=int(controller.sim.spawn_table()[0].id)
+	enemy_views[first_id]=monster_view
+	monster_view.sim=controller.sim.creatures[first_id]
 	_add_nameplate(monster_view)
 	for id in controller.sim.creatures:
-		if id!=1:_add_enemy(int(id))
+		if id!=first_id:_add_enemy(int(id))
+	# (the base scene builds its first view from the visit's placeholder species; rebuild it when the field differs)
+	if String(monster_view.definition.get("id",""))!=String(controller.sim.creatures[first_id].data.id):
+		enemy_views.erase(first_id)
+		monster_view.queue_free()
+		_add_enemy(first_id)
+		_sync_target()
 	if is_instance_valid(coach):
 		_safe_controls.erase(coach)
 		coach.queue_free();coach=null
@@ -35,6 +44,7 @@ func _ready() -> void:
 	field_status.progression=progression
 	field_status.weapon=weapon_id
 	field_status.entry_level=preload("res://content/adventure_growth.gd").level(int(progression.profile.adventure.xp))
+	field_status.ground_name=String(preload("res://content/worlds.gd").NAMES.get(StringName(world_id),"Emerald Forest"))
 	get_node("UI").add_child(field_status)
 	_safe_controls.append(field_status)
 	controller.target_changed.connect(_sync_target)
@@ -140,6 +150,7 @@ func restart()->void:
 	if not _prepare_departure():return
 	var fresh:Node3D=load(_scene_path()).instantiate()
 	fresh.weapon_id=weapon_id;fresh.progress_path=progress_path;fresh.seed_value=seed_value
+	if "field_world" in fresh:fresh.field_world=field_world
 	var parent:=get_parent()
 	Controls.release_all();queue_free();parent.add_child.call_deferred(fresh)
 
@@ -148,7 +159,7 @@ func return_to_selection(focus_upgrades:bool=false)->void:
 	super.return_to_selection(focus_upgrades)
 
 func _debrief_report()->Dictionary:
-	return {outcome="failed",species="bristleback",monster_name="Field adventure",ground_name="Emerald Forest",ticks=controller.sim.tick,parts=[],faints=controller.sim.faints,rewards={},practice=false,saving=progression!=null and not progression.pending.is_empty(),collecting=false,next_name="",chain=0,next_text="Your saved experience and materials are kept. Return to town to train or upgrade."}
+	return {outcome="failed",species="bristleback",monster_name="Field adventure",ground_name=String(preload("res://content/worlds.gd").NAMES.get(StringName(world_id),"Emerald Forest")),ticks=controller.sim.tick,parts=[],faints=controller.sim.faints,rewards={},practice=false,saving=progression!=null and not progression.pending.is_empty(),collecting=false,next_name="",chain=0,next_text="Your saved experience and materials are kept. Return to town to train or upgrade."}
 
 func _update_safe_clearance()->void:
 	super._update_safe_clearance()

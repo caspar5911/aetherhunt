@@ -31,7 +31,9 @@ func navigation_entries() -> Array:
 	return spawn_table().map(func(entry):return spawn_entry(int(entry.id)))
 
 ## The ordinary spawns of this ground (a dungeon overrides these three).
-func spawn_table() -> Array:return Field.SPAWNS
+func spawn_table() -> Array:
+	var table:=Field.spawns_for(StringName(world.id)) if world!=null else []
+	return table if not table.is_empty() else Field.SPAWNS
 func spawn_entry(id:int) -> Dictionary:
 	var entry:=Field.spawn(id)
 	if not entry.is_empty():entry.tier="field"

@@ -147,7 +147,7 @@ static func valid_motion(m:Variant)->bool:
 
 static func valid_field_snapshot(s:Dictionary)->bool:
 	var fields:=["tick","hunters","effects","result","faints","monster","mode","phase","world_id","combat_tick","creatures","targets","party_size","members"]
-	if not keys_exact(s,fields) or s.mode!="field" or s.world_id not in ["emerald_forest","thornveil_barrow"] or s.phase not in ["waiting","active","ended"]:return false
+	if not keys_exact(s,fields) or s.mode!="field" or s.world_id not in ["emerald_forest","ember_ridge","thornveil_barrow"] or s.phase not in ["waiting","active","ended"]:return false
 	# (the barrow: nine Barrow monsters that never respawn, the Warden as spawn 100 once they are all down, and a win)
 	var barrow:bool=s.world_id=="thornveil_barrow"
 	if not integer(s.combat_tick) or not integer(s.tick) or s.combat_tick>s.tick:return false

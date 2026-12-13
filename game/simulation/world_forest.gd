@@ -12,6 +12,7 @@ var areas: Array = [] # [{id, name, centre: Vector2, radius}]
 var landmarks: Array = [] # Authored landmark islands with matching scene/authority footprints.
 var paths: Array = [] # [{a, b, half_width}] joining area ids, centre to centre
 var camp_area := &""
+var tint := {} # (optional ground colours for the client: moss_dark, moss_light, earth, grass)
 var nest_area := &""
 var camera_margin := 5.0 # (the camera may go this far outside the ground)
 var _by_id := {}
@@ -27,6 +28,7 @@ func _init(def: Dictionary) -> void:
 		paths.append(p.duplicate())
 	obstacles = def.get("rocks", []).duplicate(true)
 	landmarks = def.get("landmarks", []).duplicate(true)
+	tint = def.get("tint", {}).duplicate()
 	for landmark in landmarks:
 		for component in landmark.blockers:
 			obstacles.append({centre=landmark.centre+component.offset,radius=component.radius,height=component.height,kind=&"landmark"})

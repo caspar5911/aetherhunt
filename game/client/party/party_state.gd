@@ -101,7 +101,7 @@ func apply_snapshot(state:Dictionary,actor:int,progress:Dictionary={})->bool:
 		if old_state==&"windup" and foe.state!=&"windup":events.append({type=&"attack_active",spawn=id})
 		if foe.hp<old_hp:events.append({type=&"part_hit",spawn=id,damage=old_hp-foe.hp,part=&"body"})
 		if not fresh and foe.state==&"dead" and old_state!=&"dead":events.append({type=&"monster_dead",spawn=id})
-	monster=creatures.get(int(targets.get(str(actor),1)),creatures[1])
+	monster=creatures.get(int(targets.get(str(actor),-1)),creatures.get(1,creatures.values()[0] if not creatures.is_empty() else null))
 	effects=[]
 	for effect in state.effects:
 		var point:=Protocol.vector(effect.pos)

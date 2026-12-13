@@ -94,6 +94,11 @@ func _ground(lo: Vector2, hi: Vector2) -> void:
 	while areas.size()<8:areas.append(Vector4.ZERO)
 	terrain.set_shader_parameter("area_count",mini(world.areas.size(),8))
 	terrain.set_shader_parameter("areas",areas)
+	var tint: Dictionary = world.get("tint") if world.get("tint") is Dictionary else {}
+	if tint.has("moss_dark"): terrain.set_shader_parameter("moss_dark", tint.moss_dark)
+	if tint.has("moss_light"): terrain.set_shader_parameter("moss_light", tint.moss_light)
+	if tint.has("earth"): terrain.set_shader_parameter("earth_color", tint.earth)
+	if tint.has("region"): terrain.set_shader_parameter("region_override", tint.region)
 	terrain.set_shader_parameter("camp_center", world.camp)
 	terrain.set_shader_parameter("camp_size", 4.0)
 	mesh.material_override = terrain
@@ -195,7 +200,7 @@ func _batch_tree_parts(node: Node, parent_transform: Transform3D, spots: Array, 
 	if node is MeshInstance3D:
 		var mm := MultiMesh.new()
 		mm.transform_format=MultiMesh.TRANSFORM_3D
-		mm.mesh=node.mesh
+		mm.mesh=_tinted_tree(node.mesh)
 		mm.instance_count=spots.size()
 		for i in spots.size():
 			var spot: Dictionary=spots[i]
@@ -208,6 +213,20 @@ func _batch_tree_parts(node: Node, parent_transform: Transform3D, spots: Array, 
 		batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(batch)
 	for child in node.get_children():_batch_tree_parts(child,local,spots,label)
+
+
+## A world's foliage tint (world.tint.foliage, a colour multiplier) on a copy of a tree mesh's materials.
+func _tinted_tree(mesh: Mesh) -> Mesh:
+	var tint: Dictionary = world.get("tint") if world.get("tint") is Dictionary else {}
+	if not tint.has("foliage") or not mesh is ArrayMesh: return mesh
+	var copy: ArrayMesh = mesh.duplicate()
+	for s in copy.get_surface_count():
+		var m := copy.surface_get_material(s)
+		if m is BaseMaterial3D:
+			var tinted: BaseMaterial3D = m.duplicate()
+			tinted.albedo_color = tinted.albedo_color * Color(tint.foliage)
+			copy.surface_set_material(s, tinted)
+	return copy
 
 
 func _multimesh(mesh: Mesh, colour: Color, spots: Array, y: float) -> void:
@@ -279,7 +298,7 @@ func _ground_cover(lo: Vector2, hi: Vector2) -> void:
 		if i % 11 == 0:
 			flowers.append(spot)
 	var tuft := Props.fern_mesh()
-	_multimesh(tuft, Color("658f68"), grasses, 0.03)
+	_multimesh(tuft, world.tint.get("grass", Color("658f68")) if world.get("tint") is Dictionary else Color("658f68"), grasses, 0.03)
 	var bloom := SphereMesh.new()
 	bloom.radius = 0.12
 	bloom.height = 0.14

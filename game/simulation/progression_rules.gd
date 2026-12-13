@@ -222,11 +222,12 @@ static func _mutate(p: Dictionary, op: String, type: String, d: Dictionary, rewa
 		if op!="%s:%s:kill:%d:%d" % [p.owner,d.hunt,int(d.spawn),int(d.generation)]:return fail("invalid_kill_identity")
 		var key:=str(int(d.spawn))
 		if int(d.generation)!=int(h.nodes.get(key,0))+1:return fail("invalid_generation")
+		if Growth.level(int(p.adventure.xp))<int(spawn.get("min_level",0)):return fail("level_gate")
 		h.nodes[key]=int(d.generation)
 		_grant(p,reward,d.species+"_common",1)
 		var card:=Content.card_for(d.species)
 		if card!="" and card_roll(op+String(p.hunts[d.hunt].salt))<Content.CARD_PERCENT:_grant(p,reward,card,1)
-		p.adventure.xp=mini(Growth.MAX_XP,int(p.adventure.xp)+20)
+		p.adventure.xp=mini(Growth.MAX_XP,int(p.adventure.xp)+int(spawn.get("xp",20)))
 		p.last_rewards=reward.duplicate()
 	elif type in ["part","gather","finish","carve"]:
 		if not p.hunts.has(d.hunt): return fail("unknown_hunt")
