@@ -38,7 +38,7 @@ def profile(db,owner):
 
 def run(exe,d):
     db=d/"prepare.db"
-    for owner in ("prep-0","prep-1","prep-2"):seed(exe,db,owner)
+    for owner in ("prep-0","prep-1","prep-2","prep-3"):seed(exe,db,owner)
     env={**os.environ,"AETHERHUNT_AUTHORITY_TOKEN":secrets.token_urlsafe(40),"AETHERHUNT_HUNT_SCOPE":HUNT,"AETHERHUNT_PREPARE_SCOPE":PREPARE}
     service=subprocess.Popen([sys.executable,str(ROOT/"services/progression/server.py"),"--db",str(db)],env=env,
         stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
@@ -126,7 +126,20 @@ def run(exe,d):
         forged=profile(db,"prep-2")
         helm=forged["equipped"].get("helm","")
         assert helm and forged["items"][helm]["card"]=="bogfrog_card" and forged["inventory"]["bogfrog_card"]==0,forged["items"]
-        return dict(visit_closed_by_leave=True,online_forge_screen=True,wss_verified_join=True,prepared=["craft","equip","socket"],retry_spent_once=True,
+        # 6. The same from Mossbrook's Online hunter entry (separate characters, owner's decision): the town pauses under
+        # the forge, resumes after Back, and its solo save is untouched.
+        town=Peer(exe,d,"forge-town","res://tests/online_forge_peer.gd",pport,ticket(db,"prep-3",PREPARE),"--from-town")
+        peers.append(town)
+        def town_lines():
+            return [json.loads(l[6:]) for l in town.lines() if l.startswith("FORGE ")]
+        resumed=wait_for(lambda:next((f for f in town_lines() if f["stage"] in ("town_resumed","timeout","no_town_entry")),None),"the town's Online Forge",timeout=60)
+        stages={f["stage"]:f for f in town_lines()}
+        assert stages.get("town_paused",{}).get("paused") is True,town_lines()
+        assert stages.get("socketed",{}).get("card")=="bogfrog_card",town_lines()
+        assert resumed["stage"]=="town_resumed" and resumed["resumed"] and resumed["solo_untouched"],town_lines()
+        town_saved=profile(db,"prep-3")
+        assert town_saved["items"][town_saved["equipped"]["helm"]]["card"]=="bogfrog_card",town_saved["items"]
+        return dict(visit_closed_by_leave=True,online_forge_screen=True,online_forge_from_town=True,wss_verified_join=True,prepared=["craft","equip","socket"],retry_spent_once=True,
             refused=dict(reused=reused[0]["reason"],wrong_scope=wrong[0]["reason"],in_hunt=busy[0]["reason"],hunt_authority=reason,
                 non_preparation=[r["reason"] for r in replies[5:]]))
     finally:

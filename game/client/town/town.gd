@@ -47,6 +47,9 @@ var _field_button:Button
 var _party_button:Button
 var _dungeon_button:Button
 var _ridge_button:Button
+var _online_button:Button
+## The Online Forge over the town (null when closed): spends the separate online hunter's trusted rewards.
+var online_forge:Node
 const Field:=preload("res://content/field_content.gd")
 const Dungeon:=preload("res://content/dungeon_content.gd")
 const Growth:=preload("res://content/adventure_growth.gd")
@@ -179,6 +182,10 @@ func _build_ui() -> void:
 	_ridge_button=Button.new();_ridge_button.name="RidgeButton"
 	_ridge_button.theme=theme;_ridge_button.custom_minimum_size=Vector2(220,56)
 	_ridge_button.pressed.connect(func()->void:start_fields("ember_ridge"));_ui.add_child(_ridge_button)
+	# (the online hunter is a separate character from this solo save, by the owner's decision of 2026-12-13)
+	_online_button=Button.new();_online_button.name="OnlineHunterButton";_online_button.text="Online hunter"
+	_online_button.theme=theme;_online_button.custom_minimum_size=Vector2(220,56)
+	_online_button.pressed.connect(open_online_forge);_ui.add_child(_online_button)
 	_refresh_dungeon_button()
 	talk_button = Button.new()
 	talk_button.name = "TalkButton"
@@ -208,15 +215,16 @@ func _place_ui() -> void:
 	talk_button.position = safe.end - talk_button.size - Vector2(d * 0.25, d * 0.3)
 	_menu_button.position = safe.position + Vector2(16, 16)
 	# (right-aligned by real width: themed text can be wider than the minimum size)
-	for button in [_field_button,_dungeon_button,_party_button,_ridge_button]:button.size=button.get_combined_minimum_size()
+	for button in [_field_button,_dungeon_button,_party_button,_ridge_button,_online_button]:button.size=button.get_combined_minimum_size()
 	_field_button.position=Vector2(safe.end.x-_field_button.size.x-16,safe.position.y+16)
 	_party_button.position=Vector2(_field_button.position.x-_party_button.size.x-12,safe.position.y+16)
 	_dungeon_button.position=Vector2(safe.end.x-_dungeon_button.size.x-16,_field_button.position.y+_field_button.size.y+8)
 	_ridge_button.position=Vector2(safe.end.x-_ridge_button.size.x-16,_dungeon_button.position.y+_dungeon_button.size.y+8)
-	touch.excluded_rects.assign([Rect2(talk_button.position, talk_button.size), Rect2(_menu_button.position, _menu_button.size),Rect2(_field_button.position,_field_button.size),Rect2(_party_button.position,_party_button.size),Rect2(_dungeon_button.position,_dungeon_button.size),Rect2(_ridge_button.position,_ridge_button.size)])
+	_online_button.position=Vector2(safe.end.x-_online_button.size.x-16,_ridge_button.position.y+_ridge_button.size.y+8)
+	touch.excluded_rects.assign([Rect2(talk_button.position, talk_button.size), Rect2(_menu_button.position, _menu_button.size),Rect2(_field_button.position,_field_button.size),Rect2(_party_button.position,_party_button.size),Rect2(_dungeon_button.position,_dungeon_button.size),Rect2(_ridge_button.position,_ridge_button.size),Rect2(_online_button.position,_online_button.size)])
 
 func start_party()->void:
-	if is_queued_for_deletion() or overlay!=null:return
+	if is_queued_for_deletion() or _busy():return
 	var party:Node=load("res://client/party/party_screen.gd").new();party.name="PartySession"
 	party.return_profile_path=profile_path;party.weapon_id=weapon_id
 	var parent:=get_parent();Controls.release_all();queue_free();parent.add_child.call_deferred(party)
@@ -241,7 +249,7 @@ func ridge_unlocked()->bool:
 	return not profile.is_empty() and Growth.level(int(profile.get("adventure",{}).get("xp",0)))>=Field.RIDGE_MIN_LEVEL
 
 func start_dungeon()->void:
-	if is_queued_for_deletion() or overlay!=null:return
+	if is_queued_for_deletion() or _busy():return
 	_load_profile()
 	if not dungeon_unlocked() or profile.active!="":
 		_refresh_dungeon_button()
@@ -253,7 +261,7 @@ func start_dungeon()->void:
 	Controls.release_all();queue_free();parent.add_child.call_deferred(dungeon)
 
 func start_fields(world:="emerald_forest")->void:
-	if is_queued_for_deletion() or overlay!=null:return
+	if is_queued_for_deletion() or _busy():return
 	_load_profile()
 	if profile.is_empty() or profile.active!="":
 		open_overlay("loadout")
@@ -266,8 +274,13 @@ func start_fields(world:="emerald_forest")->void:
 	Controls.release_all();queue_free();parent.add_child.call_deferred(field)
 
 
+## A full-screen page (the preparation launcher or the Online Forge) is over the town.
+func _busy() -> bool:
+	return overlay != null or online_forge != null
+
+
 func _process(_delta: float) -> void:
-	if overlay != null:
+	if _busy():
 		return
 	var me := Vector2(hunter.global_position.x, hunter.global_position.z)
 	var near := Layout.npc_near(me)
@@ -279,7 +292,7 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if overlay == null and event is InputEventKey and event.pressed and not event.echo \
+	if not _busy() and event is InputEventKey and event.pressed and not event.echo \
 			and (event.keycode == KEY_E or event.keycode == KEY_ENTER):
 		talk()
 		get_viewport().set_input_as_handled()
@@ -287,13 +300,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _on_action(action: StringName) -> void:
 	# (the hunt's ATTACK key also talks in town, so keyboard players need nothing new)
-	if action == &"attack" and overlay == null:
+	if action == &"attack" and not _busy():
 		talk()
 
 
 ## Talk to the NPC in range: they answer, and their page of the preparation screen opens.
 func talk() -> void:
-	if overlay != null or _near.is_empty():
+	if _busy() or _near.is_empty():
 		return
 	var npc: Node = npcs.get(_near.id)
 	if npc != null:
@@ -307,15 +320,9 @@ func open_overlay(page: String, focus_upgrades: bool = false) -> void:
 	if overlay != null:
 		overlay.select_home_page(page)
 		return
-	Controls.release_all()
-	touch.set_process_input(false)
-	touch.hide()
-	talk_button.hide()
-	_menu_button.hide()
-	_field_button.hide()
-	_party_button.hide()
-	_dungeon_button.hide()
-	hunter.set_physics_process(false)
+	if online_forge != null:
+		return
+	_town_input(false)
 	var launcher: Control = load("res://client/launcher.tscn").instantiate()
 	launcher.profile_path = profile_path
 	launcher.weapon_id = weapon_id
@@ -346,17 +353,41 @@ func close_overlay() -> void:
 	_load_profile()
 	if changed_kit:
 		_respawn_hunter()
-	Controls.release_all()
-	touch.set_process_input(true)
-	touch.show()
-	_menu_button.show()
-	_field_button.show()
-	_party_button.show()
-	_dungeon_button.show()
-	_refresh_dungeon_button()
-	hunter.set_physics_process(true)
+	_town_input(true)
 	_near = {}
 	_refresh_alerts()
+
+
+## Pauses (false) or resumes (true) the town under a full-screen page: touch, the hunter and every town button.
+func _town_input(on: bool) -> void:
+	Controls.release_all()
+	touch.set_process_input(on)
+	touch.visible = on
+	hunter.set_physics_process(on)
+	for button in [_menu_button,_field_button,_party_button,_dungeon_button,_ridge_button,_online_button]: button.visible = on
+	if on: _refresh_dungeon_button()
+	else: talk_button.hide()
+
+
+## Opens the Online Forge over the town. It shows and spends the online hunter's trusted rewards (a separate character
+## from this solo save), so closing it changes nothing here.
+func open_online_forge() -> Node:
+	if online_forge != null: return online_forge
+	if overlay != null: return null
+	_town_input(false)
+	online_forge = preload("res://client/party/online_forge.gd").new()
+	online_forge.weapon_id = weapon_id
+	online_forge.closed.connect(close_online_forge)
+	_overlay_layer.add_child(online_forge)
+	return online_forge
+
+
+func close_online_forge() -> void:
+	if online_forge == null: return
+	if not online_forge.is_queued_for_deletion(): online_forge.queue_free()
+	online_forge = null
+	_town_input(true)
+	_near = {}
 
 
 ## "!" over the Smith when an upgrade is affordable, and over the Elder when a daily quest can be claimed.

@@ -28,7 +28,7 @@ func _ready() -> void:
 	var column := VBoxContainer.new();column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_theme_constant_override("separation", 10);scroll.add_child(column)
 	_label(column, "ONLINE HUNTER", 30)
-	_label(column, "Spend your online rewards between hunts. Paste a fresh preparation invitation.", 17)
+	_label(column, "Your online hunter is a separate character from your solo adventure. Spend its online rewards between hunts: paste a fresh preparation invitation.", 17)
 	var row := HBoxContainer.new();row.add_theme_constant_override("separation", 12);column.add_child(row)
 	invite_input = LineEdit.new();invite_input.name = "PrepareInviteInput";invite_input.secret = true;invite_input.max_length = 2048
 	invite_input.placeholder_text = "Preparation invitation";invite_input.custom_minimum_size.y = 52
