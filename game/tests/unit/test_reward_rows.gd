@@ -17,3 +17,6 @@ func test_order_is_independent_of_dictionary_insertion() -> void:
 func test_empty_and_invalid_rewards() -> void:
  check_eq(Rows.reward_rows({}),[],"no phantom loot")
  check_eq(Rows.reward_rows({"wrong":"5","nothing":null,"fraction":1.0}),[],"malformed entries do not invent amounts")
+func test_a_monster_card_leads_the_rewards() -> void:
+ var rows := Rows.reward_rows({"gloomling_common":3,"gloomling_rare":1,"gloomling_card":1,"rot":1})
+ check_eq(rows.map(func(row):return row.kind),["card","essence","rare","common"],"a card is listed first, before an essence")

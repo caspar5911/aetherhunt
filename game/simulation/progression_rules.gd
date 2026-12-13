@@ -93,7 +93,7 @@ static func valid(p: Variant) -> bool:
 	for id in p.hunts:
 		if not id is String or id.is_empty(): return false
 		var h: Variant = p.hunts[id]
-		if not h is Dictionary or not Protocol.keys_exact(h,["monster","species","weapon","tier","trial","parts","nodes","result","carved"]) or h.species not in Content.SPECIES or Registry.weapon(h.weapon).is_empty() or not h.tier is String or Registry.monster(h.species,h.tier).is_empty() or not h.parts is Dictionary or not h.nodes is Dictionary or not h.carved is bool or h.result not in ["","won","failed"]: return false
+		if not h is Dictionary or not Protocol.keys_exact(h,["monster","species","weapon","tier","trial","salt","parts","nodes","result","carved"]) or not h.salt is String or h.salt.length() > 64 or h.species not in Content.SPECIES or Registry.weapon(h.weapon).is_empty() or not h.tier is String or Registry.monster(h.species,h.tier).is_empty() or not h.parts is Dictionary or not h.nodes is Dictionary or not h.carved is bool or h.result not in ["","won","failed"]: return false
 		if not h.monster is String or h.monster.is_empty(): return false
 		for part in h.parts:
 			if not h.parts[part] is bool or not Registry.monster(h.species).parts.any(func(definition): return String(definition.id) == part): return false
@@ -143,6 +143,8 @@ static func migrate(raw: Variant) -> Dictionary:
 			p.hunts[id]["tier"] = ""
 		if not (p.hunts[id] as Dictionary).has("trial"):
 			p.hunts[id]["trial"] = ""
+		if not (p.hunts[id] as Dictionary).has("salt"):
+			p.hunts[id]["salt"] = ""
 	if not valid(p): return fail("migration_error" if raw.schema < SCHEMA else "corrupt_save")
 	return {"ok":true,"profile":p}
 
@@ -161,7 +163,8 @@ static func apply(profile: Dictionary, op: String, type: String, payload: Dictio
 	p.ledger[op] = {"binding":binding,"receipt":receipt}
 	return {"ok":true,"profile":p,"receipt":receipt,"retry":false}
 
-## 0-99 from an operation id. SHA-256, not String.hash(): that gives near-consecutive values for consecutive
+## 0-99 from an operation id and its visit's salt. The salt is random per visit and never leaves the saving side
+## (hunt records are not in the profile view), so knowing a hunt's name does not reveal which defeats drop. SHA-256, not String.hash(): that gives near-consecutive values for consecutive
 ## respawns ("...kill:1:1".."...kill:1:9"), so a spawn would drop cards in streaks.
 static func card_roll(op: String) -> int:
 	return op.sha256_text().left(8).hex_to_int() % 100
@@ -171,7 +174,7 @@ static func _grant(p: Dictionary, reward: Dictionary, id: String, count: int) ->
 	reward[id] = int(reward.get(id,0)) + count
 
 static func _mutate(p: Dictionary, op: String, type: String, d: Dictionary, reward: Dictionary) -> Dictionary:
-	var fields: Array = {"begin":["hunt","monster","species","weapon","tier","trial"],"part":["hunt","monster","part"],"gather":["hunt","node"],
+	var fields: Array = {"begin":["hunt","monster","species","weapon","tier","trial","salt"],"part":["hunt","monster","part"],"gather":["hunt","node"],
 		"finish":["hunt","result","ticks","roll","date"],"field_kill":["hunt","spawn","generation","species"],"specialize":["weapon","id"],"claim":["quest","date"],"carve":["hunt","monster"],"craft":["recipe","source"],"equip":["slot","item"],"essence":["id"],"variant":["id","weapon"],"socket":["item","card"]}.get(type,[])
 	if type == "begin" and not d.has("tier"):
 		# (payloads from before the Alpha tier had no tier field: a standard hunt)
@@ -181,6 +184,10 @@ static func _mutate(p: Dictionary, op: String, type: String, d: Dictionary, rewa
 		# (payloads from before the trials had no trial field: no trial)
 		d = d.duplicate()
 		d["trial"] = ""
+	if type == "begin" and not d.has("salt"):
+		# (payloads from before card salts: the card roll uses the operation id alone)
+		d = d.duplicate()
+		d["salt"] = ""
 	if type == "finish" and not d.has("date"):
 		# (payloads from before the quests had no date field: no day is rolled)
 		d = d.duplicate()
@@ -201,8 +208,9 @@ static func _mutate(p: Dictionary, op: String, type: String, d: Dictionary, rewa
 		if Registry.monster(d.species, d.tier).is_empty(): return fail("unknown_tier")
 		if p.wins < int(Registry.TIER_GATES.get(d.tier, 0)): return fail("rank_gate")
 		if not d.trial.is_empty() and not Trials.MODIFIERS.has(d.trial): return fail("unknown_trial")
+		if d.salt.length() > 64: return fail("schema")
 		if d.tier=="field" and (d.species!="bristleback" or d.trial!=""):return fail("invalid_field")
-		p.hunts[d.hunt] = {"monster":d.monster,"species":d.species,"weapon":d.weapon,"tier":d.tier,"trial":d.trial,"parts":{},"nodes":{},"result":"","carved":false}
+		p.hunts[d.hunt] = {"monster":d.monster,"species":d.species,"weapon":d.weapon,"tier":d.tier,"trial":d.trial,"salt":d.salt,"parts":{},"nodes":{},"result":"","carved":false}
 		p.active = d.hunt
 		p.last_rewards = {}
 	elif type=="field_kill":
@@ -217,7 +225,7 @@ static func _mutate(p: Dictionary, op: String, type: String, d: Dictionary, rewa
 		h.nodes[key]=int(d.generation)
 		_grant(p,reward,d.species+"_common",1)
 		var card:=Content.card_for(d.species)
-		if card!="" and card_roll(op)<Content.CARD_PERCENT:_grant(p,reward,card,1)
+		if card!="" and card_roll(op+String(p.hunts[d.hunt].salt))<Content.CARD_PERCENT:_grant(p,reward,card,1)
 		p.adventure.xp=mini(Growth.MAX_XP,int(p.adventure.xp)+20)
 		p.last_rewards=reward.duplicate()
 	elif type in ["part","gather","finish","carve"]:
@@ -279,6 +287,8 @@ static func _mutate(p: Dictionary, op: String, type: String, d: Dictionary, rewa
 					if t.loot.has("commons"): _grant(p,reward,species+"_common",int(t.loot.commons))
 					if t.loot.has("rares"): _grant(p,reward,species+"_rare",int(t.loot.rares))
 					if t.loot.has("parts"): _grant(p,reward,species+"_part",int(t.loot.parts))
+				var card:=Content.card_for(species)
+				if card!="" and card_roll(op+String(h.salt))<Content.BOSS_CARD_PERCENT:_grant(p,reward,card,1)
 				for essence in Content.ESSENCES:
 					if Content.ESSENCES[essence].species == species and essence not in p.essences:
 						p.essences.append(essence)
@@ -366,6 +376,8 @@ static func resolve(p: Dictionary, weapon: String) -> Dictionary:
 	if kit.is_empty(): return {}
 	var bonus := 0.0
 	var card_dodge := 0.0
+	var card_speed := 0.0
+	var card_ultimate := 0.0
 	var recipes := Content.recipes()
 	for id in p.equipped.values():
 		var recipe: Dictionary = recipes[p.items[id].recipe]
@@ -376,6 +388,8 @@ static func resolve(p: Dictionary, weapon: String) -> Dictionary:
 			kit.hunter_hp += int(card.get("hp", 0))
 			bonus += float(card.get("damage", 0.0))
 			card_dodge += float(card.get("dodge", 0.0))
+			card_speed += float(card.get("speed", 0.0))
+			card_ultimate += float(card.get("ultimate", 0.0))
 	for move in kit.chain + [kit.cleave,kit.shield_charge,kit.ultimate]: move.damage *= 1.0+bonus
 	kit["gear"] = preload("res://simulation/gear_identity.gd").from_profile(p,weapon,recipes)
 	kit["essence"] = p.essence
@@ -391,6 +405,8 @@ static func resolve(p: Dictionary, weapon: String) -> Dictionary:
 		kit.ultimate.per_damage = float(kit.ultimate.per_damage) * 1.25
 	if p.essence == "rot":
 		kit.cleave.cooldown = float(kit.cleave.cooldown) * 0.8
+	kit.speed_scale = float(kit.speed_scale) * (1.0 + card_speed)
+	kit.ultimate.per_damage = float(kit.ultimate.per_damage) * (1.0 + card_ultimate)
 	if card_dodge > 0.0:
 		kit.dodge.recharge = maxf(minf(0.6, float(kit.dodge.recharge)), float(kit.dodge.recharge) - card_dodge)
 	# Mastery sidegrade: longer skill commitment for more stagger; no raw stat levels.

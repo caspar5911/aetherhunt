@@ -1,7 +1,7 @@
 extends RefCounted
 
 const ESSENCE_IDS := ["rampage", "mossguard", "bounce", "spite", "kindle", "rot"]
-const KIND_RANK := {"essence": 0, "rare": 1, "part": 2, "common": 3}
+const KIND_RANK := {"card": 0, "essence": 1, "rare": 2, "part": 3, "common": 4}
 
 static func reward_rows(rewards: Dictionary) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
@@ -15,7 +15,9 @@ static func reward_rows(rewards: Dictionary) -> Array[Dictionary]:
 			continue
 		var id := String(key)
 		var kind := "common"
-		if ESSENCE_IDS.has(id):
+		if id.ends_with("_card"):
+			kind = "card" # (a monster card leads the list: it is the rarest drop)
+		elif ESSENCE_IDS.has(id):
 			kind = "essence"
 		elif id.ends_with("_rare"):
 			kind = "rare"

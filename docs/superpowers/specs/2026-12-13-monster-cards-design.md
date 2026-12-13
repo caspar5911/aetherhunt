@@ -70,3 +70,19 @@ Reward toasts already name inventory rewards; the card gets a readable name.
 - The trusted store accepts schema 5 (Python store test).
 - **Existing suites** (the progression loop, field and barrow adventure, trusted runs) stay green. Content-version
   strings change, so the protocol's content version changes and joins stay matched.
+
+## Additions (2026-12-13, after the first push)
+
+- **Visit salt.** Online, the hunt id is the authority's configured scope, so anyone who knew it could compute which
+  defeats drop and farm only those. Each visit's begin now carries a random `salt` (24 hex digits from
+  `HuntProgression.begin_payload`, generated wherever the visit is saved: the client solo, the authority online). The
+  salt lives in the hunt record, which is not part of the profile view, and the roll is `card_roll(op + salt)`.
+  Payloads and records from before salts read as `""` (the unsalted roll).
+- **Boss cards.** A won boss hunt (any tier, the Barrow included) drops its species' card 10% of the time, rolled from
+  the finish operation id and the visit's salt. One card per species from both sources. New cards: Gloomling (boots,
+  +6% move speed), Emberwing (weapon, ultimate charges 20% faster), Moss Golem (body, +36 health).
+- **Online.** The authority saves defeats and wins through the same rules, so cards drop online and socketed effects
+  apply to the authority's kit. `tools/test_party_barrow.py --trusted` seeds a member with a socketed Bogfrog helm
+  (authority max HP = plain + 18) and checks every saved defeat against the salted roll (Python SHA-256, pinned to the
+  GDScript roll by fixed vectors in `test_monster_cards.gd`). Socketing against the trusted profile waits for the
+  online-preparation slice of RPG-04.

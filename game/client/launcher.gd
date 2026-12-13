@@ -631,7 +631,7 @@ func _fill_cards() -> void:
 			var idle := label(card_box,"%s ×%d (%s): equip a %s with an empty socket" % [Content.CARDS[card].name,int(profile.inventory[card]),Content.CARDS[card].text,where],16);_styled(idle,"Muted")
 	if slots.is_empty():
 		var none := label(card_box,"Equip forged gear to socket cards.",16);_styled(none,"Muted")
-	label(card_box,"Rare monster cards drop from field defeats (4%). A socketed card stays with its item through upgrades.",15)
+	label(card_box,"Monster cards: 4% from field defeats, 10% from boss wins. A socketed card stays with its item through upgrades.",15)
 
 
 func _fill_row(row: Dictionary, step: Dictionary, level: int, top: int) -> void:

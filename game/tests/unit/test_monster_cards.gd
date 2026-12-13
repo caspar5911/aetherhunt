@@ -143,4 +143,82 @@ func test_schema_4_profiles_migrate_and_bad_cards_are_refused() -> void:
 	check(not Rules.valid(bad),"a card in a slot it does not fit is invalid")
 	bad.items[p.owner+":h"].card="made_up_card"
 	check(not Rules.valid(bad),"an unknown card is invalid")
-	check_eq(Content.card_for("moss_golem"),"","bosses drop no card")
+	check_eq(Content.card_for("no_such_species"),"","unknown species have no card")
+
+func test_a_visit_salt_hides_the_roll_from_anyone_who_knows_the_hunt_name() -> void:
+	var p:=Rules.fresh("salted")
+	var begun:=Rules.apply(p,"salted:s1:begin","begin",{hunt="s1",monster="s1:monster-1",species="bristleback",weapon="sword_and_shield",tier="field",trial="",salt="9f3a"})
+	check(begun.ok and begun.profile.hunts.s1.salt=="9f3a","the visit records its salt")
+	var op:=kill_op("salted","s1",3,1)
+	var r:=kill(begun.profile,"s1",3)
+	var dropped:=int(r.profile.inventory.get("bogfrog_card",0))>0
+	check_eq(dropped,Rules.card_roll(op+"9f3a")<Content.CARD_PERCENT,"the drop follows the salted roll")
+	check(not Rules.apply(p,"salted:s2:begin","begin",{hunt="s2",monster="s2:monster-1",species="bristleback",weapon="sword_and_shield",tier="field",trial="",salt="x".repeat(65)}).ok,"an oversized salt is refused")
+	var progression:=preload("res://network/hunt_progression.gd")
+	var salts:={}
+	for i in 3:
+		var payload:Dictionary=progression.begin_payload("solo:h%d" % i,"bristleback","sword_and_shield","field","")
+		salts[String(payload.salt)]=true
+		check(String(payload.salt).length()>=16,"each visit gets a long random salt")
+	check_eq(salts.size(),3,"salts differ per visit")
+	var legacy:=Rules.fresh("legacy")
+	legacy=Rules.apply(legacy,"legacy:old:begin","begin",{hunt="old",monster="old:monster-1",species="bristleback",weapon="sword_and_shield",tier="field",trial=""}).profile
+	legacy.hunts.old.erase("salt")
+	var migrated:=Rules.migrate(legacy)
+	check(migrated.ok and migrated.profile.hunts.old.salt=="","a saved visit from before salts reads as unsalted")
+
+func test_the_roll_matches_its_documented_definition() -> void:
+	# (fixed vectors: SHA-256 hex, first 8 digits as an integer, mod 100; tools/test_party_barrow.py checks saved
+	# online drops with the same definition, so the two must agree)
+	check_eq(Rules.card_roll("a:b:kill:3:1"),41,"vector 1")
+	check_eq(Rules.card_roll("barrow-0:party-barrow-trusted-1:kill:7:100ff"),88,"vector 2")
+	check_eq(Rules.card_roll("x"),86,"vector 3")
+
+func boss_win(p:Dictionary,hunt:String,species:String,salt:String,tier:String="") -> Dictionary:
+	var b:=Rules.apply(p,"%s:%s:begin" % [p.owner,hunt],"begin",{hunt=hunt,monster=hunt+":monster-1",species=species,weapon="sword_and_shield",tier=tier,trial="",salt=salt})
+	if not b.ok:return b
+	return Rules.apply(b.profile,"%s:%s:finish" % [p.owner,hunt],"finish",{hunt=hunt,result="won",ticks=900,roll=5,date=""})
+
+## A salt whose boss win drops (or not) for this owner and hunt.
+func boss_salt(owner:String,hunt:String,drop:bool) -> String:
+	for i in 5000:
+		var salt:="s%d" % i
+		if (Rules.card_roll("%s:%s:finish" % [owner,hunt]+salt)<Content.BOSS_CARD_PERCENT)==drop:return salt
+	return ""
+
+func test_boss_wins_can_drop_the_boss_card() -> void:
+	for species in ["gloomling","emberwing","moss_golem","bristleback"]:
+		var card:=Content.card_for(species)
+		check(card!="","%s has a card" % species)
+		var p:=Rules.fresh("boss-"+species);p.wins=10;p.rank=2
+		var won:=boss_win(p,"b1",species,boss_salt(p.owner,"b1",true))
+		check(won.ok and int(won.profile.inventory.get(card,0))==1 and int(won.receipt.rewards.get(card,0))==1,"a lucky %s win drops its card" % species)
+		var plain:=boss_win(p,"b1",species,boss_salt(p.owner,"b1",false))
+		check(plain.ok and not plain.profile.inventory.has(card),"an unlucky %s win drops none" % species)
+	var p:=Rules.fresh("loser");p.wins=10;p.rank=2
+	var b:=Rules.apply(p,"loser:l:begin","begin",{hunt="l",monster="l:monster-1",species="gloomling",weapon="sword_and_shield",tier="",trial="",salt=boss_salt("loser","l",true)})
+	var lost:=Rules.apply(b.profile,"loser:l:finish","finish",{hunt="l",result="failed",ticks=900,roll=5,date=""})
+	check(lost.ok and not lost.profile.inventory.has("gloomling_card"),"a failed hunt drops no card")
+	var rate:=0
+	for i in 2000:rate+=int(Rules.card_roll("o:h%d:finish" % i)<Content.BOSS_CARD_PERCENT)
+	check(rate>140 and rate<260,"about 10%% of boss wins drop a card (%d of 2000)" % rate)
+
+func test_boss_cards_fit_and_work() -> void:
+	var p:=stocked("bosscards")
+	for species in ["gloomling","emberwing","moss_golem"]:
+		p.inventory[species+"_common"]=20;p.inventory[species+"_part"]=10;p.inventory[species+"_rare"]=5
+	p.wins=10;p.rank=2
+	p=craft(p,"boots","gloomling_boots");p=craft(p,"body","moss_golem_body");p=craft(p,"w","bristleback_sword_and_shield")
+	for e in [["weapon","w"],["boots","boots"],["body","body"]]:
+		p=Rules.apply(p,"eq-"+e[0],"equip",{slot=e[0],item=p.owner+":"+e[1]}).profile
+	var before:=Rules.resolve(p,"sword_and_shield")
+	p.inventory["gloomling_card"]=1;p.inventory["emberwing_card"]=1;p.inventory["moss_golem_card"]=1
+	check_eq(socket(p,"x",p.owner+":w","gloomling_card").reason,"card_slot","the gloomling card is for boots")
+	p=socket(p,"s1",p.owner+":boots","gloomling_card").profile
+	p=socket(p,"s2",p.owner+":w","emberwing_card").profile
+	p=socket(p,"s3",p.owner+":body","moss_golem_card").profile
+	check(Rules.valid(p),"all three socketed")
+	var after:=Rules.resolve(p,"sword_and_shield")
+	check(absf(float(after.speed_scale)-float(before.speed_scale)*1.06)<0.001,"gloomling card: +6% move speed")
+	check(absf(float(after.ultimate.per_damage)-float(before.ultimate.per_damage)*1.2)<0.0001,"emberwing card: ultimate charges 20% faster")
+	check_eq(int(after.hunter_hp)-int(before.hunter_hp),36,"moss golem card: +36 health")

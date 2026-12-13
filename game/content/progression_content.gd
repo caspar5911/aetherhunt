@@ -8,9 +8,16 @@ const CARDS := {
 	"bristleback_card":{"species":"bristleback","name":"Bristleback Card","slots":["weapon"],"damage":0.08,"text":"+8% damage"},
 	"bogfrog_card":{"species":"bogfrog","name":"Bogfrog Card","slots":["helm","body","boots"],"hp":18,"text":"+18 max health"},
 	"sporeling_card":{"species":"sporeling","name":"Sporeling Card","slots":["helm","body","boots"],"dodge":0.15,"text":"Dodge recharges 0.15 s faster"},
+	# (boss cards: only from a won boss hunt)
+	"gloomling_card":{"species":"gloomling","name":"Gloomling Card","slots":["boots"],"speed":0.06,"text":"+6% move speed"},
+	"emberwing_card":{"species":"emberwing","name":"Emberwing Card","slots":["weapon"],"ultimate":0.2,"text":"Ultimate charges 20% faster"},
+	"moss_golem_card":{"species":"moss_golem","name":"Moss Golem Card","slots":["body"],"hp":36,"text":"+36 max health"},
 }
 ## Percent of ordinary defeats that drop their species' card (rolled from the operation id, see progression_rules).
 const CARD_PERCENT := 4
+## Percent of won boss hunts (any tier, the Barrow included) that drop the boss species' card. One card per species:
+## a Bristleback card comes from field defeats and from Bristleback boss wins alike.
+const BOSS_CARD_PERCENT := 10
 
 ## The card an ordinary defeat of this species can drop ("" when none).
 static func card_for(species: String) -> String:

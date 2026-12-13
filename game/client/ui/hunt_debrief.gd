@@ -6,7 +6,7 @@ signal next_requested
 const ThemeKit := preload("res://client/ui/theme_kit.gd")
 const Rows := preload("res://client/ui/reward_rows.gd")
 const Names := preload("res://client/ui/upgrade_plan.gd")
-const COLOURS := {"essence":Color("c6a1f2"),"rare":Color("8bbdf5"),"part":Color("e9bb7c"),"common":Color("8fd1bc")}
+const COLOURS := {"card":Color("f2d16b"),"essence":Color("c6a1f2"),"rare":Color("8bbdf5"),"part":Color("e9bb7c"),"common":Color("8fd1bc")}
 var replay_button: Button
 var upgrades_button: Button
 var next_button: Button # (roaming forest: go after the nearest roaming monster)

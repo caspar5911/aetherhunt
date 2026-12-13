@@ -2,6 +2,7 @@
 """Real-process party barrow: a verified DTLS authority on Thornveil Barrow and two native party clients that walk
 and fight through the real screen. Proves the barrow world reaches the clients, the Warden wakes only after the
 nine chambers' monsters fall, and the party wins. Creature health is cut by the test authority for run time."""
+import hashlib
 import argparse
 import json
 import os
@@ -18,14 +19,23 @@ from store import Store
 import slow_store_relay
 
 seeded={}
+carded_hp={}
+
+def card_dropped(op,salt):
+    """The rules' card roll (Rules.card_roll): SHA-256 of the operation id and the visit's salt, first 32 bits, mod 100."""
+    return int(hashlib.sha256((op+salt).encode()).hexdigest()[:8],16)%100<4
+
 def seed_owners(exe,db,owners,scope,level=3):
     """Level-3 profiles committed into a temporary trusted store, and one invitation (ticket) each."""
     store=Store(db)
     try:
-        for owner in owners:
-            out=subprocess.run([exe,"--headless","--path",str(ROOT/"game"),"-s","res://tests/seed_profile.gd","--",owner,str(level)],
+        for index,owner in enumerate(owners):
+            # (the first owner wears a Bogfrog helm holding a Bogfrog card: the authority must apply it)
+            out=subprocess.run([exe,"--headless","--path",str(ROOT/"game"),"-s","res://tests/seed_profile.gd","--",owner,str(level),*(["carded"] if index==0 else [])],
                 capture_output=True,text=True,timeout=60)
             profile=json.loads(next(l[8:] for l in out.stdout.splitlines() if l.startswith("PROFILE ")))
+            kit=next((l.split()[1:] for l in out.stdout.splitlines() if l.startswith("KIT_HP ")),None)
+            if kit:carded_hp[owner]=(int(kit[0]),int(kit[1]))
             store.commit(owner,f"seed:{owner}","seed",{},0,profile,{})
             seeded[owner]=profile["adventure"]["xp"]
         return [store.issue_ticket(owner,scope,lifetime=120) for owner in owners]
@@ -86,7 +96,24 @@ def barrow_run(exe,directory,size=2,trusted=False):
                 assert visit.get("tier")=="dungeon",visit
                 assert int(p["inventory"].get("moss_golem_rare",0))>=1,"the Warden's guaranteed rare is saved"
                 assert p["adventure"]["xp"]>=seeded[owner]+40,f"barrow experience is saved: {seeded[owner]} -> {p['adventure']['xp']}"
-            summary.update(trusted=True,saved_wins=[p["wins"] for p in profiles],saved_xp=[p["adventure"]["xp"] for p in profiles])
+            # Cards online: every saved defeat follows the salted roll (the authority generated the salt), and the
+            # socketed card raised the first member's health at the authority.
+            cards=0
+            for p in profiles:
+                salt=p["hunts"][scope]["salt"]
+                assert len(salt)>=16,"the authority salts the visit"
+                for op,entry in p["ledger"].items():
+                    if entry["receipt"]["type"]!="field_kill":continue
+                    species=json.loads(entry["binding"])["payload"]["species"]
+                    got=int(entry["receipt"]["rewards"].get(species+"_card",0))
+                    assert got==int(card_dropped(op,salt)),f"{op}: card {got} disagrees with the salted roll"
+                    cards+=got
+            with_card,without=carded_hp[owners[0]]
+            assert with_card==without+18,carded_hp
+            seen=[h["max_hp"] for c in clients[:1] for m in c.messages() if m.get("type")=="snapshot" for h in m["state"]["hunters"] if h["weapon_id"]=="sword_and_shield"]
+            assert seen and all(int(v)==with_card for v in seen),f"the authority applies the socketed card: {set(seen)} vs {with_card}"
+            summary.update(trusted=True,saved_wins=[p["wins"] for p in profiles],saved_xp=[p["adventure"]["xp"] for p in profiles],
+                carded_max_hp=with_card,card_drops=cards)
         return summary
     finally:
         for p in peers:p.stop()

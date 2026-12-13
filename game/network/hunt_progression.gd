@@ -59,6 +59,10 @@ static func scope_fits(owner: String, hunt_id: String) -> bool:
 		and (hunt_id + ":monster-1").length() <= OP_LIMIT
 
 
+## A new visit's begin payload, with a fresh random card salt (see Rules.card_roll).
+static func begin_payload(id: String, species: String, weapon: String, tier: String, trial: String) -> Dictionary:
+	return {"hunt":id,"monster":id+":monster-1","species":species,"weapon":weapon,"tier":tier,"trial":trial,"salt":Crypto.new().generate_random_bytes(12).hex_encode()}
+
 func begin(id: String, species: String, weapon: String, is_training: bool = false, tier: String = "", trial: String = "") -> bool:
 	if not is_training and not scope_fits(String(profile.owner), id):
 		error = "invalid_scope"
@@ -67,7 +71,7 @@ func begin(id: String, species: String, weapon: String, is_training: bool = fals
 	monster = id+":monster-1"
 	training = is_training
 	terminal = {}
-	enqueue("begin","begin",{"hunt":hunt,"monster":monster,"species":species,"weapon":weapon,"tier":tier,"trial":trial})
+	enqueue("begin","begin",begin_payload(hunt,species,weapon,tier,trial))
 	return error.is_empty()
 
 func observe(e: Dictionary, tick: int) -> void:
