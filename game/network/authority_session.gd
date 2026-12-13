@@ -136,7 +136,8 @@ func join(profile_id: String, weapon_id: String = "") -> Dictionary:
 	sim.scale_party(sim.hunters.size())
 	members[id] = {"profile":profile_id, "seq":0,"input":NEUTRAL,"received":-100,"actions":[],
 		"budget":INPUT_BURST,"dodge":Vector2.ZERO,"dodge_until":0,"knockback":Vector2.ZERO,"ground_pos":h.pos,
-		"connected":true,"ready":false,"reserved_until":-1}
+		"connected":true,"ready":false,"reserved_until":-1,
+		"denied":{"n":0,"action":"","reason":""}} # (refused presses, counted, so the member's client can show them)
 	if progression != null: members[id].progression = progression
 	return {"ok":true,"actor_id":id,"next_seq":1,"resumed":false}
 
@@ -297,6 +298,8 @@ func step() -> Array:
 		var m: Dictionary = members[e.hunter]
 		var h = sim.hunters[e.hunter]
 		match e.type:
+			&"refused":
+				m.denied.n=int(m.denied.n)+1;m.denied.action=String(e.action);m.denied.reason=String(e.reason)
 			&"dodged_start":
 				var dir: Vector2 = dodge_edges[e.hunter].pop_front()
 				if h.kit.has("blink_distance"):
@@ -339,7 +342,7 @@ func snapshot() -> Dictionary:
 	for id in members:
 		var h = sim.hunters[id]
 		hunters.append({"id":id,"pos":Protocol.pair(h.pos),"facing":Protocol.pair(h.facing),"hp":h.hp,
-			"max_hp":h.max_hp,"weapon_id":String(h.kit.id),"gear":h.kit.get("gear",preload("res://simulation/gear_identity.gd").empty()).duplicate(true),"state":String(h.state),"guard":h.guarding,"aether":h.aether,"ack":members[id].seq,
+			"max_hp":h.max_hp,"weapon_id":String(h.kit.id),"gear":h.kit.get("gear",preload("res://simulation/gear_identity.gd").empty()).duplicate(true),"state":String(h.state),"guard":h.guarding,"aether":h.aether,"ack":members[id].seq,"denied":members[id].denied.duplicate(),
 			"revive_since":sim.revivers.get(id,{}).get("since",-1),"downed_until":h.downed_until,
 			"dodges":h.dodges.charges,"shield":h.shield_hp,"cleave_cd":h.cleave_cd.remaining,
 			"charge_cd":h.charge_cd.remaining,"move":String(h.move.get("name","")),

@@ -70,8 +70,10 @@ def barrow_run(exe,directory,size=2,trusted=False):
             snaps=[m["state"] for c in clients for m in c.messages() if m.get("type")=="snapshot"]
             return all(any(s.get("world_id")=="thornveil_barrow" for s in [m["state"] for m in c.messages() if m.get("type")=="snapshot"]) for c in clients) and snaps
         wait_for(client_saw,"barrow snapshots at every client")
+        denied=[next((l.split()[1] for l in c.lines() if l.startswith("DENIED_SHOWN ")),None) for c in clients]
+        assert all(denied),f"every client shows the authority's camp refusal on its touch button: {denied}"
         for c in clients:c.lines()
-        summary=dict(clients=size,transport="dtls",world="thornveil_barrow",ordinary_kills=len(kills),warden_awake_tick=awake[0]["tick"],result=result["result"],result_tick=result["tick"])
+        summary=dict(clients=size,transport="dtls",world="thornveil_barrow",refusal_shown=denied,ordinary_kills=len(kills),warden_awake_tick=awake[0]["tick"],result=result["result"],result_tick=result["tick"])
         if trusted:
             def settled():
                 store=Store(directory/"barrow.db")

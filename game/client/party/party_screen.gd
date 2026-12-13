@@ -184,7 +184,7 @@ func _received(message:Dictionary)->void:
 			for node in enemy_views.values():node.queue_free()
 			hunter_views.clear();enemy_views.clear()
 			party_state=State.new();controller.sim=party_state;controller.world=party_state.world;controller.hunter=null;controller.reset_connection()
-			_warden_announced=false;_won_announced=false
+			_warden_announced=false;_won_announced=false;_denied_seen=-1
 			_have_state=false
 			if hud!=null:hud.sim=null
 			status.text="Connected. Ready when you are."
@@ -194,11 +194,20 @@ func _received(message:Dictionary)->void:
 
 var _forest_world:=&""
 var _warden_announced:=false
+var _denied_seen:=-1 # (the authority's count of this member's refused presses, as last shown)
 var _won_announced:=false
+
+## A press the authority refused (camp, cooldown, busy, no dodge charges) shakes its button red, as in solo play.
+## The first snapshot only sets the baseline, so an old refusal is not replayed after joining.
+func _show_refusals(state:Dictionary,actor:int)->void:
+	var shown:Array=preload("res://client/party/refusal_feedback.gd").newly_denied(state,actor,_denied_seen)
+	_denied_seen=int(shown[1])
+	if shown[0]!="" and touch!=null:touch.deny(StringName(shown[0]))
 
 func present_snapshot(state:Dictionary,actor:int,progress:Dictionary={})->bool:
 	if not party_state.apply_snapshot(state,actor,progress):return false
 	_age=0;_base_tick=party_state.tick;_have_state=true
+	_show_refusals(state,actor)
 	controller.world=party_state.world
 	if _forest!=null and _forest_world!=party_state.world_id:
 		# (a different world: rebuild the scenery and creature views for it)

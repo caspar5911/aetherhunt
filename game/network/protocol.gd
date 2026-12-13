@@ -1,6 +1,6 @@
 extends RefCounted
 
-const VERSION := "7"
+const VERSION := "8" # (8: hunters carry their refused presses)
 const CONTENT_VERSION := "combat-2+"+preload("res://content/progression_content.gd").VERSION+"+gear-1"
 const MAX_BYTES := 1024
 const ACTIONS := ["","attack","skill_1","skill_2","dodge","ultimate"]
@@ -97,7 +97,10 @@ static func valid_snapshot(s: Variant) -> bool:
 		return false
 	var seen := {}
 	for h in s.hunters:
-		if not h is Dictionary or not keys_exact(h,["id","pos","facing","hp","max_hp","weapon_id","gear","state","guard","aether","ack","revive_since","downed_until","dodges","shield","cleave_cd","charge_cd","move","motion"]):
+		if not h is Dictionary or not keys_exact(h,["id","pos","facing","hp","max_hp","weapon_id","gear","state","guard","aether","ack","denied","revive_since","downed_until","dodges","shield","cleave_cd","charge_cd","move","motion"]):
+			return false
+		if not h.denied is Dictionary or not keys_exact(h.denied,["n","action","reason"]) or not integer(h.denied.n) \
+				or not text_id(h.denied.action) or not text_id(h.denied.reason):
 			return false
 		if not integer(h.id,1) or seen.has(h.id) or not point(h.pos) or not unit(h.facing) or not h.guard is bool:
 			return false

@@ -1,12 +1,21 @@
 extends "res://tests/party_scene_peer.gd"
 ## A native party peer that walks to the nearest live creature through the real touch stick, then attacks.
+## Reports DENIED_SHOWN when an authority refusal first shakes a touch button (protocol 8).
 var _last_pos:=Vector2.INF
 var _stuck_since:=-1
 var _sidestep_until:=-1
 var _side:=1.0
 
+var _denial_reported:=false
+var _camp_tap_done:=false
+
 func _process(delta:float)->bool:
+	# (a skill tapped in the safe camp is refused by the authority; its refusal must shake the real button here)
+	if not _denial_reported and screen!=null and screen.touch!=null and not screen.touch._denied.is_empty():
+		_denial_reported=true;print("DENIED_SHOWN ",String(screen.touch._denied.keys()[0]))
 	var controls:=root.get_node("Controls")
+	if not _camp_tap_done and screen!=null and screen.input_allowed():
+		_camp_tap_done=true;controls.cast(&"skill_1",Vector2.ZERO) # (a real tap in the safe camp: refused)
 	controls.touch_move=Vector2.ZERO
 	var state:RefCounted=screen.party_state if screen!=null else null
 	if state!=null and screen.input_allowed() and state.hunters.has(state.local_actor):
