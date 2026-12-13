@@ -63,8 +63,10 @@ python3 tools/test_party_worker.py --godot "$GODOT"
 echo "== actual native party, trusted rewards and blackhole lifecycle over verified DTLS"
 python3 tools/test_party_enet.py --godot "$GODOT"
 GODOT_BIN="$GODOT" python3 tools/test_party_transport.py --dtls --local-smoke --duration-ms 6000
-echo "== party Thornveil Barrow through the verified DTLS authority"
-(cd tools && python3 test_party_barrow.py --godot "$GODOT")
+echo "== trusted party saves with a slow store (30% of replies 150 ms late; RPG-10)"
+AETHERHUNT_TEST_SLOW_STORE=0.3:150 python3 tools/test_party_session.py --godot "$GODOT"
+echo "== party Thornveil Barrow through the verified DTLS authority, rewards saved in the real trusted store"
+(cd tools && python3 test_party_barrow.py --godot "$GODOT" --trusted)
 
 if [[ "${1:-}" == "--export" ]]; then
   mkdir -p build/web build/android build/logs
