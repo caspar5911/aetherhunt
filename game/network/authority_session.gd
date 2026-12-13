@@ -117,6 +117,8 @@ func join(profile_id: String, weapon_id: String = "") -> Dictionary:
 			if loaded.profile.hunts.has(hunt_id): return Protocol.reject("hunt_already_recorded")
 			if barrow():
 				if preload("res://content/adventure_growth.gd").level(int(loaded.profile.adventure.xp)) < Dungeon.MIN_LEVEL: return Protocol.reject("level_gate")
+			elif mode=="field" and preload("res://content/adventure_growth.gd").level(int(loaded.profile.adventure.xp)) < preload("res://content/field_content.gd").min_level(world_id):
+				return Protocol.reject("level_gate") # (Ember Ridge: refused before a slot is taken, like the barrow)
 			elif String(sim.monster.data.id) == "moss_golem" and loaded.profile.wins < 1: return Protocol.reject("rank_gate")
 			progression = preload("res://network/hunt_progression.gd").new(progression_store,loaded.profile)
 			var begin_species:String = Dungeon.BOSS_SPECIES if barrow() else ("bristleback" if mode=="field" else String(sim.monster.data.id))

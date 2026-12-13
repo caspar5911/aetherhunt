@@ -222,3 +222,16 @@ func test_boss_cards_fit_and_work() -> void:
 	check(absf(float(after.speed_scale)-float(before.speed_scale)*1.06)<0.001,"gloomling card: +6% move speed")
 	check(absf(float(after.ultimate.per_damage)-float(before.ultimate.per_damage)*1.2)<0.0001,"emberwing card: ultimate charges 20% faster")
 	check_eq(int(after.hunter_hp)-int(before.hunter_hp),36,"moss golem card: +36 health")
+
+func test_a_begin_retry_must_resend_its_payload() -> void:
+	# (salts are random per call: every retry path resends the queued payload; a second begin_payload is a new
+	# operation body, so the same op id refuses it instead of silently re-rolling the visit's cards)
+	var Hunt:=preload("res://network/hunt_progression.gd")
+	var p:=Rules.fresh("retry")
+	var payload:Dictionary=Hunt.begin_payload("retry:v","bristleback","sword_and_shield","field","")
+	var first:=Rules.apply(p,"retry:v:begin","begin",payload)
+	check(first.ok,"begin saved")
+	var again:=Rules.apply(first.profile,"retry:v:begin","begin",payload)
+	check(again.ok and again.retry,"the same payload is an exact retry")
+	var fresh_salt:=Rules.apply(first.profile,"retry:v:begin","begin",Hunt.begin_payload("retry:v","bristleback","sword_and_shield","field",""))
+	check(not fresh_salt.ok and fresh_salt.reason=="operation_conflict","a new salt for the same begin is refused")

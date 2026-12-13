@@ -108,6 +108,10 @@ func run() -> void:
   var saved: Dictionary=rich.store.load_profile().profile
   check(saved==rich.profile,"the socketed card is saved")
   check(rich.card_box.find_child("Socket_weapon_bristleback_card",true,false)==null,"a full socket offers no more cards")
+  var tile:Node=rich.album_grid.get_node_or_null("Album_bristleback_card")
+  check(tile!=null and tile.find_children("*","Label",true,false).any(func(l):return l.text=="Bristleback Card"),"the album shows the socketed card as found")
+  var unknown:Node=rich.album_grid.get_node_or_null("Album_moss_golem_card")
+  check(unknown!=null and unknown.find_children("*","Label",true,false).any(func(l):return l.text=="???"),"an unfound card stays hidden in the album")
  rich.profile.active="ui-existing-hunt";rich.refresh();var prior: Dictionary=rich.profile.duplicate(true)
  rich.hunt_button.pressed.emit();check(rich.profile==prior and rich.abandon_button.visible and rich.status.text.contains("unfinished"),"unfinished hunt refuses a second session without changing profile")
  rich.free();await frames()

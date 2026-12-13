@@ -34,5 +34,12 @@ func run() -> void:
 	DirAccess.make_dir_recursive_absolute(out.get_base_dir())
 	root.get_texture().get_image().save_png(out)
 	print("Saved ", out)
+	if scroll != null: (scroll as ScrollContainer).ensure_control_visible(menu.album_grid)
+	for i in 3:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	out = ProjectSettings.globalize_path("res://../build/verification/forge-album.png")
+	root.get_texture().get_image().save_png(out)
+	print("Saved ", out)
 	DirAccess.remove_absolute(path)
 	quit(0)

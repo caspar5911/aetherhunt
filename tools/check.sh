@@ -67,6 +67,8 @@ echo "== trusted party saves with a slow store (30% of replies 150 ms late; RPG-
 AETHERHUNT_TEST_SLOW_STORE=0.3:150 python3 tools/test_party_session.py --godot "$GODOT"
 echo "== party Thornveil Barrow through the verified DTLS authority, rewards saved in the real trusted store"
 (cd tools && python3 test_party_barrow.py --godot "$GODOT" --trusted)
+echo "== Ember Ridge through the authority: level gate at join, trusted 30 XP defeats"
+(cd tools && python3 test_party_barrow.py --godot "$GODOT" --ridge)
 
 if [[ "${1:-}" == "--export" ]]; then
   mkdir -p build/web build/android build/logs

@@ -25,5 +25,13 @@ func run()->void:
 	field.hunter.global_position=Vector3(0,0.2,20)
 	await frames(60)
 	await shot("slope")
+	# (a crowd: three monsters side by side near the hunter, so their plates would overlap)
+	var sim:RefCounted=field.controller.sim
+	for foe in sim.creatures.values():foe.paused=true
+	var spots:={11:Vector2(-1.5,12),12:Vector2(0.5,12.6),13:Vector2(2.2,12.2)}
+	for id in spots:sim.creatures[id].pos=spots[id]
+	field.hunter.global_position=Vector3(0,0.2,19)
+	await frames(40)
+	await shot("crowd")
 	DirAccess.remove_absolute(save)
 	quit(0)

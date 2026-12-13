@@ -61,13 +61,45 @@ func _add_enemy(id:int)->void:
 	_add_nameplate(view)
 	enemy_views[id]=view
 
+const PLATE_RANGE:=14.0
+const PLATE_HEIGHT:=3.6
+const PlateLayout:=preload("res://client/field/nameplate_layout.gd")
+
+## Lifts overlapping nameplates apart on screen (the target keeps its place, nearer monsters come next).
+func _stack_nameplates()->void:
+	var cam:=get_viewport().get_camera_3d()
+	if cam==null:return
+	var plates:=[]
+	var labels:={}
+	for id in enemy_views:
+		var view:Node3D=enemy_views[id]
+		if not is_instance_valid(view):continue
+		var label:Label3D=view.get_node_or_null("Nameplate")
+		if label==null:continue
+		label.position.y=PLATE_HEIGHT
+		var base:=view.global_position+Vector3(0,PLATE_HEIGHT,0)
+		if not label.visible or cam.is_position_behind(base):continue
+		var at:=cam.unproject_position(base)
+		var width:=label.text.length()*9.6+12.0 # (screen pixels: measured from the 22 px plate in a 720 p capture)
+		labels[id]=label
+		plates.append({id=id,rect=Rect2(at-Vector2(width*.5,12.0),Vector2(width,24.0)),
+			priority=-1.0 if view==monster_view else view.global_position.distance_to(hunter.global_position)})
+	var lifts:=PlateLayout.stack(plates)
+	for id in labels:
+		var lift:float=lifts.get(id,0.0)
+		if lift<=0.0:continue
+		# (screen pixels to metres at the plate: how far one metre up moves it on screen)
+		var base:Vector3=enemy_views[id].global_position+Vector3(0,PLATE_HEIGHT,0)
+		var per_metre:=cam.unproject_position(base).distance_to(cam.unproject_position(base+cam.global_transform.basis.y))
+		if per_metre>0.5:labels[id].position.y=PLATE_HEIGHT+lift/per_metre
+
 func _add_nameplate(view:Node3D)->void:
 	var label:=Label3D.new()
 	label.name="Nameplate"
 	label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test=true;label.fixed_size=true;label.pixel_size=.0011
 	label.font_size=22;label.outline_size=8
-	label.position.y=3.6
+	label.position.y=PLATE_HEIGHT
 	view.add_child(label)
 
 func _sync_target()->void:
@@ -119,9 +151,11 @@ func _process(delta:float)->void:
 	for view in enemy_views.values():
 		if view!=monster_view:view.sync(controller.sim.tick,delta)
 		var label:Label3D=view.get_node("Nameplate")
-		label.visible=view.sim.state!=&"dead"
+		# (only the target and monsters near the hunter show a plate: a crowd of plates hides the fight)
+		label.visible=view.sim.state!=&"dead" and (view==monster_view or view.global_position.distance_to(hunter.global_position)<PLATE_RANGE)
 		label.text="%s  %d / %d" % [view.sim.data.name,ceili(view.sim.hp),ceili(view.sim.max_hp)]
 		label.modulate=ThemeKit.GOLD if view==monster_view else Color("b5d8c7")
+	_stack_nameplates()
 	super._process(delta)
 	if progression==null:return
 	var record:Dictionary=progression.profile.hunts.get(progression.hunt,{})

@@ -119,10 +119,69 @@ def barrow_run(exe,directory,size=2,trusted=False):
         for p in peers:p.stop()
         if service:service.terminate();service.wait(timeout=10)
 
+def ridge_run(exe,directory,kills_wanted=3):
+    """Ember Ridge through the authority with the real trusted store: a level-3 member is refused at join before a
+    slot is taken, then two level-4 members defeat ridge monsters and each saved defeat pays 30 XP."""
+    tls=certificate(directory/"tls")
+    peers=[]
+    service=None
+    owners=["ridge-0","ridge-1"]
+    scope="party-ridge-trusted-1"
+    db=directory/"ridge.db"
+    try:
+        tickets=seed_owners(exe,db,owners,scope,level=4)
+        low=seed_owners(exe,db,["ridge-low"],scope,level=3)[0]
+        env={**os.environ,"AETHERHUNT_AUTHORITY_TOKEN":secrets.token_urlsafe(40),"AETHERHUNT_HUNT_SCOPE":scope,
+            "AETHERHUNT_DTLS_CERTIFICATE":tls['certificate'],"AETHERHUNT_DTLS_KEY":tls['key']}
+        service=subprocess.Popen([sys.executable,str(ROOT/"services/progression/server.py"),"--db",str(db)],env=env,
+            stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+        line=service.stdout.readline()
+        assert line.startswith("READY "),"trusted service failed to start"
+        env["AETHERHUNT_PROGRESSION_PORT"]=line.split()[1]
+        server=Peer(exe,directory,"server","res://tests/party_barrow_authority.gd","0","--trace","--field",
+            "--world=ember_ridge","--party-size=2",f"--certificate={tls['certificate']}",f"--key={tls['key']}",env=env)
+        peers.append(server)
+        port=wait_for(lambda:next((s.split()[1] for s in server.lines() if s.startswith("READY ")),None),"ridge authority startup")
+        refused=Peer(exe,directory,"low","res://tests/party_barrow_peer.gd",port,low,"sword_and_shield","--field",f"--dtls-ca={tls['certificate']}")
+        peers.append(refused)
+        reason=wait_for(lambda:next((m.get("reason") for m in refused.messages() if m.get("ok") is False and m.get("reason")),None),"the level-3 member's refusal")
+        assert reason=="level_gate",reason
+        refused.stop()
+        clients=[Peer(exe,directory,f"client{i}","res://tests/party_barrow_peer.gd",port,tickets[i],
+            ("sword_and_shield","crusher")[i%2],"--field",f"--dtls-ca={tls['certificate']}") for i in range(2)]
+        peers.extend(clients)
+        def kills():
+            found=[json.loads(s[7:]) for s in server.lines() if s.startswith("BARROW ")]
+            found=[e for e in found if e["type"]=="field_kill"]
+            return found if len(found)>=kills_wanted else None
+        events=wait_for(kills,"ridge defeats through the authority",timeout=240)
+        assert all(11<=e["spawn"]<=16 for e in events),events
+        def saved():
+            store=Store(db)
+            try:profiles=[store.profile(o) for o in owners]
+            finally:store.close()
+            counts=[sum(1 for entry in p["ledger"].values() if entry["receipt"]["type"]=="field_kill") for p in profiles]
+            return (profiles,counts) if min(counts)>=kills_wanted else None
+        profiles,counts=wait_for(saved,"ridge defeats saved for both members",timeout=30)
+        for owner,p,count in zip(owners,profiles,counts):
+            assert p["hunts"][scope]["tier"]=="field",p["hunts"][scope]
+            assert p["adventure"]["xp"]==seeded[owner]+30*count,f"{owner}: {seeded[owner]} + 30 × {count} != {p['adventure']['xp']}"
+            for op,entry in p["ledger"].items():
+                if entry["receipt"]["type"]!="field_kill":continue
+                species=json.loads(entry["binding"])["payload"]["species"]
+                assert species in ("gloomling","emberwing"),species
+                assert int(entry["receipt"]["rewards"].get(species+"_card",0))==int(card_dropped(op,p["hunts"][scope]["salt"]))
+        return dict(world="ember_ridge",trusted=True,refused_low_level=reason,authority_kills=len(events),saved_kills=counts,
+            saved_xp=[p["adventure"]["xp"] for p in profiles])
+    finally:
+        for p in peers:p.stop()
+        if service:service.terminate();service.wait(timeout=10)
+
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--godot",required=True)
     parser.add_argument("--trusted",action="store_true",help="real trusted store: level-3 owners, tickets, saved rewards")
+    parser.add_argument("--ridge",action="store_true",help="Ember Ridge instead of the barrow (always trusted)")
     args=parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="aether-party-barrow-") as d:
-        print(json.dumps(barrow_run(args.godot,Path(d),trusted=args.trusted)))
+        print(json.dumps(ridge_run(args.godot,Path(d)) if args.ridge else barrow_run(args.godot,Path(d),trusted=args.trusted)))

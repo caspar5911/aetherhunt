@@ -38,6 +38,27 @@ static func card_slots(p: Dictionary) -> Array:
 	return out
 
 
+## The card album: [{id, name, text, slots, found, owned, socketed, where}] for every card in content order. A card
+## counts as found once its id is in the inventory (socketing keeps the id at zero) or an item holds it.
+static func card_album(p: Dictionary) -> Array:
+	var out := []
+	for id in Content.CARDS:
+		var card: Dictionary = Content.CARDS[id]
+		var socketed := 0
+		for item in p.get("items", {}).values():
+			if String(item.get("card", "")) == id: socketed += 1
+		var owned := int(p.get("inventory", {}).get(id, 0))
+		var monster: String = MONSTER_NAMES.get(String(card.species), String(card.species).capitalize())
+		var where := "%s boss wins (%d%%)" % [monster, Content.BOSS_CARD_PERCENT]
+		if String(card.species) in ["bristleback", "bogfrog", "sporeling"]:
+			where = "%s field defeats (%d%%) and boss wins" % [monster, Content.CARD_PERCENT]
+		elif String(card.species) in ["gloomling", "emberwing"]:
+			where = "%s on Ember Ridge (%d%%) and boss wins" % [monster, Content.CARD_PERCENT]
+		out.append({id = id, name = String(card.name), text = String(card.text), slots = card.slots, owned = owned,
+			socketed = socketed, found = p.get("inventory", {}).has(id) or socketed > 0, where = where})
+	return out
+
+
 static func material_name(id: String) -> String:
 	return NAMES.get(id, id.replace("_", " ").capitalize())
 

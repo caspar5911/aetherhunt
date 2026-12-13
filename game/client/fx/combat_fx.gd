@@ -42,31 +42,31 @@ func on_sim_event(e: Dictionary) -> void:
 			_add_shake(0.25)
 			_sfx("break")
 		&"noticed":
-			_banner(monster_view.global_position + Vector3(0, 4.4, 0), "It noticed you!", Color(1.0, 0.7, 0.4))
+			_banner(_overhead(4.4), "It noticed you!", Color(1.0, 0.7, 0.4))
 			_add_shake(0.3)
 			_sfx("roar")
 		&"fleeing":
-			_banner(monster_view.global_position + Vector3(0, 4.4, 0), "It's fleeing to its nest!", Color(1.0, 0.9, 0.5))
+			_banner(_overhead(4.4), "It's fleeing to its nest!", Color(1.0, 0.9, 0.5))
 		&"resting":
-			_banner(monster_view.global_position + Vector3(0, 4.0, 0), "Asleep in its nest: strike!", Color(0.7, 0.85, 1.0))
+			_banner(_overhead(4.0), "Asleep in its nest: strike!", Color(0.7, 0.85, 1.0))
 		&"woke":
-			_banner(monster_view.global_position + Vector3(0, 4.0, 0), "It woke up!", Color(1.0, 0.7, 0.4))
+			_banner(_overhead(4.0), "It woke up!", Color(1.0, 0.7, 0.4))
 		&"lost_interest":
-			_banner(monster_view.global_position + Vector3(0, 4.0, 0), "It lost interest", Color(0.85, 0.85, 0.85))
+			_banner(_overhead(4.0), "It lost interest", Color(0.85, 0.85, 0.85))
 		&"staggered":
-			_banner(monster_view.global_position + Vector3(0, 4.0, 0), "Staggered!", Color(0.6, 0.9, 1.0))
+			_banner(_overhead(4.0), "Staggered!", Color(0.6, 0.9, 1.0))
 		&"last_stand":
-			_banner(monster_view.global_position + Vector3(0, 4.6, 0), "LAST STAND!", Color(1.0, 0.3, 0.2))
+			_banner(_overhead(4.6), "LAST STAND!", Color(1.0, 0.3, 0.2))
 			_add_shake(0.35)
 			if sound != null:
 				sound.play("roar", 0.0)
 		&"enraged":
-			_banner(monster_view.global_position + Vector3(0, 4.2, 0), "Enraged!", Color(1.0, 0.35, 0.25))
+			_banner(_overhead(4.2), "Enraged!", Color(1.0, 0.35, 0.25))
 			_add_shake(0.2)
 		&"exhausted":
-			_banner(monster_view.global_position + Vector3(0, 4.0, 0), "Exhausted: attack!", Color(0.7, 1.0, 0.6))
+			_banner(_overhead(4.0), "Exhausted: attack!", Color(0.7, 1.0, 0.6))
 		&"interrupted":
-			_banner(monster_view.global_position + Vector3(0, 4.0, 0), "Interrupted!", Color(0.6, 0.9, 1.0))
+			_banner(_overhead(4.0), "Interrupted!", Color(0.6, 0.9, 1.0))
 		&"perfect_dodge", &"perfect_guard":
 			_banner(hunter.global_position + Vector3(0, 2.6, 0), "Perfect!", Color(1.0, 0.95, 0.6))
 			_sfx("perfect")
@@ -205,6 +205,15 @@ func _number(at: Vector3, value: int, colour: Color, big: bool) -> void:
 	tw.tween_property(l, ^"global_position:y", at.y + 1.2, 0.6).set_ease(Tween.EASE_OUT)
 	tw.tween_property(l, ^"modulate:a", 0.0, 0.6).set_delay(0.25)
 	tw.chain().tween_callback(l.queue_free)
+
+
+## Where a monster banner goes: above its nameplate when it has one (field monsters are small and their plate sits
+## where a big monster's banner would), else the given height over the monster.
+func _overhead(height: float) -> Vector3:
+	var plate: Node3D = monster_view.get_node_or_null("Nameplate")
+	if plate != null and plate.visible:
+		return plate.global_position + Vector3(0, 1.1, 0)
+	return monster_view.global_position + Vector3(0, height, 0)
 
 
 func _banner(at: Vector3, text: String, colour: Color) -> void:
