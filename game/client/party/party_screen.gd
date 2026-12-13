@@ -81,6 +81,7 @@ func _ready()->void:
 	join_button=_button(actions,"Join party","JoinButton",join_party)
 	ready_button=_button(actions,"Ready","ReadyButton",ready_party);ready_button.disabled=true
 	_button(actions,"Town / Leave","LeaveButton",leave_party)
+	_button(actions,"Online hunter","OnlineHunterButton",open_online_forge)
 	status=_label(column,"An invitation is required. Local adventures are available from town.",18)
 	_roster=_label(column,"",18)
 	_field_panel=PanelContainer.new();_field_panel.theme=ThemeKit.make();_field_panel.hide();_ui.add_child(_field_panel)
@@ -96,6 +97,15 @@ func _ready()->void:
 	client.received.connect(_received)
 	get_viewport().size_changed.connect(_resize)
 	_resize();invite_input.grab_focus.call_deferred()
+
+## Opens the Online Forge over the lobby: spend online rewards between hunts (a separate preparation invitation).
+func open_online_forge()->Node:
+	var forge:Node=_ui.get_node_or_null("OnlineForge")
+	if forge!=null:return forge
+	forge=preload("res://client/party/online_forge.gd").new()
+	forge.weapon_id=weapon_id
+	_ui.add_child(forge)
+	return forge
 
 func apply_safe_bounds(safe:Rect2)->void:
 	_safe=safe

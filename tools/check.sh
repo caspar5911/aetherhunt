@@ -69,6 +69,8 @@ echo "== party Thornveil Barrow through the verified DTLS authority, rewards sav
 (cd tools && python3 test_party_barrow.py --godot "$GODOT" --trusted)
 echo "== Ember Ridge through the authority: level gate at join, trusted 30 XP defeats"
 (cd tools && python3 test_party_barrow.py --godot "$GODOT" --ridge)
+echo "== online preparation: leave closes the visit, trusted craft/equip/socket, refusals, the Online Forge screen"
+(cd tools && python3 test_online_prepare.py --godot "$GODOT")
 
 if [[ "${1:-}" == "--export" ]]; then
   mkdir -p build/web build/android build/logs

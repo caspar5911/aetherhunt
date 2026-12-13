@@ -106,6 +106,7 @@ func join(profile_id: String, weapon_id: String = "") -> Dictionary:
 			if not progression.retry():
 				if _store_busy(progression.error): return Protocol.reject("progression_busy")
 				joining.erase(profile_id)
+				if _begin_refused(progression): return Protocol.reject("progression_busy")
 				retired_progression[profile_id] = {"adapter":progression,"tick":tick}
 				return Protocol.reject("progression_begin_failed")
 			joining.erase(profile_id)
@@ -127,6 +128,7 @@ func join(profile_id: String, weapon_id: String = "") -> Dictionary:
 				if _store_busy(progression.error):
 					joining[profile_id] = {"adapter":progression,"tick":tick}
 					return Protocol.reject("progression_busy")
+				if _begin_refused(progression): return Protocol.reject("progression_busy")
 				retired_progression[profile_id] = {"adapter":progression,"tick":tick}
 				return Protocol.reject("progression_begin_failed")
 		selected = preload("res://simulation/progression_rules.gd").resolve(progression.profile,String(selected.id))
@@ -177,6 +179,13 @@ func disconnect_actor(id: int) -> void:
 		_drain_retired()
 	members.erase(id)
 	sim.hunters.erase(id)
+
+## Did the service refuse this visit's begin outright? It then saved nothing for the visit (a begin that was saved and
+## lost its acknowledgment answers its receipt on retry instead), so the adapter is dropped rather than retired and the
+## client's next join loads the profile afresh. Typically another process (online preparation) saved first, so the
+## begin's expected revision was stale; retiring it would keep the owner out for this authority's lifetime.
+func _begin_refused(adapter: RefCounted) -> bool:
+	return adapter.error == "trusted_request_rejected" and adapter.pending.size() == 1 and adapter.pending[0].type == "begin"
 
 ## Is this failure only "not answered yet" from an asynchronous store (retry the same request later)?
 func _store_busy(reason: String) -> bool:
