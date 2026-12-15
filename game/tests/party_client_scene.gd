@@ -71,6 +71,7 @@ func _run()->void:
 		s.tick+=1
 		check(screen.present_snapshot(JSON.parse_string(JSON.stringify(s.snapshot())),1,view),"patrol state comes from a valid authority snapshot")
 		if patrol!=null:check(patrol.report().have==6 and patrol.report().complete,"online progress survives a missed death and a respawn")
+		if patrol!=null:check(patrol.report().hint.contains("Online hunter"),"online patrol directs its separate character to Online hunter, not the solo Forge")
 		s.tick+=3;s.sim.hunters[1].pos=Vector2(4,25);s.sim.creatures[1].pos=Vector2(4,19)
 		screen.present_snapshot(JSON.parse_string(JSON.stringify(s.snapshot())),1,view)
 		var landing:Vector2=screen.controller.ultimate_landing(Vector2.ZERO)

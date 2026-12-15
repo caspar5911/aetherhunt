@@ -23,7 +23,7 @@ func report()->Dictionary:
 	var progress:=Patrol.progress(StringName(data.get("world","")),data.get("nodes",{}))
 	progress.saving=bool(data.get("saving",false))
 	progress.online=bool(data.get("online",false))
-	progress.hint="Return to the Forge to craft or upgrade"
+	progress.hint="Return to Online hunter to craft or upgrade" if progress.online else "Return to the Forge to craft or upgrade"
 	var nearest:=INF
 	var at:Vector2=data.get("pos",Vector2.ZERO)
 	if not progress.complete:

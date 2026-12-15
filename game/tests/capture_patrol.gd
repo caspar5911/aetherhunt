@@ -44,6 +44,24 @@ func run()->void:
 			if field.patrol_tracker.global_panel_rect().intersects(Rect2(centre-Vector2.ONE*radius,Vector2.ONE*radius*2)):
 				failed+=1;printerr("FAIL patrol overlaps ability ",field.touch.BUTTONS[i][0]," ",layout.name)
 		await shot(layout.name)
+		# A real held touch exposes the separate Cancel target; informational panels must clear it.
+		var press:=InputEventScreenTouch.new();press.index=77;press.pressed=true
+		press.position=field.touch.get_global_transform_with_canvas()*field.touch._button_rect(1)[0]
+		root.push_input(press)
+		await frames(3)
+		await process_frame;await process_frame # Render-paced UI can run after several physics ticks on llvmpipe.
+		if root.get_node("Controls").aiming.is_empty():failed+=1;printerr("FAIL real skill touch did not start aim ",layout.name)
+		if field.field_status.visible or field.patrol_tracker.visible:
+			failed+=1;printerr("FAIL informational panels cover held-aim Cancel ",layout.name)
+		await shot(layout.name+"-aim")
+		var release:=InputEventScreenTouch.new();release.index=77;release.pressed=false
+		release.position=field.touch.get_global_transform_with_canvas()*field.touch._cancel_rect()[0]
+		root.push_input(release)
+		await frames(3)
+		await process_frame;await process_frame
+		if not root.get_node("Controls").aiming.is_empty() or not field.field_status.visible or not field.patrol_tracker.visible:
+			failed+=1;printerr("FAIL panels did not restore after aim cancellation ",layout.name)
+		if field.hunter.combat.cleave_cd.remaining>0:failed+=1;printerr("FAIL Cancel spent a skill cooldown ",layout.name)
 		field.queue_free();await frames()
 		for suffix in ["",".bak",".tmp"]:
 			if FileAccess.file_exists(save+suffix):DirAccess.remove_absolute(save+suffix)

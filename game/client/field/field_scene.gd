@@ -155,6 +155,10 @@ func _on_sim_event(event:Dictionary)->void:
 
 func _process(delta:float)->void:
 	if not is_instance_valid(controller):return
+	# The aimed-skill Cancel target uses this same screen space, including above the patrol on short screens.
+	var show_information:=Controls.aiming.is_empty()
+	if is_instance_valid(field_status):field_status.visible=show_information
+	if is_instance_valid(patrol_tracker):patrol_tracker.visible=show_information
 	for id in controller.sim.creatures:
 		var view:Node3D=enemy_views.get(id)
 		if view==null or view.sim!=controller.sim.creatures[id]:
