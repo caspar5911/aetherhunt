@@ -7,6 +7,7 @@ const Quests := preload("res://content/quests.gd")
 const Protocol := preload("res://network/protocol.gd")
 const Growth := preload("res://content/adventure_growth.gd")
 const Field := preload("res://content/field_content.gd")
+const Patrol := preload("res://content/field_patrol.gd")
 const Dungeon := preload("res://content/dungeon_content.gd")
 const SCHEMA := 5
 
@@ -223,11 +224,18 @@ static func _mutate(p: Dictionary, op: String, type: String, d: Dictionary, rewa
 		var key:=str(int(d.spawn))
 		if int(d.generation)!=int(h.nodes.get(key,0))+1:return fail("invalid_generation")
 		if Growth.level(int(p.adventure.xp))<int(spawn.get("min_level",0)):return fail("level_gate")
+		var patrol_world:=Patrol.world_for_spawn(int(d.spawn)) if h.tier=="field" else &""
+		var patrol_was_complete:=bool(Patrol.progress(patrol_world,h.nodes).complete)
 		h.nodes[key]=int(d.generation)
 		_grant(p,reward,d.species+"_common",1)
 		var card:=Content.card_for(d.species)
 		if card!="" and card_roll(op+String(p.hunts[d.hunt].salt))<Content.CARD_PERCENT:_grant(p,reward,card,1)
-		p.adventure.xp=mini(Growth.MAX_XP,int(p.adventure.xp)+int(spawn.get("xp",20)))
+		var xp:=int(spawn.get("xp",20))
+		var patrol:=Patrol.progress(patrol_world,h.nodes)
+		if patrol.complete and not patrol_was_complete:
+			xp+=int(patrol.xp)
+			for material in patrol.rewards:_grant(p,reward,material,int(patrol.rewards[material]))
+		p.adventure.xp=mini(Growth.MAX_XP,int(p.adventure.xp)+xp)
 		p.last_rewards=reward.duplicate()
 	elif type in ["part","gather","finish","carve"]:
 		if not p.hunts.has(d.hunt): return fail("unknown_hunt")

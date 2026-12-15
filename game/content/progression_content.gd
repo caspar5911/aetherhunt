@@ -1,5 +1,5 @@
 extends RefCounted
-const VERSION := "progression-6-ridge"
+const VERSION := "progression-7-patrols"
 const SPECIES := ["bristleback","moss_golem","bogfrog","gloomling","emberwing","sporeling"]
 const ESSENCES := {"rampage":{"species":"bristleback","text":"Charge gains stagger; dodge recharge +0.4s"},"mossguard":{"species":"moss_golem","text":"Perfect defence grants a one-hit shell; move speed -8%"},"bounce":{"species":"bogfrog","text":"Dodge recharges 0.2 s faster"},"spite":{"species":"gloomling","text":"Perfect dodges charge the ultimate 50% faster"},"kindle":{"species":"emberwing","text":"Damage dealt charges the ultimate 25% faster"},"rot":{"species":"sporeling","text":"The first skill recharges 20% faster"}}
 ## Monster cards (RPG-11): a rare drop from an ordinary defeat, slotted into a crafted item. Effects apply while the

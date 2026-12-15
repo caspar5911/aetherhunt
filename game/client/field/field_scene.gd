@@ -5,6 +5,7 @@ var enemy_views:Dictionary={}
 const Content := preload("res://content/progression_content.gd")
 var _awaiting_loot:Array=[]
 var field_status:Control
+var patrol_tracker:Control
 
 func _create_controller() -> HuntController:
 	return preload("res://client/field/field_controller.gd").new()
@@ -47,9 +48,22 @@ func _ready() -> void:
 	field_status.ground_name=String(preload("res://content/worlds.gd").NAMES.get(StringName(world_id),"Emerald Forest"))
 	get_node("UI").add_child(field_status)
 	_safe_controls.append(field_status)
+	if not preload("res://content/field_content.gd").spawns_for(StringName(world_id)).is_empty():
+		patrol_tracker=preload("res://client/field/patrol_tracker.gd").new()
+		patrol_tracker.name="PatrolTracker";patrol_tracker.source=_patrol_data
+		get_node("UI").add_child(patrol_tracker)
+		_safe_controls.append(patrol_tracker)
 	controller.target_changed.connect(_sync_target)
 	_sync_target()
 	_sync_safe_ui()
+
+func _patrol_data()->Dictionary:
+	var encounters:=[]
+	for id in controller.sim.creatures:
+		var foe:RefCounted=controller.sim.creatures[id]
+		encounters.append({id=int(id),name=String(foe.data.name),pos=foe.pos,alive=foe.state!=&"dead"})
+	return {world=world_id,nodes=progression.profile.hunts.get(progression.hunt,{}).get("nodes",{}),
+		pos=Vector2(hunter.global_position.x,hunter.global_position.z),encounters=encounters,saving=not progression.pending.is_empty()}
 
 func _add_enemy(id:int)->void:
 	var view:=BristlebackView.new()
@@ -141,6 +155,10 @@ func _on_sim_event(event:Dictionary)->void:
 
 func _process(delta:float)->void:
 	if not is_instance_valid(controller):return
+	# The aimed-skill Cancel target uses this same screen space, including above the patrol on short screens.
+	var show_information:=Controls.aiming.is_empty()
+	if is_instance_valid(field_status):field_status.visible=show_information
+	if is_instance_valid(patrol_tracker):patrol_tracker.visible=show_information
 	for id in controller.sim.creatures:
 		var view:Node3D=enemy_views.get(id)
 		if view==null or view.sim!=controller.sim.creatures[id]:
@@ -169,7 +187,7 @@ func _process(delta:float)->void:
 ## Shows a saved ordinary defeat: its loot pile, its experience and, when the receipt holds one, the card.
 ## Returns the dropped items shown.
 func show_saved_defeat(entry:Dictionary,rewards:Dictionary)->Dictionary:
-	var drops:Dictionary={String(entry.species)+"_common":1}
+	var drops:Dictionary=rewards.duplicate(true)
 	var card:=Content.card_for(String(entry.species))
 	if card!="" and int(rewards.get(card,0))>0:
 		drops[card]=1
@@ -177,7 +195,13 @@ func show_saved_defeat(entry:Dictionary,rewards:Dictionary)->Dictionary:
 		if sound!=null:sound.play("rare")
 		print("CARD_DROP ",card)
 	loot.spawn(entry.at,drops,false)
-	fx._banner(entry.at+Vector3(0,2,0),"+20 EXP",ThemeKit.GOLD)
+	var xp:=int(preload("res://content/field_content.gd").spawn(int(entry.spawn)).get("xp",20)) if tier_id=="field" else 20
+	var patrol:=preload("res://content/field_patrol.gd").progress(StringName(world_id),{})
+	if not patrol.rewards.is_empty() and patrol.rewards.keys().all(func(material):return int(rewards.get(material,0))>0):
+		xp+=int(patrol.xp)
+		fx._banner(hunter.global_position+Vector3(0,3.4,0),"PATROL COMPLETE!  Crafting parts earned",ThemeKit.GOLD)
+		if sound!=null:sound.play("rare")
+	fx._banner(entry.at+Vector3(0,2,0),"+%d EXP" % xp,ThemeKit.GOLD)
 	return drops
 
 func restart()->void:
@@ -197,5 +221,6 @@ func _debrief_report()->Dictionary:
 
 func _update_safe_clearance()->void:
 	super._update_safe_clearance()
-	if is_instance_valid(camera):camera.hud_top_clearance=_safe_rect.position.y+164
-	if is_instance_valid(_pointer):_pointer.set("top_clearance",164.0)
+	var top:float=patrol_tracker.panel_rect().end.y+8.0 if is_instance_valid(patrol_tracker) else 164.0
+	if is_instance_valid(camera):camera.hud_top_clearance=_safe_rect.position.y+top
+	if is_instance_valid(_pointer):_pointer.set("top_clearance",top)
