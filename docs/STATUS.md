@@ -1,5 +1,13 @@
 # Status
 
+## Current work — field patrols (2026-12-15, codex/field-patrol)
+
+Resumed from Claude's released0.39.1-rpg4 source and clean handoff46d97ac. The owner asked to continue and make the game fun. ADR0032 adds a visible six-encounter patrol to each field visit: clear each encounter once for guaranteed species crafting parts and bonus60XP in the forest /90XP on the Ridge. Respawns do not replace unexplored encounters. This creates an ordinary-combat → first crafted gear path without requiring a boss win. Same pure reducer and existing saved nodes for solo/trusted characters; schema5 retained, content compatibility progression-7-patrols. Barrow keeps its own objective.
+
+Evidence so far:232 units/0; actual local town → six original-HP encounters through Controls → blocked final save/retry → Forge craft/equip/reload; two real native DTLS clients walked/fought six original170HP party-scaled monsters and each saved180XP/three parts, with an exact final-kill Store replay leaving the profile unchanged. The HUD uses saved nodes locally and authoritative generations/deaths online, including missed death/respawn snapshots. A rendered800×450 check found overlapping ability buttons; the compact layout and overlap regression are being verified. Full export/CI/review and a new release are not yet claimed. Phone touch/performance/player enjoyment remain untested. See `FIELD_PATROL_REPORT.md` for the final milestone evidence.
+
+Older status entries below are historical. In particular, protected transport, online preparation and separate solo/online characters were delivered in0.38/0.39; they are not unfinished merely because an earlier entry says so. The latest published preview at takeover is0.39.1-rpg4.
+
 ## Protected party transport (2026-12-13, codex/protected-party-transport, in progress)
 
 The verified0.37.0-rpg2 preview remains available; this new branch implements the already-required protected UDP evaluation using actual native party semantics. A bounded per-binding input journal is RED→GREEN on14 new unit cases: later movement cannot overtake a missing skill, retries are immutable/idempotent, queues/replies/rate/age are bounded and retired bindings cannot reach a rebound actor. Four-kit authority regression requires actual aimed casts/strikes/cooldown and exact state/events against in-order reference, including a four-tick missing packet. Native DTLS integration and current-payload/action impairment acceptance are unfinished; this is not a new APK or transport acceptance claim. Spec/plan: `superpowers/plans/2026-12-13-protected-party-transport.md`.

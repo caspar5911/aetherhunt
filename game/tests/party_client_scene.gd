@@ -43,6 +43,13 @@ func _run()->void:
 		await process_frame;await physics_frame
 		check(screen.hunter_views.size()==2 and screen.enemy_views.size()==6,"party scene shows every real actor and creature")
 		check(screen.party_state.hunters[1].hp==37,"visible health is the authority's health")
+		var patrol:Control=screen.get("patrol_tracker")
+		check(patrol!=null,"online field shows a patrol objective")
+		if patrol!=null:
+			screen.apply_safe_bounds(safe) # Desktop present_snapshot queries full-window safe area; inject cutout after it.
+			await process_frame
+			check(patrol.report().have==0,"new online patrol starts empty")
+			check(safe.encloses(patrol.global_panel_rect()),"patrol stays within cutout-safe bounds")
 		check(screen.hunter_views[1].combat==screen.party_state.hunters[1],"hunter reads the snapshot model")
 		check(screen.controller.has_method("aim_intent"),"cast aim preserves drag magnitude")
 		if screen.controller.has_method("aim_intent"):
@@ -56,17 +63,32 @@ func _run()->void:
 		actor.on_sim_event({type=&"dodged_start",hunter=1})
 		await physics_frame
 		check(actor.position.distance_to(old)<.001,"visual dodge cannot run local movement")
+		# A dropped death snapshot must not lose progress: generation 2 proves the first defeat happened.
+		for id in s.sim.creatures:
+			s.sim.creatures[id].hp=0;s.sim.creatures[id].state=&"dead";s.sim.dead_until[id]=1800
+		s.sim.generations[1]=2;s.sim.creatures[1].hp=100;s.sim.creatures[1].state=&"idle"
+		s.sim.dead_until.erase(1)
+		s.tick+=1
+		check(screen.present_snapshot(JSON.parse_string(JSON.stringify(s.snapshot())),1,view),"patrol state comes from a valid authority snapshot")
+		if patrol!=null:check(patrol.report().have==6 and patrol.report().complete,"online progress survives a missed death and a respawn")
 		s.tick+=3;s.sim.hunters[1].pos=Vector2(4,25);s.sim.creatures[1].pos=Vector2(4,19)
 		screen.present_snapshot(JSON.parse_string(JSON.stringify(s.snapshot())),1,view)
 		var landing:Vector2=screen.controller.ultimate_landing(Vector2.ZERO)
 		check(landing.distance_to(Vector2(4,19))>=1.275-.001,"assisted leap preview ends outside the live target body")
 		# Reusing the error/rejoin form for a new party must replace kit-specific UI.
+		screen.get("_error").call("connection_lost")
+		if patrol!=null:check(not patrol.visible,"a lost connection hides stale patrol guidance behind the rejoin form")
 		screen.get("_received").call({type="joined",ok=true,actor_id=1,next_seq=1,resumed=false})
 		var next_party:=Session.new({mode="field",party_size=1})
 		next_party.join("next-party","marksman");next_party.set_ready(1,true);next_party.step()
 		check(screen.present_snapshot(JSON.parse_string(JSON.stringify(next_party.snapshot())),1),"new party presents after a previous session")
 		await process_frame
 		check(screen.touch.kit.id==&"marksman","new party controls show the actual admitted kit")
+		if patrol!=null:check(patrol.report().have==0,"new party resets the previous patrol objective")
+		var ridge_party:=Session.new({mode="field",party_size=1,world_id="ember_ridge"})
+		ridge_party.join("ridge-party");ridge_party.set_ready(1,true);ridge_party.tick=next_party.tick+10
+		check(screen.present_snapshot(JSON.parse_string(JSON.stringify(ridge_party.snapshot())),1),"a new field world presents")
+		if patrol!=null:check(patrol.report().total==6 and patrol.report().xp==90 and patrol.report().have==0,"Ridge uses its own patrol and bonus")
 		check(FileAccess.get_file_as_string(profile_path)==before,"online presentation never writes the local save")
 		viewport.free()
 		await process_frame

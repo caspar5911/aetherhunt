@@ -61,5 +61,7 @@ func run()->void:
 		await physics_frame
 		if int(field.progression.profile.adventure.xp)>=xp+30:break
 	check(int(field.progression.profile.adventure.xp)==xp+30,"the ridge defeat saved 30 XP (%d -> %d)" % [xp,int(field.progression.profile.adventure.xp)])
+	field.show_saved_defeat({spawn=11,generation=1,species="gloomling",at=Vector3(0,0,20)},{gloomling_common=1})
+	check(field.fx.get_children().any(func(n):return n is Label3D and n.text=="+30 EXP"),"Ridge shows its authored 30 EXP instead of the forest's 20")
 	field.queue_free();await frames()
 	print("Ridge adventure: ",failed," failed");quit(1 if failed else 0)

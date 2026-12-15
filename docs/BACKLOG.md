@@ -6,6 +6,7 @@ device checks prove them. Design details: docs/GDD.md (section 12 lists scope pe
 
 | ID | Deliverable | Acceptance | Status |
 |---|---|---|---|
+| RPG-13 | Field patrols that feed crafting | Six unique encounters per visit, guaranteed species parts and bonus XP, clear local/online HUD, atomic retry-safe rewards, actual Forge purchase and original-HP trusted co-op evidence | In progress 2026-12-15: ADR0032; 232 units, local save/Forge and two-client trusted patrol pass; full gate/review/export/release pending |
 | RPG-01 | Persistent character growth | Legacy profiles migrate; field defeats grant20XP, boss wins40XP; exact retry and no boss-counter inflation; level2 specialization changes real stats | ✅ Corrected full gate/review and trusted lost-ACK proof |
 | RPG-02 | Live ordinary-monster field | Six live enemies, shared combat/cooldowns, multi-target effects,30-second respawn, no per-defeat scene reset | ✅ Pure/scene/full gate plus terminal-order/geometry regressions |
 | RPG-03 | Playable field milestone | Town entry, visible XP/loot, return/specialize/relaunch, save outage/recovery, layouts/render/export/review/verified APK | ✅ Released0.36.0-rpg1; signed APK, CI and independent public-download checksum match |

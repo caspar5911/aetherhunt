@@ -48,6 +48,7 @@ var _last_progress_revision:=-1
 var _last_progress_saving:=false
 var _last_xp:=-1
 var _last_materials:=0
+var patrol_tracker:Control
 var _leave_started:=0
 var _leave_retry:=0
 
@@ -87,6 +88,8 @@ func _ready()->void:
 	_field_panel=PanelContainer.new();_field_panel.theme=ThemeKit.make();_field_panel.hide();_ui.add_child(_field_panel)
 	var info:=VBoxContainer.new();info.add_theme_constant_override("separation",6);_field_panel.add_child(info)
 	_progress=_label(info,"Online progress",18);_field_roster=_label(info,"",16)
+	patrol_tracker=preload("res://client/field/patrol_tracker.gd").new()
+	patrol_tracker.name="PatrolTracker";patrol_tracker.source=_patrol_data;patrol_tracker.hide();_ui.add_child(patrol_tracker)
 	_leave=_button(_ui,"Leave party","FieldLeaveButton",leave_party);_leave.theme=ThemeKit.make();_leave.hide()
 	_revive=_button(_ui,"Hold to revive","ReviveButton",func():pass);_revive.theme=ThemeKit.make();_revive.hide()
 	_revive.button_down.connect(func():Controls.press(&"revive"))
@@ -112,6 +115,7 @@ func apply_safe_bounds(safe:Rect2)->void:
 	var size:=Vector2(minf(720,safe.size.x-32),minf(540,safe.size.y-32))
 	_form.position=safe.position+(safe.size-size)*.5;_form.size=size
 	_field_panel.position=safe.position+Vector2(12,106);_field_panel.size=Vector2(300,160)
+	if patrol_tracker!=null:SafeArea.apply(patrol_tracker,safe,get_viewport().get_visible_rect().size)
 	_leave.position=Vector2(safe.end.x-144,safe.position.y+106)
 	_revive.position=Vector2(safe.get_center().x-84,safe.end.y-80)
 	if touch!=null:
@@ -120,7 +124,7 @@ func apply_safe_bounds(safe:Rect2)->void:
 	if hud!=null:SafeArea.apply(hud,safe,get_viewport().get_visible_rect().size)
 	if camera!=null:
 		camera.safe_view_rect=Rect2(safe.position/get_viewport().get_visible_rect().size,safe.size/get_viewport().get_visible_rect().size)
-		camera.hud_top_clearance=safe.position.y+130
+		camera.hud_top_clearance=safe.position.y+(patrol_tracker.panel_rect().end.y+8 if party_state.world_id!=&"thornveil_barrow" else 130)
 		if touch!=null:camera.hero_safe_rect=touch.foot_region()
 
 func _resize()->void:apply_safe_bounds(SafeArea.current(get_viewport()))
@@ -154,7 +158,7 @@ func leave_party()->void:
 	if _leaving or _returning:return
 	Controls.release_all()
 	if _joined and client.get_ready_state()==WebSocketPeer.STATE_OPEN:
-		_leaving=true;_form.show();_field_panel.hide();_leave.hide()
+		_leaving=true;_form.show();_field_panel.hide();_leave.hide();patrol_tracker.hide()
 		_leave_started=Time.get_ticks_msec();_leave_retry=_leave_started+500
 		status.text="Leaving the party and keeping committed progress…"
 		if touch!=null:touch.set_process_input(false);touch.hide()
@@ -175,7 +179,7 @@ func _error(reason:String)->void:
 	var messages:Dictionary={invalid_ticket="That invite expired or was already used. Get a fresh invitation.",party_locked="This adventure has already started. Get an invitation for your reserved place or a new party.",already_joined="Your hunter is connected elsewhere. Close that session before rejoining.",progression_unavailable="The party save service is unavailable. Try again with a fresh invitation.",connection_failed="Could not connect. Check your connection and use a fresh invitation.",connection_lost="Connection lost. Your hunter remains vulnerable for up to30 seconds. Paste a fresh invitation to rejoin.",connection_stalled="The party stopped responding. Paste a fresh invitation to rejoin safely."}
 	status.text=messages.get(reason,"Could not join this party. Use a fresh invitation or return to town.")
 	if touch!=null:touch.set_process_input(false);touch.hide()
-	_field_panel.hide();_leave.hide();client.close()
+	_field_panel.hide();_leave.hide();patrol_tracker.hide();client.close()
 	invite_input.grab_focus.call_deferred()
 
 func _received(message:Dictionary)->void:
@@ -274,6 +278,7 @@ func present_snapshot(state:Dictionary,actor:int,progress:Dictionary={})->bool:
 			var view:Node3D=enemy_views[event.spawn];view.on_sim_event(event,party_state.tick)
 			if event.type==&"part_hit":_fx._number(view.position+Vector3(0,1.4,0),roundi(event.damage),Color.WHITE,false)
 	var active:bool=party_state.phase=="active" and not _leaving
+	patrol_tracker.visible=active and not preload("res://content/field_content.gd").spawns_for(party_state.world_id).is_empty()
 	_form.visible=not active;_field_panel.visible=active;_leave.visible=active
 	_ui.get_node("Backdrop").visible=not active
 	if touch!=null:touch.visible=active;touch.set_process_input(active)
@@ -292,6 +297,16 @@ func present_snapshot(state:Dictionary,actor:int,progress:Dictionary={})->bool:
 	ready_button.disabled=party_state.phase!="waiting" or mine.is_empty() or not mine.connected or mine.ready or _ready_pending
 	_refresh_roster();_refresh_progress();_resize()
 	return true
+
+func _patrol_data()->Dictionary:
+	var nodes:={}
+	var encounters:=[]
+	for id in party_state.creatures:
+		var foe:RefCounted=party_state.creatures[id]
+		if int(party_state.generations.get(id,1))>1 or foe.state==&"dead":nodes[str(int(id))]=1
+		encounters.append({id=int(id),name=String(foe.data.name),pos=foe.pos,alive=foe.state!=&"dead"})
+	return {world=party_state.world_id,nodes=nodes,encounters=encounters,online=true,saving=client.progress_saving,
+		pos=controller.predicted if controller.hunter!=null else Vector2.ZERO}
 
 func _nameplate(view:Node3D,height:float)->void:
 	var label:=Label3D.new();label.name="Nameplate";label.position.y=height
